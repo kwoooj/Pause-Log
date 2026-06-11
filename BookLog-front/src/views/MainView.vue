@@ -6,7 +6,7 @@
       <h1 class="hero-heading">같은 구절을 읽은 사람들은<br>어떤 생각을 했을까?</h1>
       <p class="hero-sub">인상 깊은 구절을 기록하고, 다른 사람들의 생각을 발견해보세요.</p>
       <div class="hero-actions">
-        <router-link to="/login" class="btn primary">기록 시작하기</router-link>
+        <button class="btn primary" @click="handleStart">기록 시작하기</button>
         <button class="btn outline" @click="scrollToHowItWorks">서비스 소개</button>
       </div>
     </section>
@@ -74,8 +74,10 @@
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import api from '../api/index';
+import { useAuthStore } from '../stores/auth';
 
 const router = useRouter();
+const authStore = useAuthStore();
 const popularBooks = ref([]);
 const quotes = ref([]);
 
@@ -96,6 +98,10 @@ const steps = [
     desc: '같은 문장에 머물었던 다른 사람들의 시선을 마주하며 사유를 확장합니다.',
   },
 ];
+
+const handleStart = () => {
+  router.push(authStore.isLoggedIn ? '/book' : '/login');
+};
 
 const scrollToHowItWorks = () => {
   document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth' });

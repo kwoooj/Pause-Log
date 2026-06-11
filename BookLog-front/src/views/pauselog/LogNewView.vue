@@ -94,7 +94,9 @@ const step = ref(1);
 const loading = ref(false);
 const book = ref(null);
 
-const today = new Date().toISOString().slice(0, 10);
+const pad = (n) => String(n).padStart(2, '0');
+const _d = new Date();
+const today = `${_d.getFullYear()}-${pad(_d.getMonth() + 1)}-${pad(_d.getDate())}`;
 
 const form = reactive({ isbn, pageNum: null, quotedText: '', comment: '', logDate: today });
 const errors = reactive({ pageNum: '', quotedText: '', comment: '' });

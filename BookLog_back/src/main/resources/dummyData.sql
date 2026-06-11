@@ -18,11 +18,11 @@ INSERT INTO user_books (user_id, isbn, status, current_page, read_start_date, re
 ('book_lover', '9788936434120', 'READING', 50, '2025-05-10', NULL),
 ('page_turner', '9788901260716', 'WISH', 0, NULL, NULL);
 
-INSERT INTO pause_logs (user_id, isbn, page_num, quoted_text, comment, is_deleted, created_at) VALUES
-('reader_kim', '9788936434120', 45, '당신이 죽은 뒤 장례식을 치르지 못해 내 삶이 장례식이 되었습니다.', '문장을 읽고 오래 멈췄다. 기억의 무게가 깊게 남았다.', FALSE, '2025-05-05 21:00:00'),
-('book_lover', '9788936434120', 47, '당신이 죽은 뒤 장례식을 치르지 못해 내 삶이 장례식이 되었습니다.', '상실이 개인의 삶을 어떻게 바꾸는지 보여주는 문장이라고 느꼈다.', FALSE, '2025-05-12 22:30:00'),
-('reader_kim', '9788954699075', 102, '인생은 고통과 권태 사이를 오가는 시계추와 같다.', '위로보다 정직한 문장이라 이상하게 마음이 편해졌다.', FALSE, '2025-05-18 08:15:00'),
-('pause_master', '9788901260716', 20, '시간 빈곤에 시달리는 현대인들', '시간을 아낀다고 생각했는데 오히려 흩어지고 있었다.', FALSE, '2025-05-19 09:00:00');
+INSERT INTO pause_logs (user_id, isbn, page_num, quoted_text, comment, is_deleted, log_date, created_at) VALUES
+('reader_kim', '9788936434120', 45, '당신이 죽은 뒤 장례식을 치르지 못해 내 삶이 장례식이 되었습니다.', '문장을 읽고 오래 멈췄다. 기억의 무게가 깊게 남았다.', FALSE, '2025-05-05', '2025-05-05 21:00:00'),
+('book_lover', '9788936434120', 47, '당신이 죽은 뒤 장례식을 치르지 못해 내 삶이 장례식이 되었습니다.', '상실이 개인의 삶을 어떻게 바꾸는지 보여주는 문장이라고 느꼈다.', FALSE, '2025-05-12', '2025-05-12 22:30:00'),
+('reader_kim', '9788954699075', 102, '인생은 고통과 권태 사이를 오가는 시계추와 같다.', '위로보다 정직한 문장이라 이상하게 마음이 편해졌다.', FALSE, '2025-05-18', '2025-05-18 08:15:00'),
+('pause_master', '9788901260716', 20, '시간 빈곤에 시달리는 현대인들', '시간을 아낀다고 생각했는데 오히려 흩어지고 있었다.', FALSE, '2025-05-19', '2025-05-19 09:00:00');
 
 INSERT INTO pause_log_comments (log_id, user_id, content, is_deleted, created_at) VALUES
 (1, 'book_lover', '저도 이 부분에서 오래 멈췄습니다.', FALSE, '2025-05-06 10:00:00'),

@@ -8,8 +8,8 @@ export const fetchMyLogs = (page = 1, size = 20) =>
 
 export const fetchLogDetail = (logId) => api.get(`/logs/${logId}`);
 
-export const createLog = ({ isbn, pageNum, quotedText, comment }) =>
-  api.post('/logs', { isbn, pageNum, quotedText, comment });
+export const createLog = ({ isbn, pageNum, quotedText, comment, logDate }) =>
+  api.post('/logs', { isbn, pageNum, quotedText, comment, logDate });
 
 export const updateLog = (logId, payload) => api.put(`/logs/${logId}`, payload);
 

@@ -135,6 +135,40 @@
       </details>
     </div>
 
+    <!-- ③ 회원 탈퇴 -->
+    <div class="edit-section withdraw-section">
+
+      <!-- 기본 상태 -->
+      <div v-if="!withdrawOpen" class="withdraw-idle">
+        <p class="withdraw-desc">탈퇴 시 모든 로그, 서재, 활동 기록이 삭제되며 복구할 수 없습니다.</p>
+        <button class="btn outline" @click="withdrawOpen = true">탈퇴하기</button>
+      </div>
+
+      <!-- 확인 상태 -->
+      <div v-else>
+        <p class="withdraw-warn">정말로 탈퇴하시겠습니까? 이 작업은 되돌릴 수 없습니다.</p>
+        <div class="form-field">
+          <label for="withdrawPw">비밀번호 확인</label>
+          <input
+            id="withdrawPw"
+            v-model="withdrawPw"
+            class="input"
+            type="password"
+            placeholder="현재 비밀번호를 입력하세요"
+            @keyup.enter="deleteAccount"
+          />
+        </div>
+        <p v-if="withdrawError" class="error-msg">{{ withdrawError }}</p>
+        <div class="btn-row">
+          <button class="btn outline" :disabled="withdrawLoading" @click="deleteAccount">
+            {{ withdrawLoading ? '처리 중...' : '탈퇴 확인' }}
+          </button>
+          <button class="btn outline" @click="resetWithdraw">취소</button>
+        </div>
+      </div>
+
+    </div>
+
   </section>
 </template>
 
@@ -162,6 +196,17 @@ const pwErrors = reactive({ next: '', confirm: '' });
 const pwLoading = ref(false);
 const pwError   = ref('');
 const pwSuccess = ref('');
+
+const withdrawOpen    = ref(false);
+const withdrawPw      = ref('');
+const withdrawLoading = ref(false);
+const withdrawError   = ref('');
+
+const resetWithdraw = () => {
+  withdrawOpen.value    = false;
+  withdrawPw.value      = '';
+  withdrawError.value   = '';
+};
 
 const validateNewPw = () => {
   pwErrors.next = pw.next.length >= 8 && /^(?=.*[a-zA-Z])(?=.*\d).{8,}$/.test(pw.next)
@@ -195,6 +240,24 @@ const saveProfile = async () => {
     profileError.value = err.response?.data?.message || '저장에 실패했습니다.';
   } finally {
     profileLoading.value = false;
+  }
+};
+
+const deleteAccount = async () => {
+  if (!withdrawPw.value.trim()) {
+    withdrawError.value = '비밀번호를 입력해주세요.';
+    return;
+  }
+  withdrawError.value   = '';
+  withdrawLoading.value = true;
+  try {
+    await api.delete('/users/me', { data: { password: withdrawPw.value } });
+    authStore.logout();
+    router.push('/');
+  } catch (err) {
+    withdrawError.value = err.response?.data?.message || '탈퇴 처리에 실패했습니다.';
+  } finally {
+    withdrawLoading.value = false;
   }
 };
 
@@ -347,5 +410,34 @@ const changePassword = async () => {
 
 .pw-form {
   margin-top: var(--space-lg);
+}
+
+/* ── 회원 탈퇴 ───────────────────────────────────────────────────── */
+.withdraw-idle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-lg);
+}
+
+.withdraw-desc {
+  font-size: 13px;
+  color: var(--color-text-sub);
+  margin: 0;
+  line-height: 1.6;
+}
+
+.withdraw-warn {
+  font-size: 13px;
+  color: var(--color-text-sub);
+  margin: 0 0 var(--space-md);
+  line-height: 1.6;
+}
+
+@media (max-width: 480px) {
+  .withdraw-idle {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
 </style>

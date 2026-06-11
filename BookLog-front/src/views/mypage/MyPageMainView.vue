@@ -43,20 +43,31 @@
 
     <!-- ② Reading Activity (히트맵) -->
     <section class="activity-card">
-      <h2 class="section-title">Reading Activity</h2>
-      <div class="heatmap-wrap">
-        <div class="heatmap-grid">
-          <div
-            v-for="(level, i) in heatmapCells"
-            :key="i"
-            :class="['heat-cell', `heat-${level}`]"
-          />
+      <div class="heatmap-header">
+        <button class="heatmap-nav-btn" @click="prevMonth">&#8249;</button>
+        <span class="heatmap-month-label">{{ activeLabelStr }}</span>
+        <button class="heatmap-nav-btn" @click="nextMonth">&#8250;</button>
+      </div>
+      <div class="heatmap-row">
+        <div
+          v-for="(m, idx) in visibleMonths"
+          :key="`${m.year}-${m.month}`"
+          :class="['heatmap-panel', idx === 5 ? 'heatmap-panel--active' : '']"
+        >
+          <p class="heatmap-panel-label">{{ m.month }}월</p>
+          <div class="heatmap-grid">
+            <div
+              v-for="(level, i) in cellsForMonth(m.year, m.month)"
+              :key="i"
+              :class="['heat-cell', `heat-${level}`]"
+            />
+          </div>
         </div>
-        <div class="heatmap-legend">
-          <span class="muted" style="font-size:12px">Less</span>
-          <div v-for="n in [0,1,2,3,4]" :key="n" :class="['heat-cell', `heat-${n}`]" />
-          <span class="muted" style="font-size:12px">More</span>
-        </div>
+      </div>
+      <div class="heatmap-legend">
+        <span class="muted" style="font-size:12px">Less</span>
+        <div v-for="n in [0,1,2,3,4]" :key="n" :class="['heat-cell', `heat-${n}`]" />
+        <span class="muted" style="font-size:12px">More</span>
       </div>
     </section>
 
@@ -99,10 +110,10 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue';
+import { onMounted, ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '../../stores/auth';
-import { fetchMyInfo, fetchMyStreak } from '../../api/mypage';
+import { fetchMyInfo, fetchMyStreak, fetchMyHeatmap } from '../../api/mypage';
 import { fetchMyLogs } from '../../api/pauselog';
 import api from '../../api/index';
 
@@ -115,8 +126,81 @@ const logsWritten = ref(0);
 const recentActivity = ref([]);
 const error = ref('');
 
-// 히트맵: 52주 × 7일 = 364 셀, 기본 heat-0
-const heatmapCells = ref(Array(364).fill(0));
+// ── 히트맵 ────────────────────────────────────────────────────────
+const today = new Date();
+const centerYear  = ref(today.getFullYear());
+const centerMonth = ref(today.getMonth() + 1);
+
+// 중앙 기준 ±5개월, 총 11개월
+const visibleMonths = computed(() => {
+  const result = [];
+  for (let i = -5; i <= 5; i++) {
+    let m = centerMonth.value + i;
+    let y = centerYear.value;
+    while (m < 1)  { m += 12; y -= 1; }
+    while (m > 12) { m -= 12; y += 1; }
+    result.push({ year: y, month: m });
+  }
+  return result;
+});
+
+const monthsData = ref({}); // { "YYYY-MM": { "YYYY-MM-DD": count } }
+
+const daysInMonth = (year, month) => new Date(year, month, 0).getDate();
+
+const cellsForMonth = (year, month) => {
+  const key = `${year}-${String(month).padStart(2, '0')}`;
+  const data = monthsData.value[key] ?? {};
+  const total = daysInMonth(year, month);
+  return Array.from({ length: total }, (_, i) => {
+    const day = String(i + 1).padStart(2, '0');
+    const cnt = data[`${key}-${day}`] ?? 0;
+    if (cnt === 0) return 0;
+    if (cnt === 1) return 1;
+    if (cnt <= 3)  return 2;
+    if (cnt <= 5)  return 3;
+    return 4;
+  });
+};
+
+const activeLabelStr = computed(() => `${centerYear.value}년 ${centerMonth.value}월`);
+
+const fetchAndStore = async (year, month) => {
+  const key = `${year}-${String(month).padStart(2, '0')}`;
+  if (key in monthsData.value) return;
+  try {
+    const { data } = await fetchMyHeatmap(year, month);
+    if (data && typeof data === 'object' && !Array.isArray(data)) {
+      monthsData.value = { ...monthsData.value, [key]: data };
+    } else if (Array.isArray(data)) {
+      const map = {};
+      data.forEach(({ date, logCount }) => { map[date] = logCount; });
+      monthsData.value = { ...monthsData.value, [key]: map };
+    } else {
+      monthsData.value = { ...monthsData.value, [key]: {} };
+    }
+  } catch {
+    monthsData.value = { ...monthsData.value, [key]: {} };
+  }
+};
+
+const prevMonth = async () => {
+  if (centerMonth.value === 1) { centerMonth.value = 12; centerYear.value -= 1; }
+  else { centerMonth.value -= 1; }
+  await fetchAndStore(visibleMonths.value[0].year, visibleMonths.value[0].month);
+};
+
+const nextMonth = async () => {
+  if (centerMonth.value === 12) { centerMonth.value = 1; centerYear.value += 1; }
+  else { centerMonth.value += 1; }
+  await fetchAndStore(visibleMonths.value[10].year, visibleMonths.value[10].month);
+};
+
+const loadAllHeatmaps = async () => {
+  await Promise.allSettled(
+    visibleMonths.value.map(({ year, month }) => fetchAndStore(year, month))
+  );
+};
 
 const loadProfile = async () => {
   const { data } = await fetchMyInfo();
@@ -151,7 +235,7 @@ const loadActivity = async () => {
   recentActivity.value = logs.map((log) => ({
     id: log.logId,
     description: `${log.bookTitle ?? log.isbn} p.${log.pageNum} 기록`,
-    date: log.createdAt?.slice(0, 10) ?? '',
+    date: log.logDate ?? log.createdAt?.slice(0, 10) ?? '',
     quotedText: log.quotedText ?? '',
     comment: log.comment ?? '',
   }));
@@ -165,6 +249,7 @@ onMounted(async () => {
     loadBooksRead(),
     loadLogsWritten(),
     loadActivity(),
+    loadAllHeatmaps(),
   ]);
   const firstFail = results.find(
     (r) => r.status === 'rejected' && r.reason?.response?.status >= 500,
@@ -268,24 +353,89 @@ onMounted(async () => {
 }
 
 /* ── 히트맵 ──────────────────────────────────────────────────────── */
-.heatmap-wrap {
-  overflow-x: auto;
-  padding-bottom: var(--space-xs);
+.heatmap-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--space-md);
+}
+
+.heatmap-nav-btn {
+  background: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  color: var(--color-text-sub);
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+  line-height: 1;
+}
+
+.heatmap-nav-btn:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.heatmap-month-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-main);
+}
+
+.heatmap-row {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: nowrap;
+}
+
+.heatmap-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  opacity: 0.6;
+  padding: 8px;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+}
+
+.heatmap-panel--active {
+  opacity: 1;
+  background: var(--color-surface);
+  border-color: var(--color-primary);
+}
+
+.heatmap-panel-label {
+  font-size: 11px;
+  color: var(--color-text-sub);
+  margin: 0;
+}
+
+.heatmap-panel--active .heatmap-panel-label {
+  color: var(--color-primary);
+  font-weight: 700;
 }
 
 .heatmap-grid {
   display: grid;
-  grid-template-rows: repeat(7, 12px);
+  grid-template-rows: repeat(7, 8px);
   grid-auto-flow: column;
-  grid-auto-columns: 12px;
-  gap: 3px;
-  width: max-content;
+  grid-auto-columns: 8px;
+  gap: 2px;
 }
 
 .heat-cell {
-  width: 12px;
-  height: 12px;
-  border-radius: 2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 1px;
 }
 
 .heat-0 { background: var(--color-muted); }
@@ -299,6 +449,12 @@ onMounted(async () => {
   align-items: center;
   gap: 4px;
   margin-top: var(--space-sm);
+}
+
+.heatmap-legend .heat-cell {
+  width: 11px;
+  height: 11px;
+  flex-shrink: 0;
 }
 
 /* ── 활동 타임라인 ───────────────────────────────────────────────── */

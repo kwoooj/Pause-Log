@@ -30,7 +30,7 @@ public class AladinApiClient {
      * @param start 알라딘 API start 파라미터 (1-based)
      */
     public BookDto.SearchResult searchBooks(String keyword, int start, String queryType) {
-        URI uri = UriComponentsBuilder.fromUriString("http://www.aladin.co.kr/ttb/api/ItemSearch.aspx")
+        URI uri = UriComponentsBuilder.fromUriString("https://www.aladin.co.kr/ttb/api/ItemSearch.aspx")
                 .queryParam("ttbkey", ttbKey)
                 .queryParam("Query", keyword)
                 .queryParam("QueryType", queryType)
@@ -70,7 +70,7 @@ public class AladinApiClient {
      * 2. 알라딘 API ISBN 기준 단건 상세 조회 (ItemLookUp)
      */
     public BookDto.RegisterRequest searchByIsbn(String isbn) {
-        URI uri = UriComponentsBuilder.fromUriString("http://www.aladin.co.kr/ttb/api/ItemLookUp.aspx")
+        URI uri = UriComponentsBuilder.fromUriString("https://www.aladin.co.kr/ttb/api/ItemLookUp.aspx")
                 .queryParam("ttbkey", ttbKey)
                 .queryParam("ItemId", isbn)
                 .queryParam("ItemIdType", "ISBN13") // ISBN13을 기준으로 검색

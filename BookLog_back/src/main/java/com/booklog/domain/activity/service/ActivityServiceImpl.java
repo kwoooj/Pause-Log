@@ -48,10 +48,9 @@ public class ActivityServiceImpl implements ActivityService {
      * 성공 직후에 내부적으로 호출되어야 합니다.
      */
     @Transactional
-    public void recordActivityAndRefreshStreak(String userId) {
-        LocalDate today = LocalDate.now();
+    public void recordActivityAndRefreshStreak(String userId, LocalDate logDate) {
+        LocalDate targetDate = (logDate != null) ? logDate : LocalDate.now();
 
-        // 기존 스트릭 정보를 가져오거나 새로 생성
         UserStreak streak = activityDao.selectStreakByUserId(userId)
                 .orElse(UserStreak.builder()
                         .userId(userId)
@@ -59,10 +58,8 @@ public class ActivityServiceImpl implements ActivityService {
                         .maxStreak(0)
                         .build());
 
-        // 엔티티 내부의 갱신 규칙 적용
-        streak.updateStreak(today);
+        streak.updateStreak(targetDate);
 
-        // DB에 결과 반영 (Upsert)
         activityDao.upsertStreak(streak);
     }
 }

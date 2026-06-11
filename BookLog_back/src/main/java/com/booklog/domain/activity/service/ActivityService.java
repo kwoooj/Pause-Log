@@ -1,5 +1,6 @@
 package com.booklog.domain.activity.service;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import com.booklog.domain.activity.dto.ActivityDto;
@@ -10,6 +11,6 @@ public interface ActivityService {
 	
 	List<ActivityDto.HeatmapResponse> getMonthlyHeatmap(String userId, int year, int month);
 	
-	void recordActivityAndRefreshStreak(String userId);
+	void recordActivityAndRefreshStreak(String userId, LocalDate logDate);
 	
 }

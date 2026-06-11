@@ -37,7 +37,7 @@ public class PauseLogServiceImpl implements PauseLogService {
         
         // ==========================================
         // [추가] 1. 스트릭 갱신 (동기 처리 - 빠름)
-        activityService.recordActivityAndRefreshStreak(userId);
+        activityService.recordActivityAndRefreshStreak(userId, request.getLogDate());
         
         // [추가] 2. AI 매칭 비동기 이벤트 발행 (백그라운드로 던짐)
         String fullContent = request.getQuotedText() + " " + request.getComment();

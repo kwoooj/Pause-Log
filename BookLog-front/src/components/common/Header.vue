@@ -18,6 +18,7 @@
         <template v-if="authStore.isLoggedIn">
           <router-link to="/library" class="nav-link">Library</router-link>
           <router-link to="/my" class="nav-link">My Page</router-link>
+          <button class="btn primary" @click="handleLogout">로그아웃</button>
         </template>
         <template v-else>
           <router-link to="/login" class="btn primary">로그인</router-link>
@@ -49,6 +50,11 @@ const navigate = () => {
   const q = query.value.trim();
   if (!q) return;
   router.push({ path: '/book', query: { q } });
+};
+
+const handleLogout = async () => {
+  await authStore.logout();
+  router.push('/');
 };
 </script>
 
