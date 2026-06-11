@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.booklog.domain.book.dao.BookDao">
+
+    <insert id="insertBook" parameterType="com.booklog.domain.book.model.Book">
+        INSERT INTO books (isbn, title, author, publisher, cover_url, description, total_pages, is_deleted)
+        VALUES (#{isbn}, #{title}, #{author}, #{publisher}, #{coverUrl}, #{description}, #{totalPages}, #{isDeleted})
+    </insert>
+
+    <select id="selectBookByIsbn" resultType="com.booklog.domain.book.model.Book">
+        SELECT isbn,
+               title,
+               author,
+               publisher,
+               cover_url AS coverUrl,
+               description,
+               total_pages AS totalPages,
+               is_deleted AS isDeleted
+        FROM books
+        WHERE isbn = #{isbn}
+          AND is_deleted = false
+    </select>
+
+    <select id="searchBooksByKeyword" resultType="com.booklog.domain.book.model.Book">
+        SELECT isbn,
+               title,
+               author,
+               publisher,
+               cover_url AS coverUrl,
+               description,
+               total_pages AS totalPages,
+               is_deleted AS isDeleted
+        FROM books
+        WHERE (title LIKE CONCAT('%', #{keyword}, '%')
+            OR author LIKE CONCAT('%', #{keyword}, '%'))
+          AND is_deleted = false
+        ORDER BY title ASC
+    </select>
+
+    <select id="existsByIsbn" resultType="boolean">
+        SELECT COUNT(1)
+        FROM books
+        WHERE isbn = #{isbn}
+    </select>
+
+    <update id="updateBook" parameterType="com.booklog.domain.book.model.Book">
+        UPDATE books
+        SET title = #{title},
+            author = #{author},
+            publisher = #{publisher},
+            cover_url = #{coverUrl},
+            description = #{description},
+            total_pages = #{totalPages},
+            is_deleted = #{isDeleted}
+        WHERE isbn = #{isbn}
+    </update>
+
+</mapper>

@@ -1,0 +1,365 @@
+<template>
+  <section class="page">
+    <p v-if="error" class="error">{{ error }}</p>
+
+    <!-- ① 프로필 섹션 -->
+    <div class="profile-section">
+      <!-- 아바타 -->
+      <img
+        v-if="profile?.profileImage"
+        :src="profile.profileImage"
+        class="avatar"
+        alt="프로필 이미지"
+      />
+      <div v-else class="avatar avatar-placeholder" />
+
+      <!-- 텍스트 정보 -->
+      <div class="profile-content">
+        <div class="profile-header">
+          <div>
+            <h2 class="profile-name">{{ profile?.nickname ?? authStore.user?.nickname }}</h2>
+            <p v-if="profile?.bio" class="profile-bio">{{ profile.bio }}</p>
+          </div>
+          <router-link to="/my/edit" class="btn outline small">프로필 수정</router-link>
+        </div>
+
+        <!-- 통계 행 -->
+        <div class="stats-row">
+          <div class="stat-item">
+            <span class="number">{{ streak?.currentStreak ?? 0 }}</span>
+            <span class="label muted">연속 스트릭</span>
+          </div>
+          <div class="stat-item">
+            <span class="number">{{ booksRead }}</span>
+            <span class="label muted">Books Read</span>
+          </div>
+          <div class="stat-item">
+            <span class="number">{{ logsWritten }}</span>
+            <span class="label muted">Logs Written</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ② Reading Activity (히트맵) -->
+    <section class="activity-card">
+      <h2 class="section-title">Reading Activity</h2>
+      <div class="heatmap-wrap">
+        <div class="heatmap-grid">
+          <div
+            v-for="(level, i) in heatmapCells"
+            :key="i"
+            :class="['heat-cell', `heat-${level}`]"
+          />
+        </div>
+        <div class="heatmap-legend">
+          <span class="muted" style="font-size:12px">Less</span>
+          <div v-for="n in [0,1,2,3,4]" :key="n" :class="['heat-cell', `heat-${n}`]" />
+          <span class="muted" style="font-size:12px">More</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ③ Recent Activity -->
+    <section class="activity-card">
+      <h2 class="section-title">Recent Activity</h2>
+      <div v-if="recentActivity.length === 0" class="empty-state" style="padding:var(--space-lg) 0">
+        <p>최근 활동이 없습니다.</p>
+      </div>
+      <ul v-else class="activity-list">
+        <li
+          v-for="item in recentActivity"
+          :key="item.id"
+          class="activity-item"
+        >
+          <span class="activity-dot" />
+          <div class="activity-text">
+            <span>{{ item.description }}</span>
+            <span class="activity-date muted">{{ item.date }}</span>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <!-- ④ 내 서재 -->
+    <section class="activity-card library-card-section">
+      <div class="section-head">
+        <h2 class="section-title" style="margin:0">내 서재</h2>
+        <router-link to="/library" class="btn outline small">전체 보기</router-link>
+      </div>
+      <p class="muted" style="margin:var(--space-sm) 0 0; font-size:14px">
+        서재 도서 목록은 내 서재 페이지에서 관리하세요.
+      </p>
+    </section>
+
+  </section>
+</template>
+
+<script setup>
+import { onMounted, ref } from 'vue';
+import { useAuthStore } from '../../stores/auth';
+import { fetchMyInfo, fetchMyStreak } from '../../api/mypage';
+import { fetchMyLogs } from '../../api/pauselog';
+import api from '../../api/index';
+
+const authStore = useAuthStore();
+const profile = ref(null);
+const streak = ref(null);
+const booksRead = ref(0);
+const logsWritten = ref(0);
+const recentActivity = ref([]);
+const error = ref('');
+
+// 히트맵: 52주 × 7일 = 364 셀, 기본 heat-0
+const heatmapCells = ref(Array(364).fill(0));
+
+const loadProfile = async () => {
+  const { data } = await fetchMyInfo();
+  profile.value = data;
+  authStore.setUser({
+    userId: data.userId,
+    nickname: data.nickname,
+    profileImage: data.profileImage,
+    bio: data.bio,
+  });
+};
+
+const loadStreak = async () => {
+  const { data } = await fetchMyStreak();
+  streak.value = data;
+};
+
+const loadBooksRead = async () => {
+  const { data } = await api.get('/library', { params: { status: 'COMPLETED' } });
+  booksRead.value = Array.isArray(data) ? data.length : 0;
+};
+
+const loadLogsWritten = async () => {
+  const { data } = await fetchMyLogs(1, 1);
+  // 페이지네이션 응답이면 totalElements, 아니면 배열 길이
+  logsWritten.value = data?.totalElements ?? (Array.isArray(data) ? data.length : 0);
+};
+
+const loadActivity = async () => {
+  const { data } = await api.get('/users/me/activity');
+  recentActivity.value = Array.isArray(data) ? data : [];
+};
+
+onMounted(async () => {
+  error.value = '';
+  const results = await Promise.allSettled([
+    loadProfile(),
+    loadStreak(),
+    loadBooksRead(),
+    loadLogsWritten(),
+    loadActivity(),
+  ]);
+  const firstFail = results.find(
+    (r) => r.status === 'rejected' && r.reason?.response?.status >= 500,
+  );
+  if (firstFail) {
+    error.value = '일부 정보를 불러오지 못했습니다.';
+  }
+});
+</script>
+
+<style scoped>
+/* ── 프로필 섹션 ─────────────────────────────────────────────────── */
+.profile-section {
+  display: flex;
+  align-items: center;
+  gap: var(--space-lg);
+  padding: var(--space-xl);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  margin-bottom: var(--space-lg);
+}
+
+.avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.avatar-placeholder {
+  background: var(--color-muted);
+}
+
+.profile-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.profile-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
+}
+
+.profile-name {
+  font-size: 20px;
+  font-weight: 700;
+  margin: 0 0 4px;
+}
+
+.profile-bio {
+  font-size: 14px;
+  color: var(--color-text-sub);
+  margin: 0;
+}
+
+/* ── 통계 행 ─────────────────────────────────────────────────────── */
+.stats-row {
+  display: flex;
+  gap: var(--space-xl);
+}
+
+.stat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.stat-item .number {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--color-text-main);
+  line-height: 1;
+}
+
+.stat-item .label {
+  font-size: 12px;
+}
+
+/* ── 섹션 카드 ───────────────────────────────────────────────────── */
+.activity-card {
+  padding: var(--space-lg) var(--space-xl);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  margin-bottom: var(--space-lg);
+}
+
+.section-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0 0 var(--space-md);
+  color: var(--color-text-main);
+}
+
+/* ── 히트맵 ──────────────────────────────────────────────────────── */
+.heatmap-wrap {
+  overflow-x: auto;
+  padding-bottom: var(--space-xs);
+}
+
+.heatmap-grid {
+  display: grid;
+  grid-template-rows: repeat(7, 12px);
+  grid-auto-flow: column;
+  grid-auto-columns: 12px;
+  gap: 3px;
+  width: max-content;
+}
+
+.heat-cell {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+}
+
+.heat-0 { background: var(--color-muted); }
+.heat-1 { background: #C4BFFF; }
+.heat-2 { background: #9D96F5; }
+.heat-3 { background: #7B72F0; }
+.heat-4 { background: var(--color-primary); }
+
+.heatmap-legend {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: var(--space-sm);
+}
+
+/* ── 활동 타임라인 ───────────────────────────────────────────────── */
+.activity-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.activity-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-md);
+  padding: var(--space-md) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.activity-item:last-child {
+  border-bottom: none;
+}
+
+.activity-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  margin-top: 6px;
+  flex-shrink: 0;
+}
+
+.activity-text {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex: 1;
+  gap: var(--space-sm);
+  font-size: 14px;
+}
+
+.activity-date {
+  font-size: 12px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* ── 내 서재 카드 ────────────────────────────────────────────────── */
+.library-card-section .section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* ── 작은 버튼 ───────────────────────────────────────────────────── */
+.btn.small {
+  padding: 6px 14px;
+  font-size: 13px;
+}
+
+/* ── 반응형 ─────────────────────────────────────────────────────── */
+@media (max-width: 600px) {
+  .profile-section {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: var(--space-lg);
+  }
+
+  .profile-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .stats-row {
+    gap: var(--space-lg);
+  }
+}
+</style>

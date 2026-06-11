@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.booklog.domain.user.dao.UserDao">
+
+    <insert id="insertUser" parameterType="com.booklog.domain.user.model.User">
+        INSERT INTO users (user_id, password, email, nickname, is_deleted)
+        VALUES (#{userId}, #{password}, #{email}, #{nickname}, false)
+    </insert>
+
+    <select id="selectUserById" resultType="com.booklog.domain.user.model.User">
+        SELECT user_id AS userId,
+               password,
+               email,
+               nickname,
+               profile_image AS profileImage,
+               bio,
+               is_deleted AS isDeleted,
+               created_at AS createdAt
+        FROM users
+        WHERE user_id = #{userId}
+          AND is_deleted = false
+    </select>
+
+    <select id="selectUserByEmail" resultType="com.booklog.domain.user.model.User">
+        SELECT user_id AS userId,
+               password,
+               email,
+               nickname,
+               profile_image AS profileImage,
+               bio,
+               is_deleted AS isDeleted,
+               created_at AS createdAt
+        FROM users
+        WHERE email = #{email}
+          AND is_deleted = false
+    </select>
+
+    <select id="existsByUserId" resultType="boolean">
+        SELECT COUNT(1)
+        FROM users
+        WHERE user_id = #{userId}
+    </select>
+
+    <update id="updateUser" parameterType="com.booklog.domain.user.model.User">
+        UPDATE users
+        <set>
+            <if test="email != null">email = #{email},</if>
+            <if test="nickname != null">nickname = #{nickname},</if>
+            <if test="profileImage != null">profile_image = #{profileImage},</if>
+            <if test="bio != null">bio = #{bio},</if>
+        </set>
+        WHERE user_id = #{userId}
+          AND is_deleted = false
+    </update>
+
+    <update id="updatePassword">
+        UPDATE users
+        SET password = #{password}
+        WHERE user_id = #{userId}
+          AND is_deleted = false
+    </update>
+
+    <update id="deleteUser" parameterType="string">
+        UPDATE users
+        SET is_deleted = true
+        WHERE user_id = #{userId}
+    </update>
+
+</mapper>

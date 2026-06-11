@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.booklog.domain.library.dao.UserBookDao">
+
+    <insert id="insertUserBook" parameterType="com.booklog.domain.library.model.UserBook" useGeneratedKeys="true" keyProperty="userBookId">
+        INSERT INTO user_books (user_id, isbn, status, current_page, read_start_date, read_complete_date)
+        VALUES (#{userId}, #{isbn}, #{status}, #{currentPage}, #{readStartDate}, #{readCompleteDate})
+    </insert>
+
+    <select id="existsByUserIdAndIsbn" resultType="boolean">
+        SELECT COUNT(1)
+        FROM user_books
+        WHERE user_id = #{userId}
+          AND isbn = #{isbn}
+    </select>
+
+    <select id="selectUserBookById" resultType="com.booklog.domain.library.model.UserBook">
+        SELECT user_book_id AS userBookId,
+               user_id AS userId,
+               isbn,
+               status,
+               current_page AS currentPage,
+               read_start_date AS readStartDate,
+               read_complete_date AS readCompleteDate,
+               created_at AS createdAt
+        FROM user_books
+        WHERE user_book_id = #{userBookId}
+    </select>
+
+    <select id="selectUserBookByUserIdAndIsbn" resultType="com.booklog.domain.library.model.UserBook">
+        SELECT user_book_id AS userBookId,
+               user_id AS userId,
+               isbn,
+               status,
+               current_page AS currentPage,
+               read_start_date AS readStartDate,
+               read_complete_date AS readCompleteDate,
+               created_at AS createdAt
+        FROM user_books
+        WHERE user_id = #{userId}
+          AND isbn = #{isbn}
+    </select>
+
+    <select id="selectLibraryList" resultType="com.booklog.domain.library.dto.LibraryDto$Response">
+        SELECT ub.user_book_id AS userBookId,
+               ub.isbn,
+               b.title,
+               b.author,
+               b.cover_url AS coverUrl,
+               ub.status,
+               ub.current_page AS currentPage,
+               b.total_pages AS totalPages,
+               CASE
+                   WHEN b.total_pages &lt;= 0 THEN 0
+                   ELSE ROUND((ub.current_page / b.total_pages) * 100)
+               END AS progressRate,
+               ub.read_start_date AS readStartDate,
+               ub.read_complete_date AS readCompleteDate
+        FROM user_books ub
+        JOIN books b ON ub.isbn = b.isbn
+        WHERE ub.user_id = #{userId}
+          AND b.is_deleted = false
+        <if test="status != null">
+          AND ub.status = #{status}
+        </if>
+        ORDER BY
+        <choose>
+            <when test="sort == 'title'">b.title ASC</when>
+            <otherwise>ub.created_at DESC</otherwise>
+        </choose>
+    </select>
+
+    <update id="updateUserBookProgress" parameterType="com.booklog.domain.library.model.UserBook">
+        UPDATE user_books
+        SET status = #{status},
+            current_page = #{currentPage},
+            read_start_date = #{readStartDate},
+            read_complete_date = #{readCompleteDate}
+        WHERE user_book_id = #{userBookId}
+    </update>
+
+    <delete id="deleteUserBook">
+        DELETE FROM user_books
+        WHERE user_book_id = #{userBookId}
+    </delete>
+
+</mapper>

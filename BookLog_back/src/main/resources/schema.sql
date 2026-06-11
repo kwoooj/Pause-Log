@@ -1,0 +1,127 @@
+DROP SCHEMA IF EXISTS booklog;
+CREATE SCHEMA booklog DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE booklog;
+
+DROP TABLE IF EXISTS refresh_tokens;
+DROP TABLE IF EXISTS user_streaks;
+DROP TABLE IF EXISTS pause_log_matches;
+DROP TABLE IF EXISTS pause_log_likes;
+DROP TABLE IF EXISTS pause_log_comments;
+DROP TABLE IF EXISTS book_reports;
+DROP TABLE IF EXISTS pause_logs;
+DROP TABLE IF EXISTS user_books;
+DROP TABLE IF EXISTS books;
+DROP TABLE IF EXISTS users;
+
+CREATE TABLE users (
+    user_id VARCHAR(20) NOT NULL PRIMARY KEY,
+    password VARCHAR(255) NOT NULL,
+    email VARCHAR(50),
+    nickname VARCHAR(50) NOT NULL,
+    profile_image TEXT,
+    bio VARCHAR(200),
+    is_deleted BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE refresh_tokens (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id VARCHAR(20) NOT NULL,
+    token_hash VARCHAR(255) NOT NULL UNIQUE,
+    expires_at TIMESTAMP NOT NULL,
+    is_revoked BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_refresh_tokens_user FOREIGN KEY (user_id) REFERENCES users(user_id)
+);
+
+CREATE TABLE books (
+    isbn VARCHAR(20) PRIMARY KEY,
+    title VARCHAR(100) NOT NULL,
+    author VARCHAR(100) NOT NULL,
+    publisher VARCHAR(100) NOT NULL,
+    cover_url TEXT,
+    description TEXT,
+    total_pages INT NOT NULL DEFAULT 0,
+    is_deleted BOOLEAN DEFAULT FALSE
+);
+
+CREATE TABLE user_books (
+    user_book_id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id VARCHAR(20) NOT NULL,
+    isbn VARCHAR(20) NOT NULL,
+    status ENUM('WISH', 'READING', 'COMPLETED') DEFAULT 'WISH',
+    current_page INT DEFAULT 0,
+    read_start_date DATE,
+    read_complete_date DATE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_user_books_user FOREIGN KEY (user_id) REFERENCES users(user_id),
+    CONSTRAINT fk_user_books_book FOREIGN KEY (isbn) REFERENCES books(isbn),
+    CONSTRAINT uk_user_books_user_isbn UNIQUE (user_id, isbn)
+);
+
+CREATE TABLE pause_logs (
+    log_id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id VARCHAR(20) NOT NULL,
+    isbn VARCHAR(20) NOT NULL,
+    page_num INT,
+    quoted_text TEXT NOT NULL,
+    comment TEXT,
+    is_deleted BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_pause_logs_user FOREIGN KEY (user_id) REFERENCES users(user_id),
+    CONSTRAINT fk_pause_logs_book FOREIGN KEY (isbn) REFERENCES books(isbn)
+);
+
+CREATE TABLE pause_log_comments (
+    comment_id INT AUTO_INCREMENT PRIMARY KEY,
+    log_id INT NOT NULL,
+    user_id VARCHAR(20) NOT NULL,
+    content TEXT NOT NULL,
+    is_deleted BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_pause_log_comments_log FOREIGN KEY (log_id) REFERENCES pause_logs(log_id),
+    CONSTRAINT fk_pause_log_comments_user FOREIGN KEY (user_id) REFERENCES users(user_id)
+);
+
+CREATE TABLE pause_log_likes (
+    log_id INT NOT NULL,
+    user_id VARCHAR(20) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (log_id, user_id),
+    CONSTRAINT fk_pause_log_likes_log FOREIGN KEY (log_id) REFERENCES pause_logs(log_id),
+    CONSTRAINT fk_pause_log_likes_user FOREIGN KEY (user_id) REFERENCES users(user_id)
+);
+
+CREATE TABLE pause_log_matches (
+    match_id INT AUTO_INCREMENT PRIMARY KEY,
+    log_id_1 INT NOT NULL,
+    log_id_2 INT NOT NULL,
+    similarity_score DECIMAL(4,3) NOT NULL,
+    matched_reason VARCHAR(255),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_pause_log_matches_log_1 FOREIGN KEY (log_id_1) REFERENCES pause_logs(log_id),
+    CONSTRAINT fk_pause_log_matches_log_2 FOREIGN KEY (log_id_2) REFERENCES pause_logs(log_id),
+    CONSTRAINT uk_pause_log_match_pair UNIQUE (log_id_1, log_id_2)
+);
+
+CREATE TABLE user_streaks (
+    user_id VARCHAR(20) PRIMARY KEY,
+    current_streak INT DEFAULT 0,
+    max_streak INT DEFAULT 0,
+    last_log_date DATE,
+    CONSTRAINT fk_user_streaks_user FOREIGN KEY (user_id) REFERENCES users(user_id)
+);
+
+CREATE TABLE book_reports (
+    report_id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id VARCHAR(20) NOT NULL,
+    isbn VARCHAR(20) NOT NULL,
+    log_count INT DEFAULT 0,
+    ai_summary TEXT,
+    ai_book_recommendation TEXT,
+    pdf_url VARCHAR(255),
+    status VARCHAR(20) DEFAULT 'PENDING',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_book_reports_user FOREIGN KEY (user_id) REFERENCES users(user_id),
+    CONSTRAINT fk_book_reports_book FOREIGN KEY (isbn) REFERENCES books(isbn)
+);

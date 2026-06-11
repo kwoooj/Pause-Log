@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.booklog.domain.report.dao.BookReportDao">
+
+    <insert id="insertReport" parameterType="com.booklog.domain.report.model.BookReport" useGeneratedKeys="true" keyProperty="reportId">
+        INSERT INTO book_reports (user_id, isbn, log_count, ai_summary, ai_book_recommendation, pdf_url, status)
+        VALUES (#{userId}, #{isbn}, #{logCount}, #{aiSummary}, #{aiBookRecommendation}, #{pdfUrl}, #{status})
+    </insert>
+
+    <select id="selectMyReports" resultType="com.booklog.domain.report.dto.ReportDto$Response">
+        SELECT report_id              AS reportId,
+               isbn,
+               log_count             AS logCount,
+               ai_summary            AS aiSummary,
+               ai_book_recommendation AS aiBookRecommendation,
+               pdf_url               AS pdfUrl,
+               status
+        FROM book_reports
+        WHERE user_id = #{userId}
+        ORDER BY created_at DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="selectReportDetail" resultType="com.booklog.domain.report.dto.ReportDto$Response">
+        SELECT report_id              AS reportId,
+               isbn,
+               log_count             AS logCount,
+               ai_summary            AS aiSummary,
+               ai_book_recommendation AS aiBookRecommendation,
+               pdf_url               AS pdfUrl,
+               status
+        FROM book_reports
+        WHERE report_id = #{reportId} AND user_id = #{userId}
+    </select>
+
+</mapper>

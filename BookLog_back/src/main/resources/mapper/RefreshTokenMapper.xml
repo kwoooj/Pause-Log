@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.booklog.domain.user.dao.RefreshTokenDao">
+
+    <insert id="insert" parameterType="com.booklog.domain.user.model.RefreshToken">
+        INSERT INTO refresh_tokens (user_id, token_hash, expires_at)
+        VALUES (#{userId}, #{tokenHash}, #{expiresAt})
+    </insert>
+
+    <select id="findByTokenHash" resultType="com.booklog.domain.user.model.RefreshToken">
+        SELECT id,
+               user_id      AS userId,
+               token_hash   AS tokenHash,
+               expires_at   AS expiresAt,
+               is_revoked   AS isRevoked,
+               created_at   AS createdAt
+        FROM refresh_tokens
+        WHERE token_hash = #{tokenHash}
+          AND is_revoked = false
+          AND expires_at > NOW()
+    </select>
+
+    <update id="revokeByTokenHash">
+        UPDATE refresh_tokens
+        SET is_revoked = true
+        WHERE token_hash = #{tokenHash}
+    </update>
+
+    <update id="revokeAllByUserId">
+        UPDATE refresh_tokens
+        SET is_revoked = true
+        WHERE user_id = #{userId}
+    </update>
+
+</mapper>

@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" 
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.booklog.domain.pauselog.dao.PauseLogDao">
+
+    <insert id="insertLog" parameterType="com.booklog.domain.pauselog.model.PauseLog" useGeneratedKeys="true" keyProperty="logId">
+        INSERT INTO pause_logs (user_id, isbn, page_num, quoted_text, comment, is_deleted)
+        VALUES (#{userId}, #{isbn}, #{pageNum}, #{quotedText}, #{comment}, false)
+    </insert>
+
+    <select id="selectLogById" resultType="com.booklog.domain.pauselog.model.PauseLog">
+        SELECT log_id AS logId, user_id AS userId, isbn, page_num AS pageNum,
+               quoted_text AS quotedText, comment,
+               is_deleted AS isDeleted, created_at AS createdAt
+        FROM pause_logs
+        WHERE log_id = #{logId} AND is_deleted = false
+    </select>
+
+    <select id="selectLogDetail" resultType="com.booklog.domain.pauselog.dto.PauseLogDto$Response">
+        SELECT p.log_id AS logId, 
+               p.user_id AS userId, 
+               IFNULL(u.nickname, '알수없음(탈퇴한 사용자)') AS nickname,
+               p.isbn,
+               b.title AS bookTitle,
+               b.author AS author,
+               p.page_num AS pageNum,
+               p.quoted_text AS quotedText,
+               p.comment,
+               (SELECT COUNT(1) FROM pause_log_likes l WHERE l.log_id = p.log_id) AS likes,
+               (SELECT COUNT(1)
+                  FROM pause_log_comments c
+                 WHERE c.log_id = p.log_id AND c.is_deleted = false) AS commentsCount,
+               CASE
+                 WHEN #{userId} IS NULL THEN false
+                 WHEN EXISTS (
+                   SELECT 1 FROM pause_log_likes ml
+                    WHERE ml.log_id = p.log_id AND ml.user_id = #{userId}
+                 ) THEN true
+                 ELSE false
+               END AS isLiked,
+               p.created_at AS createdAt
+        FROM pause_logs p
+        LEFT JOIN users u ON p.user_id = u.user_id
+        LEFT JOIN books b ON p.isbn = b.isbn
+        WHERE p.log_id = #{logId} AND p.is_deleted = false
+    </select>
+
+    <select id="selectPublicLogsByIsbn" resultType="com.booklog.domain.pauselog.dto.PauseLogDto$Response">
+        SELECT p.log_id AS logId, p.user_id AS userId, IFNULL(u.nickname, '알수없음') AS nickname,
+               p.isbn,
+               b.title AS bookTitle,
+               b.author AS author,
+               p.page_num AS pageNum,
+               p.quoted_text AS quotedText,
+               p.comment,
+               (SELECT COUNT(1) FROM pause_log_likes l WHERE l.log_id = p.log_id) AS likes,
+               (SELECT COUNT(1)
+                  FROM pause_log_comments c
+                 WHERE c.log_id = p.log_id AND c.is_deleted = false) AS commentsCount,
+               CASE
+                 WHEN #{userId} IS NULL THEN false
+                 WHEN EXISTS (
+                   SELECT 1 FROM pause_log_likes ml
+                    WHERE ml.log_id = p.log_id AND ml.user_id = #{userId}
+                 ) THEN true
+                 ELSE false
+               END AS isLiked,
+               p.created_at AS createdAt
+        FROM pause_logs p
+        LEFT JOIN users u ON p.user_id = u.user_id
+        LEFT JOIN books b ON p.isbn = b.isbn
+        WHERE p.isbn = #{isbn}
+          AND p.is_deleted = false
+        ORDER BY p.page_num ASC, p.created_at DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="selectMyLogs" resultType="com.booklog.domain.pauselog.dto.PauseLogDto$Response">
+        SELECT p.log_id AS logId, p.user_id AS userId, IFNULL(u.nickname, '알수없음') AS nickname,
+               p.isbn,
+               b.title AS bookTitle,
+               b.author AS author,
+               p.page_num AS pageNum,
+               p.quoted_text AS quotedText,
+               p.comment,
+               (SELECT COUNT(1) FROM pause_log_likes l WHERE l.log_id = p.log_id) AS likes,
+               (SELECT COUNT(1)
+                  FROM pause_log_comments c
+                 WHERE c.log_id = p.log_id AND c.is_deleted = false) AS commentsCount,
+               CASE
+                 WHEN EXISTS (
+                   SELECT 1 FROM pause_log_likes ml
+                    WHERE ml.log_id = p.log_id AND ml.user_id = #{userId}
+                 ) THEN true
+                 ELSE false
+               END AS isLiked,
+               p.created_at AS createdAt
+        FROM pause_logs p
+        LEFT JOIN users u ON p.user_id = u.user_id
+        LEFT JOIN books b ON p.isbn = b.isbn
+        WHERE p.user_id = #{userId} AND p.is_deleted = false
+        ORDER BY p.created_at DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <update id="updateLog" parameterType="com.booklog.domain.pauselog.model.PauseLog">
+        UPDATE pause_logs
+        SET comment = #{comment}
+        WHERE log_id = #{logId} AND is_deleted = false
+    </update>
+
+    <update id="deleteLog">
+        UPDATE pause_logs
+        SET is_deleted = true
+        WHERE log_id = #{logId}
+    </update>
+
+    <select id="selectUsersWithLogsBetween" resultType="string">
+        SELECT DISTINCT user_id
+        FROM pause_logs
+        WHERE created_at &gt;= #{startDate} 
+          AND created_at &lt; DATE_ADD(#{endDate}, INTERVAL 1 DAY)
+          AND is_deleted = false
+    </select>
+
+    <select id="selectLogsByUserAndDate" resultType="com.booklog.domain.pauselog.dto.PauseLogDto$Response">
+        SELECT p.log_id AS logId, 
+               p.user_id AS userId, 
+               IFNULL(u.nickname, '알수없음') AS nickname,
+               p.isbn, p.page_num AS pageNum, p.quoted_text AS quotedText, 
+               p.comment, p.created_at AS createdAt
+        FROM pause_logs p
+        LEFT JOIN users u ON p.user_id = u.user_id
+        WHERE p.user_id = #{userId}
+          AND p.created_at &gt;= #{startDate} 
+          AND p.created_at &lt; DATE_ADD(#{endDate}, INTERVAL 1 DAY)
+          AND p.is_deleted = false
+        ORDER BY p.created_at ASC
+    </select>
+    
+    <select id="selectMatchCandidates" resultType="com.booklog.domain.pauselog.model.PauseLog">
+        SELECT log_id AS logId, user_id AS userId, isbn, quoted_text AS quotedText, comment
+        FROM pause_logs
+        WHERE isbn = #{isbn}
+          AND user_id != #{excludeUserId}
+          AND is_deleted = false
+    </select>
+
+    <select id="selectLogsByUserAndIsbn" resultType="com.booklog.domain.pauselog.dto.PauseLogDto$Response">
+        SELECT p.log_id AS logId, p.user_id AS userId, IFNULL(u.nickname, '알수없음') AS nickname,
+               p.isbn, p.page_num AS pageNum, p.quoted_text AS quotedText,
+               p.comment, p.created_at AS createdAt
+        FROM pause_logs p
+        LEFT JOIN users u ON p.user_id = u.user_id
+        WHERE p.user_id = #{userId}
+          AND p.isbn = #{isbn}
+          AND p.is_deleted = false
+        ORDER BY p.page_num ASC, p.created_at ASC
+    </select>
+
+</mapper>

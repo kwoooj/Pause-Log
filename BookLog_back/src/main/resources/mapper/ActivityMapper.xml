@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" 
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.booklog.domain.activity.dao.ActivityDao">
+
+    <select id="selectStreakByUserId" resultType="com.booklog.domain.activity.model.UserStreak">
+        SELECT user_id AS userId,
+               current_streak AS currentStreak,
+               max_streak AS maxStreak,
+               last_log_date AS lastLogDate
+        FROM user_streaks
+        WHERE user_id = #{userId}
+    </select>
+
+    <insert id="upsertStreak" parameterType="com.booklog.domain.activity.model.UserStreak">
+        INSERT INTO user_streaks (user_id, current_streak, max_streak, last_log_date)
+        VALUES (#{userId}, #{currentStreak}, #{maxStreak}, #{lastLogDate})
+        ON DUPLICATE KEY UPDATE 
+            current_streak = VALUES(current_streak),
+            max_streak = VALUES(max_streak),
+            last_log_date = VALUES(last_log_date)
+    </insert>
+
+    <select id="selectMonthlyHeatmap" resultType="com.booklog.domain.activity.dto.ActivityDto$HeatmapResponse">
+        SELECT DATE(created_at) AS date,
+               COUNT(log_id) AS logCount
+        FROM pause_logs
+        WHERE user_id = #{userId}
+          AND is_deleted = false
+          AND YEAR(created_at) = #{year}
+          AND MONTH(created_at) = #{month}
+        GROUP BY DATE(created_at)
+        ORDER BY date ASC
+    </select>
+
+</mapper>

@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.booklog.domain.community.dao.CommunityDao">
+
+    <insert id="insertComment" parameterType="com.booklog.domain.community.model.CommunityModels$Comment" useGeneratedKeys="true" keyProperty="commentId">
+        INSERT INTO pause_log_comments (log_id, user_id, content, is_deleted)
+        VALUES (#{logId}, #{userId}, #{content}, false)
+    </insert>
+
+    <select id="selectCommentsByLogId" resultType="com.booklog.domain.community.dto.CommunityDto$CommentResponse">
+        SELECT c.comment_id AS commentId,
+               c.user_id AS userId,
+               COALESCE(u.nickname, '탈퇴한 사용자') AS nickname,
+               c.content,
+               c.created_at AS createdAt
+        FROM pause_log_comments c
+        LEFT JOIN users u ON c.user_id = u.user_id
+        WHERE c.log_id = #{logId}
+          AND c.is_deleted = false
+        ORDER BY c.created_at ASC
+    </select>
+
+    <select id="selectCommentById" resultType="com.booklog.domain.community.model.CommunityModels$Comment">
+        SELECT comment_id AS commentId,
+               log_id AS logId,
+               user_id AS userId,
+               content,
+               is_deleted AS isDeleted,
+               created_at AS createdAt
+        FROM pause_log_comments
+        WHERE comment_id = #{commentId}
+          AND is_deleted = false
+    </select>
+
+    <select id="selectCommentResponseById" resultType="com.booklog.domain.community.dto.CommunityDto$CommentResponse">
+        SELECT c.comment_id AS commentId,
+               c.user_id AS userId,
+               COALESCE(u.nickname, '탈퇴한 사용자') AS nickname,
+               c.content,
+               c.created_at AS createdAt
+        FROM pause_log_comments c
+        LEFT JOIN users u ON c.user_id = u.user_id
+        WHERE c.comment_id = #{commentId}
+          AND c.is_deleted = false
+    </select>
+
+    <update id="deleteComment">
+        UPDATE pause_log_comments
+        SET is_deleted = true
+        WHERE comment_id = #{commentId}
+    </update>
+
+    <select id="checkLikeExists" resultType="int">
+        SELECT COUNT(1)
+        FROM pause_log_likes
+        WHERE log_id = #{logId}
+          AND user_id = #{userId}
+    </select>
+
+    <insert id="insertLike">
+        INSERT INTO pause_log_likes (log_id, user_id)
+        VALUES (#{logId}, #{userId})
+    </insert>
+
+    <delete id="deleteLike">
+        DELETE FROM pause_log_likes
+        WHERE log_id = #{logId}
+          AND user_id = #{userId}
+    </delete>
+
+    <select id="countLikesByLogId" resultType="int">
+        SELECT COUNT(1)
+        FROM pause_log_likes
+        WHERE log_id = #{logId}
+    </select>
+
+    <select id="selectMatchesByLogId" resultType="com.booklog.domain.community.dto.CommunityDto$MatchResponse">
+        SELECT m.match_id AS matchId,
+               p.log_id AS matchedLogId,
+               p.user_id AS matchedUserId,
+               COALESCE(u.nickname, '탈퇴한 사용자') AS matchedNickname,
+               p.quoted_text AS matchedQuotedText,
+               p.comment AS matchedComment,
+               m.similarity_score AS similarityScore,
+               m.matched_reason AS matchedReason
+        FROM pause_log_matches m
+        JOIN pause_logs p
+          ON p.log_id = CASE WHEN m.log_id_1 = #{logId} THEN m.log_id_2 ELSE m.log_id_1 END
+        LEFT JOIN users u ON p.user_id = u.user_id
+        WHERE (m.log_id_1 = #{logId} OR m.log_id_2 = #{logId})
+          AND p.is_deleted = false
+          AND p.is_public = true
+        ORDER BY m.similarity_score DESC
+    </select>
+
+    <insert id="insertMatch">
+        INSERT IGNORE INTO pause_log_matches (log_id_1, log_id_2, similarity_score, matched_reason)
+        VALUES (LEAST(#{logId1}, #{logId2}), GREATEST(#{logId1}, #{logId2}), #{score}, #{reason})
+    </insert>
+
+</mapper>
