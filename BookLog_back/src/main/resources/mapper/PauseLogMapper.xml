@@ -5,14 +5,14 @@
 <mapper namespace="com.booklog.domain.pauselog.dao.PauseLogDao">
 
     <insert id="insertLog" parameterType="com.booklog.domain.pauselog.model.PauseLog" useGeneratedKeys="true" keyProperty="logId">
-        INSERT INTO pause_logs (user_id, isbn, page_num, quoted_text, comment, is_deleted)
-        VALUES (#{userId}, #{isbn}, #{pageNum}, #{quotedText}, #{comment}, false)
+        INSERT INTO pause_logs (user_id, isbn, page_num, quoted_text, comment, is_deleted<if test="logDate != null">, log_date</if>)
+        VALUES (#{userId}, #{isbn}, #{pageNum}, #{quotedText}, #{comment}, false<if test="logDate != null">, #{logDate}</if>)
     </insert>
 
     <select id="selectLogById" resultType="com.booklog.domain.pauselog.model.PauseLog">
         SELECT log_id AS logId, user_id AS userId, isbn, page_num AS pageNum,
                quoted_text AS quotedText, comment,
-               is_deleted AS isDeleted, created_at AS createdAt
+               is_deleted AS isDeleted, log_date AS logDate, created_at AS createdAt
         FROM pause_logs
         WHERE log_id = #{logId} AND is_deleted = false
     </select>
@@ -39,6 +39,7 @@
                  ) THEN true
                  ELSE false
                END AS isLiked,
+               p.log_date AS logDate,
                p.created_at AS createdAt
         FROM pause_logs p
         LEFT JOIN users u ON p.user_id = u.user_id
@@ -66,6 +67,7 @@
                  ) THEN true
                  ELSE false
                END AS isLiked,
+               p.log_date AS logDate,
                p.created_at AS createdAt
         FROM pause_logs p
         LEFT JOIN users u ON p.user_id = u.user_id
@@ -95,6 +97,7 @@
                  ) THEN true
                  ELSE false
                END AS isLiked,
+               p.log_date AS logDate,
                p.created_at AS createdAt
         FROM pause_logs p
         LEFT JOIN users u ON p.user_id = u.user_id
@@ -128,12 +131,12 @@
         SELECT p.log_id AS logId, 
                p.user_id AS userId, 
                IFNULL(u.nickname, '알수없음') AS nickname,
-               p.isbn, p.page_num AS pageNum, p.quoted_text AS quotedText, 
-               p.comment, p.created_at AS createdAt
+               p.isbn, p.page_num AS pageNum, p.quoted_text AS quotedText,
+               p.comment, p.log_date AS logDate, p.created_at AS createdAt
         FROM pause_logs p
         LEFT JOIN users u ON p.user_id = u.user_id
         WHERE p.user_id = #{userId}
-          AND p.created_at &gt;= #{startDate} 
+          AND p.created_at &gt;= #{startDate}
           AND p.created_at &lt; DATE_ADD(#{endDate}, INTERVAL 1 DAY)
           AND p.is_deleted = false
         ORDER BY p.created_at ASC
@@ -150,7 +153,7 @@
     <select id="selectLogsByUserAndIsbn" resultType="com.booklog.domain.pauselog.dto.PauseLogDto$Response">
         SELECT p.log_id AS logId, p.user_id AS userId, IFNULL(u.nickname, '알수없음') AS nickname,
                p.isbn, p.page_num AS pageNum, p.quoted_text AS quotedText,
-               p.comment, p.created_at AS createdAt
+               p.comment, p.log_date AS logDate, p.created_at AS createdAt
         FROM pause_logs p
         LEFT JOIN users u ON p.user_id = u.user_id
         WHERE p.user_id = #{userId}

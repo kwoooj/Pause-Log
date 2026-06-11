@@ -185,13 +185,14 @@ const loadTopLogs = async () => {
 const setStatus = async (status) => {
   try {
     if (userBook.value) {
-      await updateLibraryBook(userBook.value.userBookId, { status });
-      userBook.value = { ...userBook.value, status };
+      await updateLibraryBook(userBook.value.userBookId, {
+        status,
+        currentPage: userBook.value.currentPage ?? 0,
+      });
     } else {
-      const { data } = await addBookToLibrary(isbn.value, status);
-      userBook.value = data?.userBookId ? data : { isbn: isbn.value, status };
-      if (!data?.userBookId) await loadUserBook();
+      await addBookToLibrary(isbn.value, status);
     }
+    await loadUserBook();
   } catch (err) {
     alert(err.response?.data?.message || '상태를 변경하지 못했습니다.');
   }

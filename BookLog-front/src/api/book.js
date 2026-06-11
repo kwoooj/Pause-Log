@@ -1,6 +1,7 @@
 import api from './index';
 
-export const searchBooks = (keyword) => api.get('/books/search', { params: { keyword } });
+export const searchBooks = (keyword, page = 1, queryType = 'Keyword') =>
+  api.get('/books/search', { params: { keyword, page, queryType } });
 
 export const searchLocalBooks = (keyword) => api.get('/books/local-search', { params: { keyword } });
 

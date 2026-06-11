@@ -71,12 +71,15 @@
           v-for="item in recentActivity"
           :key="item.id"
           class="activity-item"
+          @click="router.push(`/pauselog/${item.id}`)"
         >
           <span class="activity-dot" />
-          <div class="activity-text">
-            <span>{{ item.description }}</span>
-            <span class="activity-date muted">{{ item.date }}</span>
+          <div class="activity-content">
+            <span class="activity-desc">{{ item.description }}</span>
+            <p v-if="item.quotedText" class="activity-quote">"{{ item.quotedText }}"</p>
+            <p v-if="item.comment" class="activity-comment muted">{{ item.comment }}</p>
           </div>
+          <span class="activity-date muted">{{ item.date }}</span>
         </li>
       </ul>
     </section>
@@ -97,11 +100,13 @@
 
 <script setup>
 import { onMounted, ref } from 'vue';
+import { useRouter } from 'vue-router';
 import { useAuthStore } from '../../stores/auth';
 import { fetchMyInfo, fetchMyStreak } from '../../api/mypage';
 import { fetchMyLogs } from '../../api/pauselog';
 import api from '../../api/index';
 
+const router = useRouter();
 const authStore = useAuthStore();
 const profile = ref(null);
 const streak = ref(null);
@@ -141,8 +146,15 @@ const loadLogsWritten = async () => {
 };
 
 const loadActivity = async () => {
-  const { data } = await api.get('/users/me/activity');
-  recentActivity.value = Array.isArray(data) ? data : [];
+  const { data } = await fetchMyLogs(1, 5);
+  const logs = Array.isArray(data) ? data : (data?.content ?? []);
+  recentActivity.value = logs.map((log) => ({
+    id: log.logId,
+    description: `${log.bookTitle ?? log.isbn} p.${log.pageNum} 기록`,
+    date: log.createdAt?.slice(0, 10) ?? '',
+    quotedText: log.quotedText ?? '',
+    comment: log.comment ?? '',
+  }));
 };
 
 onMounted(async () => {
@@ -300,8 +312,15 @@ onMounted(async () => {
   display: flex;
   align-items: flex-start;
   gap: var(--space-md);
-  padding: var(--space-md) 0;
+  padding: var(--space-md) var(--space-sm);
   border-bottom: 1px solid var(--color-border);
+  cursor: pointer;
+  border-radius: var(--radius-md);
+  transition: background 0.12s;
+}
+
+.activity-item:hover {
+  background: var(--color-muted);
 }
 
 .activity-item:last-child {
@@ -317,13 +336,38 @@ onMounted(async () => {
   flex-shrink: 0;
 }
 
-.activity-text {
+.activity-content {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
+  flex-direction: column;
+  gap: 4px;
   flex: 1;
-  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.activity-desc {
   font-size: 14px;
+  font-weight: 500;
+}
+
+.activity-quote {
+  font-size: 13px;
+  color: var(--color-primary);
+  border-left: 2px solid var(--color-primary);
+  padding-left: 8px;
+  margin: 2px 0 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.activity-comment {
+  font-size: 13px;
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .activity-date {

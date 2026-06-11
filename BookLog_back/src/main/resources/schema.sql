@@ -67,6 +67,7 @@ CREATE TABLE pause_logs (
     quoted_text TEXT NOT NULL,
     comment TEXT,
     is_deleted BOOLEAN DEFAULT FALSE,
+    log_date DATE DEFAULT (CURRENT_DATE),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_pause_logs_user FOREIGN KEY (user_id) REFERENCES users(user_id),
     CONSTRAINT fk_pause_logs_book FOREIGN KEY (isbn) REFERENCES books(isbn)

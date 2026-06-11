@@ -10,6 +10,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 public class PauseLogDto {
@@ -31,6 +32,8 @@ public class PauseLogDto {
         @NotBlank(message = "감상은 필수입니다.")
         private String comment;
 
+        private LocalDate logDate;
+
         public PauseLog toEntity(String userId) {
             return PauseLog.builder()
                     .userId(userId)
@@ -38,6 +41,7 @@ public class PauseLogDto {
                     .pageNum(pageNum)
                     .quotedText(quotedText)
                     .comment(comment)
+                    .logDate(logDate)
                     .isDeleted(false)
                     .build();
         }
@@ -70,6 +74,7 @@ public class PauseLogDto {
         private Integer likes;
         private Integer commentsCount;
         private Boolean isLiked;
+        private LocalDate logDate;
         private LocalDateTime createdAt;
     }
 }

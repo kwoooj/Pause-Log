@@ -4,8 +4,8 @@ import java.util.List;
 import com.booklog.domain.book.dto.BookDto;
 
 public interface BookService {
-	
-	List<BookDto.Response> searchBooks(String keyword);
+
+	BookDto.SearchResult searchBooks(String keyword, int start, String queryType);
 	
 	List<BookDto.Response> searchLocalBooks(String keyword);
 	

@@ -9,5 +9,6 @@ import lombok.Setter;
 @Setter
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class AladinSearchResponse {
+    private int totalResults;
     private List<AladinBookResponse> item;
 }

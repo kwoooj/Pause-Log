@@ -20,12 +20,9 @@ public class BookServiceImpl implements BookService {
 
     /**
      * 1. 외부 도서 검색 (알라딘 API 다이렉트 호출)
-     * - 기획 의도: 유저가 검색할 때마다 우리 DB를 거치지 않고 실시간으로 외부 결과를 보여줍니다.
      */
-    public List<BookDto.Response> searchBooks(String keyword) {
-        // 알라딘 API를 호출하고 결과를 서비스 DTO로 변환하여 반환합니다.
-        // (AladinApiClient 내부에서 RestTemplate 등으로 통신 처리)
-        return aladinApiClient.searchBooks(keyword);
+    public BookDto.SearchResult searchBooks(String keyword, int start, String queryType) {
+        return aladinApiClient.searchBooks(keyword, start, queryType);
     }
     
     /**

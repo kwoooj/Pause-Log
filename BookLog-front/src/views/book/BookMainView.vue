@@ -2,8 +2,14 @@
   <section class="page">
     <h1 class="page-title">책 검색</h1>
     <div class="toolbar">
-      <input v-model="keyword" class="input" placeholder="제목이나 저자를 입력하세요" @keyup.enter="loadBooks" />
-      <button class="btn primary" :disabled="loading" @click="loadBooks">검색</button>
+      <select v-model="queryType" class="select query-type-select">
+        <option value="Keyword">전체</option>
+        <option value="Title">책 이름</option>
+        <option value="Author">저자</option>
+        <option value="Publisher">출판사</option>
+      </select>
+      <input v-model="keyword" class="input" placeholder="검색어를 입력하세요" @keyup.enter="() => loadBooks(1)" />
+      <button class="btn primary" :disabled="loading" @click="() => loadBooks(1)">검색</button>
     </div>
 
     <p v-if="error" class="error">{{ error }}</p>
@@ -20,35 +26,67 @@
         </div>
       </article>
     </div>
+
+    <div v-if="totalPages > 1" class="pagination">
+      <button
+        v-for="p in totalPages"
+        :key="p"
+        :class="['page-btn', { active: p === currentPage }]"
+        @click="loadBooks(p)"
+      >
+        {{ p }}
+      </button>
+    </div>
   </section>
 </template>
 
 <script setup>
-import { ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { ref, computed, watch, onMounted } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { searchBooks, registerBook } from '../../api/book';
 import { useAuthStore } from '../../stores/auth';
 
+const route = useRoute();
 const router = useRouter();
 const authStore = useAuthStore();
 const keyword = ref('');
+const queryType = ref('Keyword');
 const books = ref([]);
+const currentPage = ref(1);
+const totalCount = ref(0);
+const totalPages = computed(() => Math.min(Math.ceil(totalCount.value / 10), 10));
 const loading = ref(false);
 const error = ref('');
 
-const loadBooks = async () => {
+const loadBooks = async (page = 1) => {
   if (!keyword.value.trim()) return;
   loading.value = true;
   error.value = '';
   try {
-    const { data } = await searchBooks(keyword.value.trim());
-    books.value = data;
+    const { data } = await searchBooks(keyword.value.trim(), page, queryType.value);
+    books.value = data.items ?? data ?? [];
+    totalCount.value = data.totalCount ?? 0;
+    currentPage.value = page;
   } catch (err) {
     error.value = err.response?.data?.message || '책 검색에 실패했습니다.';
   } finally {
     loading.value = false;
   }
 };
+
+onMounted(() => {
+  if (route.query.q) {
+    keyword.value = route.query.q;
+    loadBooks(1);
+  }
+});
+
+watch(() => route.query.q, (q) => {
+  if (q) {
+    keyword.value = q;
+    loadBooks(1);
+  }
+});
 
 const openBook = async (book) => {
   if (!authStore.isLoggedIn) {
@@ -66,6 +104,11 @@ const openBook = async (book) => {
 </script>
 
 <style scoped>
+.query-type-select {
+  width: auto;
+  flex-shrink: 0;
+}
+
 .book-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
@@ -95,5 +138,34 @@ const openBook = async (book) => {
 .book-info span,
 .book-info small {
   color: var(--color-text-sub);
+}
+
+.pagination {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 24px;
+}
+
+.page-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1.5px solid var(--color-border);
+  background: var(--color-surface);
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.page-btn:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.page-btn.active {
+  background: var(--color-primary);
+  color: #fff;
+  border-color: var(--color-primary);
 }
 </style>

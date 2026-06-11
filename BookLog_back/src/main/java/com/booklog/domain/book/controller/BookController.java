@@ -20,16 +20,18 @@ public class BookController {
     private final BookService bookService;
 
     /**
-     * [GET] 도서 검색 (알라딘 API 연동)
-     * API: /api/v1/books/search?keyword=소년이온다
+     * [GET] 도서 검색 (알라딘 API 연동, 페이지네이션)
+     * API: /api/v1/books/search?keyword=소년이온다&page=1
      * Auth: ❌ (토큰 불필요)
      */
-    @Operation(summary = "도서 검색 (외부 연동)", description = "알라딘 API를 통해 키워드로 도서를 검색합니다.")
+    @Operation(summary = "도서 검색 (외부 연동)", description = "알라딘 API를 통해 키워드로 도서를 검색합니다. page는 1부터 시작합니다.")
     @GetMapping("/search")
-    public ResponseEntity<List<BookDto.Response>> searchBooks(
-            @RequestParam(name = "keyword") String keyword) {
-        List<BookDto.Response> searchResults = bookService.searchBooks(keyword);
-        return ResponseEntity.ok(searchResults);
+    public ResponseEntity<BookDto.SearchResult> searchBooks(
+            @RequestParam(name = "keyword") String keyword,
+            @RequestParam(name = "page", defaultValue = "1") int page,
+            @RequestParam(name = "queryType", defaultValue = "Keyword") String queryType) {
+        int start = (Math.max(page, 1) - 1) * 10 + 1;
+        return ResponseEntity.ok(bookService.searchBooks(keyword, start, queryType));
     }
     
     /**

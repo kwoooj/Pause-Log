@@ -8,7 +8,19 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.util.List;
+
 public class BookDto {
+
+    @Getter
+    @Builder
+    @AllArgsConstructor
+    @NoArgsConstructor
+    @Schema(description = "도서 검색 결과 (페이징 포함)")
+    public static class SearchResult {
+        private int totalCount;
+        private List<Response> items;
+    }
 
     @Getter
     @Setter

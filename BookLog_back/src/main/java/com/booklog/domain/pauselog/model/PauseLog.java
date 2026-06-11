@@ -1,5 +1,6 @@
 package com.booklog.domain.pauselog.model;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import lombok.Builder;
 import lombok.Getter;
@@ -23,6 +24,7 @@ public class PauseLog {
     private String quotedText;    // 발췌한 인용구 (100% 원문)
     private String comment;       // 유저의 생각/감상
     private Boolean isDeleted;    // 삭제 여부 (Soft Delete, 기본값: false)
+    private LocalDate logDate;    // 독서 날짜 (사용자 지정, 기본값: 오늘)
     private LocalDateTime createdAt; // 작성 일시
 
     /**

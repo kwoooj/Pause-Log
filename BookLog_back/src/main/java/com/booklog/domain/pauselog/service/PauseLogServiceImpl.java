@@ -1,5 +1,6 @@
 package com.booklog.domain.pauselog.service;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import org.springframework.context.ApplicationEventPublisher;
@@ -28,6 +29,9 @@ public class PauseLogServiceImpl implements PauseLogService {
      */
     @Transactional
     public Integer createLog(String userId, PauseLogDto.CreateRequest request) {
+        if (request.getLogDate() == null) {
+            request.setLogDate(LocalDate.now());
+        }
         PauseLog log = request.toEntity(userId);
         pauseLogDao.insertLog(log);
         

@@ -27,35 +27,43 @@ public class AladinApiClient {
 
     /**
      * 1. 알라딘 API 도서 리스트 검색 (ItemSearch)
+     * @param start 알라딘 API start 파라미터 (1-based)
      */
-    public List<BookDto.Response> searchBooks(String keyword) {
+    public BookDto.SearchResult searchBooks(String keyword, int start, String queryType) {
         URI uri = UriComponentsBuilder.fromUriString("http://www.aladin.co.kr/ttb/api/ItemSearch.aspx")
                 .queryParam("ttbkey", ttbKey)
                 .queryParam("Query", keyword)
-                .queryParam("QueryType", "Keyword")
+                .queryParam("QueryType", queryType)
                 .queryParam("MaxResults", 10)
-                .queryParam("start", 1)
+                .queryParam("start", start)
                 .queryParam("SearchTarget", "Book")
-                .queryParam("output", "js") // JSON 응답
+                .queryParam("output", "js")
                 .queryParam("Version", "20131101")
-                .queryParam("OptResult", "itemPage") // 페이지 수 정보 포함 요청
+                .queryParam("OptResult", "itemPage")
                 .build()
                 .encode()
                 .toUri();
 
         AladinSearchResponse response = restTemplate.getForObject(uri, AladinSearchResponse.class);
 
-        // 검색 결과가 없으면 빈 리스트 반환
         if (response == null || response.getItem() == null) {
-            return Collections.emptyList();
+            return BookDto.SearchResult.builder()
+                    .totalCount(0)
+                    .items(Collections.emptyList())
+                    .build();
         }
 
-        log.info("알라딘 API 검색 성공 - 조회된 도서 수: {}건", response.getItem().size());
+        log.info("알라딘 API 검색 성공 - 총 {}건 중 {}건 조회 (start={})",
+                response.getTotalResults(), response.getItem().size(), start);
 
-        // Aladin 원본 응답을 우리 서비스의 Response DTO로 매핑하여 반환
-        return response.getItem().stream()
+        List<BookDto.Response> items = response.getItem().stream()
                 .map(this::toResponseDto)
                 .collect(Collectors.toList());
+
+        return BookDto.SearchResult.builder()
+                .totalCount(response.getTotalResults())
+                .items(items)
+                .build();
     }
 
     /**

@@ -21,7 +21,15 @@
             class="page-input"
           />
         </span>
-        <span class="date-label muted">📅 {{ today }}</span>
+        <span style="display:flex;align-items:center;gap:6px;flex-shrink:0;font-size:14px;">
+            📅
+            <input
+              v-model="form.logDate"
+              type="date"
+              :max="today"
+              style="border:none;outline:none;font-size:14px;color:var(--color-text-sub);background:transparent;cursor:pointer;"
+            />
+          </span>
       </div>
 
       <textarea
@@ -86,12 +94,10 @@ const step = ref(1);
 const loading = ref(false);
 const book = ref(null);
 
-const form = reactive({ isbn, pageNum: null, quotedText: '', comment: '' });
-const errors = reactive({ pageNum: '', quotedText: '', comment: '' });
+const today = new Date().toISOString().slice(0, 10);
 
-const today = new Date().toLocaleDateString('ko-KR', {
-  year: 'numeric', month: '2-digit', day: '2-digit',
-}).replace(/\. /g, '.').replace('.', '.');
+const form = reactive({ isbn, pageNum: null, quotedText: '', comment: '', logDate: today });
+const errors = reactive({ pageNum: '', quotedText: '', comment: '' });
 
 onMounted(async () => {
   if (!isbn) return;
@@ -125,7 +131,7 @@ const submit = async () => {
   }
   loading.value = true;
   try {
-    const { data: logId } = await createLog(form);
+    const { data: logId } = await createLog({ ...form, logDate: form.logDate });
     router.push(`/pauselog/${logId}`);
   } catch (err) {
     alert(err.response?.data?.message || '저장에 실패했습니다.');
@@ -209,10 +215,6 @@ const submit = async () => {
   color: var(--color-text-disabled);
 }
 
-.date-label {
-  font-size: 14px;
-  flex-shrink: 0;
-}
 
 .log-write-card textarea {
   width: 100%;

@@ -31,8 +31,8 @@ public class UserBook {
      * @param totalPages 해당 도서의 총 페이지 수 (검증용)
      */
     public void updateProgress(Integer page, ReadingStatus newStatus, Integer totalPages) {
-        // 1. 방어 코드: 입력 페이지가 책의 총 페이지를 초과할 수 없음
-        if (page > totalPages) {
+        // 1. 방어 코드: totalPages가 유효할 때만 초과 여부 검증
+        if (totalPages > 0 && page > totalPages) {
             throw new IllegalArgumentException("입력한 페이지가 도서의 총 페이지 수(" + totalPages + "p)를 초과할 수 없습니다.");
         }
         if (page < 0) {
@@ -40,24 +40,27 @@ public class UserBook {
         }
 
         this.currentPage = page;
-        this.status = newStatus;
 
-        // 2. 비즈니스 룰: 끝페이지 도달 시 또는 명시적으로 COMPLETED 상태 요청 시
-        if (this.currentPage.equals(totalPages) || this.status == ReadingStatus.COMPLETED) {
+        // 2. totalPages가 유효하고 끝 페이지에 도달한 경우에만 자동 완독
+        boolean reachedEnd = totalPages > 0 && page >= totalPages;
+
+        if (reachedEnd || newStatus == ReadingStatus.COMPLETED) {
             this.status = ReadingStatus.COMPLETED;
-            this.currentPage = totalPages; // 강제 완독 시 진척도 100%로 보정
+            if (totalPages > 0) this.currentPage = totalPages;
             if (this.readCompleteDate == null) {
                 this.readCompleteDate = LocalDate.now();
             }
-        } 
-        // 3. 비즈니스 룰: 완독 상태에서 다른 상태로 롤백한 경우 완독일 초기화
-        else if (this.status != ReadingStatus.COMPLETED && this.readCompleteDate != null) {
-            this.readCompleteDate = null; 
+        } else {
+            // 일반 상태 전환 (완독 → 다른 상태 롤백 포함)
+            this.status = newStatus;
+            if (this.readCompleteDate != null) {
+                this.readCompleteDate = null;
+            }
         }
 
-        // 4. 비즈니스 룰: 처음 읽기 시작했을 때 시작일 기록 (기존 로직 유지)
-        if ((this.status == ReadingStatus.READING || this.status == ReadingStatus.COMPLETED) 
-             && this.readStartDate == null) {
+        // 3. 처음 읽기 시작했을 때 시작일 기록
+        if ((this.status == ReadingStatus.READING || this.status == ReadingStatus.COMPLETED)
+                && this.readStartDate == null) {
             this.readStartDate = LocalDate.now();
         }
     }
