@@ -1,1 +1,7 @@
 /.metadata/
+
+
+~$*.docx
+*.log
+.DS_Store
+Thumbs.db
