@@ -4,7 +4,6 @@ import com.booklog.domain.library.model.ReadingStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -30,10 +29,15 @@ public class LibraryDto {
     @NoArgsConstructor
     @Schema(description = "독서 진척도/상태 업데이트 요청")
     public static class UpdateProgressRequest {
-        @NotNull(message = "현재 페이지는 필수입니다.")
+
         @Min(value = 0, message = "페이지는 0 이상이어야 합니다.")
         private Integer currentPage;
         private ReadingStatus status;
+        
+        // 추가 사항
+        @Min(value = 1, message = "페이지는 1 이상이어야 함.")
+        private Integer customTotalPages;
+         
     }
 
     @Getter
@@ -51,6 +55,12 @@ public class LibraryDto {
         private ReadingStatus status;
         private Integer currentPage;
         private Integer totalPages;
+        
+        // 추가 사항
+        private Integer customTotalPages;
+        private Integer effectiveTotalPages;
+        ///////////
+        
         private Integer progressRate;
         private LocalDate readStartDate;
         private LocalDate readCompleteDate;

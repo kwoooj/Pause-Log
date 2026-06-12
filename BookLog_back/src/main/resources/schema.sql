@@ -51,6 +51,10 @@ CREATE TABLE user_books (
     isbn VARCHAR(20) NOT NULL,
     status ENUM('WISH', 'READING', 'COMPLETED') DEFAULT 'WISH',
     current_page INT DEFAULT 0,
+    
+    -- 추가 사항
+    custom_total_pages INT DEFAULT NULL,
+    
     read_start_date DATE,
     read_complete_date DATE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
