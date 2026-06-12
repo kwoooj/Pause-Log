@@ -87,7 +87,21 @@ public class PauseLogServiceImpl implements PauseLogService {
             throw new IllegalArgumentException("본인의 기록만 수정할 수 있습니다.");
         }
 
-        log.updateContent(request.getComment());
+        /*
+         * 인용구와 코멘트를 수정할 수 있도록 로직 수정
+         */
+        if (request.getQuotedText() == null && request.getComment() == null) {
+            throw new IllegalArgumentException("수정할 값이 없습니다.");
+        }
+        if (request.getQuotedText() != null && request.getQuotedText().isBlank()) {
+            throw new IllegalArgumentException("인용구는 빈 값으로 수정할 수 없습니다.");
+        }
+        if (request.getComment() != null && request.getComment().isBlank()) {
+            throw new IllegalArgumentException("코멘트는 빈 값으로 수정할 수 없습니다.");
+        }
+        
+        log.updateContent(request.getQuotedText(), request.getComment());
+        
         pauseLogDao.updateLog(log);
     }
 

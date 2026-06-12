@@ -108,8 +108,10 @@
     </select>
 
     <update id="updateLog" parameterType="com.booklog.domain.pauselog.model.PauseLog">
+        <!-- 인용구 수정도 가능하도록 SET 부분 추가 -->
         UPDATE pause_logs
-        SET comment = #{comment}
+        SET quoted_text = #{quotedText},
+            comment = #{comment}
         WHERE log_id = #{logId} AND is_deleted = false
     </update>
 

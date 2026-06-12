@@ -52,6 +52,11 @@ public class PauseLogDto {
     @NoArgsConstructor
     @Schema(description = "퍼즈 로그 수정 요청")
     public static class UpdateRequest {
+        /*
+         * 업데이트 시 인용구와 코멘트 수정을 따로 수정할 수 있게
+         */
+        private String quotedText;
+
         private String comment;
     }
 
