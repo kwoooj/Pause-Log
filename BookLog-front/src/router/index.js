@@ -21,6 +21,9 @@ const routes = [
   // 내 서재
   { path: '/library', name: 'library', component: () => import('../views/library/LibraryView.vue'), meta: { requiresAuth: true } },
 
+  // AI 독서 리포트
+  { path: '/reports/:isbn', name: 'reportDetail', component: () => import('../views/report/ReportDetailView.vue'), meta: { requiresAuth: true } },
+
   // 마이페이지
   { path: '/my',      name: 'myPageMain', component: () => import('../views/mypage/MyPageMainView.vue'), meta: { requiresAuth: true } },
   { path: '/my/edit', name: 'myPageEdit', component: () => import('../views/mypage/MyPageEditView.vue'), meta: { requiresAuth: true } },

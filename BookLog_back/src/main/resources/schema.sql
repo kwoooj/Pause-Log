@@ -118,6 +118,7 @@ CREATE TABLE book_reports (
     user_id VARCHAR(20) NOT NULL,
     isbn VARCHAR(20) NOT NULL,
     log_count INT DEFAULT 0,
+    log_count_snapshot INT DEFAULT 0 COMMENT '리포트 생성 시점 로그 수',
     ai_summary TEXT,
     ai_book_recommendation TEXT,
     pdf_url VARCHAR(255),
@@ -126,3 +127,4 @@ CREATE TABLE book_reports (
     CONSTRAINT fk_book_reports_user FOREIGN KEY (user_id) REFERENCES users(user_id),
     CONSTRAINT fk_book_reports_book FOREIGN KEY (isbn) REFERENCES books(isbn)
 );
+

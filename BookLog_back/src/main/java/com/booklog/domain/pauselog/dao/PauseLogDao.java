@@ -78,4 +78,6 @@ public interface PauseLogDao {
     List<PauseLogDto.Response> selectLogsByUserAndIsbn(
             @Param("userId") String userId,
             @Param("isbn") String isbn);
+
+    int countLogsByUserAndIsbn(@Param("userId") String userId, @Param("isbn") String isbn);
 }

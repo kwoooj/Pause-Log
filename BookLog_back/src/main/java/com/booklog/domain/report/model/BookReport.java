@@ -17,4 +17,5 @@ public class BookReport {
     private String pdfUrl;
     private ReportStatus status;
     private LocalDateTime createdAt;
+    private Integer logCountSnapshot; // 리포트 생성 시점의 로그 수 (재발행 조건 비교용)
 }

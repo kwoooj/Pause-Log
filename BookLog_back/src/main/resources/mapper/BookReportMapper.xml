@@ -35,4 +35,51 @@
         WHERE report_id = #{reportId} AND user_id = #{userId}
     </select>
 
+
+    <select id="selectReportByIsbn" resultType="com.booklog.domain.report.dto.ReportDto$Response">
+        SELECT report_id               AS reportId,
+               isbn,
+               log_count              AS logCount,
+               ai_summary             AS aiSummary,
+               ai_book_recommendation AS aiBookRecommendation,
+               pdf_url                AS pdfUrl,
+               status
+        FROM book_reports
+        WHERE user_id = #{userId}
+          AND isbn = #{isbn}
+        ORDER BY created_at DESC
+        LIMIT 1
+    </select>
+
+    <select id="selectLatestByUserAndIsbn" resultType="com.booklog.domain.report.dto.ReportDto$Response">
+        SELECT report_id              AS reportId,
+               isbn,
+               log_count             AS logCount,
+               log_count_snapshot    AS logCountSnapshot,
+               ai_summary            AS aiSummary,
+               ai_book_recommendation AS aiBookRecommendation,
+               pdf_url               AS pdfUrl,
+               status
+        FROM book_reports
+        WHERE user_id = #{userId} AND isbn = #{isbn}
+        ORDER BY created_at DESC
+        LIMIT 1
+    </select>
+
+    <select id="countTodayReports" resultType="int">
+        SELECT COUNT(*)
+        FROM book_reports
+        WHERE user_id = #{userId}
+          AND isbn = #{isbn}
+          AND DATE(created_at) = CURDATE()
+    </select>
+
+    <update id="updateReportResult">
+        UPDATE book_reports
+        SET ai_summary         = #{aiSummary},
+            log_count_snapshot = #{logCountSnapshot},
+            status             = #{status}
+        WHERE report_id = #{reportId}
+    </update>
+
 </mapper>
