@@ -161,7 +161,9 @@
             <span>p.{{ log.pageNum }}</span>
             <span>{{ formatDate(log.createdAt) }}</span>
             <span class="spacer" />
+            <!-- likeCount -> likes(백엔드 응답 DTO 이름) -->
             <span>♥ {{ log.likeCount ?? 0 }}</span>
+            <!-- commentCount -> commentsCount(백엔드 응답 DTO 이름) -->
             <span>✉ {{ log.commentCount ?? 0 }}</span>
           </div>
           <p class="log-card-quote">{{ log.quotedText }}</p>
