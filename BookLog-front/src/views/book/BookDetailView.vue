@@ -19,6 +19,47 @@
         <div class="book-info">
           <h1 class="book-title">{{ book.title }}</h1>
           <p class="book-author muted">{{ book.author }}</p>
+          <!--
+            도서 상세 진입 시 제목/저자 아래에 전체 페이지 수를 우선 표시한다.
+            사용자 보정값이 있으면 userBook.effectiveTotalPages를 우선 보여주고,
+            없으면 알라딘 원본 book.totalPages를 보여준다.
+            내 서재에 등록된 도서(userBook 존재)일 때만 전체 페이지 수 수정 버튼을 활성화한다.
+          -->
+          <p class="book-total-pages muted">
+            전체 페이지:
+            {{ ((userBook?.effectiveTotalPages ?? book.totalPages ?? 0) > 0)
+              ? `${userBook?.effectiveTotalPages ?? book.totalPages}쪽`
+              : '미확인' }}
+          </p>
+          <button
+            v-if="userBook"
+            class="btn outline"
+            @click="openEditTotalPagesModal"
+          >
+            전체 페이지 수 수정
+          </button>
+          
+          <!--
+            내 서재에 등록된 도서가 READING 상태이면 책 상세에서도 현재 페이지와 진행률을 보여주고
+            현재 페이지 수정 버튼을 활성화한다.
+            저장은 백엔드 5단계 부분 수정 API에 { currentPage }만 전송한다.
+          -->
+          <div v-if="userBook?.status === 'READING'" class="detail-progress-box">
+            <p class="muted">
+              현재 페이지:
+              {{ userBook.currentPage ?? 0 }} /
+              {{ (userBook.effectiveTotalPages ?? userBook.totalPages ?? book.totalPages ?? 0) > 0
+                ? userBook.effectiveTotalPages ?? userBook.totalPages ?? book.totalPages
+                : '-' }}쪽
+            </p>
+            <p v-if="(userBook.effectiveTotalPages ?? userBook.totalPages ?? book.totalPages ?? 0) > 0" class="muted">
+              진행률: {{ userBook.progressRate ?? 0 }}%
+            </p>
+            <button class="btn outline" @click="openEditCurrentPageModal">
+              현재 페이지 수정
+            </button>
+          </div>
+                     
           <p class="book-publisher muted">{{ book.publisher }}</p>
 
           <!-- ② 독서 상태 토글 -->
@@ -41,6 +82,53 @@
         </div>
       </div>
 
+      <!--
+        전체 페이지 수가 누락된 도서에서 READING/COMPLETED 상태 변경을 시도하면
+        사용자에게 customTotalPages를 입력받는 모달을 이 위치에 추가한다.
+        모달은 showTotalPagesModal 상태로 제어하고, 저장 시 pendingStatus를 기준으로
+        기존 상태 변경 흐름을 customTotalPages 포함 payload로 재시도한다.
+      -->
+      <div v-if="showTotalPagesModal" class="modal-overlay" @click.self="showTotalPagesModal = false">
+        <div class="modal card card-pad">
+          <p class="modal-msg">전체 페이지 수를 입력해 주세요.</p>
+          <input
+            v-model="customTotalPagesInput"
+            type="number"
+            min="1"
+            class="input"
+            placeholder="예: 350"
+          />
+          <p v-if="customTotalPagesError" class="error">{{ customTotalPagesError }}</p>
+          <div class="modal-actions">
+            <button class="btn outline" @click="showTotalPagesModal = false">취소</button>
+            <button class="btn primary" @click="submitCustomTotalPages">저장</button>
+          </div>
+        </div>
+      </div>
+
+      <!--
+        책 상세에서 현재 페이지를 수정하는 모달을 추가한다.
+        전체 페이지 수 수정 모달과 별개로 showCurrentPageModal을 사용한다.
+        입력값은 0 이상의 정수만 허용하고, 유효 전체 페이지 수가 있으면 초과 입력을 막는다.
+      -->
+      <div v-if="showCurrentPageModal" class="modal-overlay" @click.self="closeEditCurrentPageModal">
+        <div class="modal card card-pad">
+          <p class="modal-msg">현재까지 읽은 페이지를 입력해 주세요.</p>
+          <input
+            v-model="currentPageInput"
+            type="number"
+            min="0"
+            class="input"
+            placeholder="예: 120"
+          />
+          <p v-if="currentPageError" class="error">{{ currentPageError }}</p>
+          <div class="modal-actions">
+            <button class="btn outline" @click="closeEditCurrentPageModal">취소</button>
+            <button class="btn primary" @click="submitCurrentPage">저장</button>
+          </div>
+        </div>
+      </div>
+      
       <!-- ④ 탭 바 -->
       <div class="tab-bar">
         <button
@@ -127,6 +215,28 @@ const activeTab = ref('myLogs');
 const logs = ref([]);
 const topLogs = ref([]);
 
+/*
+ * 페이지 수 누락 입력 모달을 위한 상태값을 추가한다.
+ */
+const showTotalPagesModal = ref(false);
+const pendingStatus = ref(null);
+const customTotalPagesInput = ref('');
+const customTotalPagesError = ref('');
+
+/*
+ * 같은 모달을 "상태 변경 중 페이지 수 최초 입력"과 "등록 도서의 전체 페이지 수 재수정"에 함께 쓰려면
+ * 모달 모드를 구분하는 상태값을 추가한다.
+ */
+const totalPagesModalMode = ref('status'); // 'status' | 'edit'
+
+/*
+ * 책 상세에서 현재 페이지 수정 모달을 제어하기 위한 상태값을 추가한다.
+ */
+const showCurrentPageModal = ref(false);
+const currentPageInput = ref('');
+const currentPageError = ref('');
+
+
 const statuses = [
   { value: 'WISH',      label: '읽고 싶어요' },
   { value: 'READING',   label: '읽는 중' },
@@ -182,8 +292,107 @@ const loadTopLogs = async () => {
   }
 };
 
+/*
+ * 전체 페이지 수 누락 여부를 함수로 분리한다.
+ * 판단 기준은 백엔드 응답의 effectiveTotalPages를 우선 사용하고,
+ * 없으면 totalPages, 마지막으로 book.totalPages를 사용한다.
+ */
+const hasMissingTotalPages = (target) => {
+  const effective = target?.effectiveTotalPages ?? target?.totalPages ?? book.value?.totalPages ?? 0;
+  return effective <= 0;
+};
+
+const validateCustomTotalPages = () => {
+  const parsed = Number(customTotalPagesInput.value);
+  if (!Number.isInteger(parsed) || parsed < 1) {
+    customTotalPagesError.value = '전체 페이지 수는 1 이상의 정수만 입력할 수 있습니다.';
+    return null;
+  }
+  customTotalPagesError.value = '';
+  return parsed;
+};
+
+/*
+ * 내 서재에 등록된 도서에서 전체 페이지 수 수정 버튼을 누르면 기존 값을 입력창에 채우고 모달을 연다.
+ * 상태 변경 흐름과 충돌하지 않도록 pendingStatus는 비운다.
+ */
+const openEditTotalPagesModal = () => {
+  if (!userBook.value) return;
+  totalPagesModalMode.value = 'edit';
+  pendingStatus.value = null;
+  customTotalPagesInput.value = String(
+    userBook.value.customTotalPages
+      ?? userBook.value.effectiveTotalPages
+      ?? book.value?.totalPages
+      ?? ''
+  );
+  customTotalPagesError.value = '';
+  showTotalPagesModal.value = true;
+};
+
+/*
+ * 책 상세의 현재 페이지 수정 버튼을 누르면 기존 currentPage를 입력값으로 채운 뒤 모달을 연다.
+ */
+const openEditCurrentPageModal = () => {
+  if (!userBook.value) return;
+  currentPageInput.value = String(userBook.value.currentPage ?? 0);
+  currentPageError.value = '';
+  showCurrentPageModal.value = true;
+};
+
+const closeEditCurrentPageModal = () => {
+  showCurrentPageModal.value = false;
+  currentPageInput.value = '';
+  currentPageError.value = '';
+};
+
+/*
+ * 현재 페이지 저장 시 백엔드 부분 수정 API에 { currentPage }만 전송한다.
+ * 저장 성공 후 loadUserBook()을 다시 호출해 currentPage와 progressRate를 갱신한다.
+ */
+const submitCurrentPage = async () => {
+  if (!userBook.value) return;
+
+  const parsed = Number(currentPageInput.value);
+  const effectiveTotalPages =
+    userBook.value.effectiveTotalPages
+    ?? userBook.value.totalPages
+    ?? book.value?.totalPages
+    ?? 0;
+
+  if (!Number.isInteger(parsed) || parsed < 0) {
+    currentPageError.value = '현재 페이지는 0 이상의 정수만 입력할 수 있습니다.';
+    return;
+  }
+  if (effectiveTotalPages > 0 && parsed > effectiveTotalPages) {
+    currentPageError.value = `현재 페이지는 전체 페이지 수(${effectiveTotalPages}쪽)를 초과할 수 없습니다.`;
+    return;
+  }
+
+  await updateLibraryBook(userBook.value.userBookId, { currentPage: parsed });
+  closeEditCurrentPageModal();
+  await loadUserBook();
+};
+
 const setStatus = async (status) => {
   try {
+    /*
+     * status가 READING 또는 COMPLETED이고 전체 페이지 수가 없으면 바로 API를 호출하지 않고
+     * pendingStatus를 저장한 뒤 전체 페이지 수 입력 모달을 연다.
+     */
+    if ((status === 'READING' || status === 'COMPLETED') && hasMissingTotalPages(userBook.value ?? book.value)) {
+      pendingStatus.value = status;
+      /*
+       * 상태 변경 때문에 모달을 여는 경우에는 totalPagesModalMode를 'status'로 설정한다.
+       */
+      totalPagesModalMode.value = 'status';
+      
+      customTotalPagesInput.value = '';
+      customTotalPagesError.value = '';
+      showTotalPagesModal.value = true;
+      return;
+    }
+    
     if (userBook.value) {
       await updateLibraryBook(userBook.value.userBookId, {
         status,
@@ -196,6 +405,49 @@ const setStatus = async (status) => {
   } catch (err) {
     alert(err.response?.data?.message || '상태를 변경하지 못했습니다.');
   }
+};
+
+/*
+ * 모달 저장 시 입력값을 검증하고 원래 시도했던 상태 변경을 customTotalPages 포함 payload로 재시도한다.
+ * 미등록 도서는 먼저 POST /library로 등록한 뒤 loadUserBook으로 userBookId를 확보하고 PUT을 호출한다.
+ */
+const submitCustomTotalPages = async () => {
+  const customTotalPages = validateCustomTotalPages();
+  if (customTotalPages == null) return;
+
+  /*
+   * 모달 모드가 'edit'이면 상태 변경 없이 customTotalPages만 부분 수정한다.
+   * 백엔드 5단계에서 부분 수정이 가능하므로 currentPage/status를 함께 보낼 필요가 없다.
+   */
+  if (totalPagesModalMode.value === 'edit') {
+    await updateLibraryBook(userBook.value.userBookId, { customTotalPages });
+    showTotalPagesModal.value = false;
+    await loadUserBook();
+    return;
+  }
+  
+  const status = pendingStatus.value;
+  if (userBook.value) {
+    await updateLibraryBook(userBook.value.userBookId, {
+      status,
+      currentPage: userBook.value.currentPage ?? 0,
+      customTotalPages,
+    });
+  } else {
+    await addBookToLibrary(isbn.value, 'WISH');
+    await loadUserBook();
+    if (userBook.value) {
+      await updateLibraryBook(userBook.value.userBookId, {
+        status,
+        currentPage: 0,
+        customTotalPages,
+      });
+    }
+  }
+
+  showTotalPagesModal.value = false;
+  pendingStatus.value = null;
+  await loadUserBook();
 };
 
 onMounted(async () => {
@@ -247,6 +499,21 @@ onMounted(async () => {
   margin: 0;
   font-size: 15px;
 }
+
+/*
+ * 책 상세의 현재 페이지/진행률 표시 영역 스타일을 추가한다.
+ */
+.detail-progress-box {
+  display: grid;
+  gap: 6px;
+  margin-top: var(--space-sm);
+}
+
+.detail-progress-box p {
+  margin: 0;
+  font-size: 14px;
+}
+
 
 /* ── 독서 상태 토글 ──────────────────────────────────────────────── */
 .status-toggle {
