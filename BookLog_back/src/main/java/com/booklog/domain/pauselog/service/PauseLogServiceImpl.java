@@ -8,9 +8,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.booklog.domain.activity.service.ActivityService;
-import com.booklog.domain.community.dto.AiMatchDto;
 import com.booklog.domain.pauselog.dao.PauseLogDao;
 import com.booklog.domain.pauselog.dto.PauseLogDto;
+import com.booklog.domain.pauselog.event.PauseLogCreatedEvent;
 import com.booklog.domain.pauselog.model.PauseLog;
 
 import lombok.RequiredArgsConstructor;
@@ -39,12 +39,10 @@ public class PauseLogServiceImpl implements PauseLogService {
         // [추가] 1. 스트릭 갱신 (동기 처리 - 빠름)
         activityService.recordActivityAndRefreshStreak(userId, request.getLogDate());
         
-        // [추가] 2. AI 매칭 비동기 이벤트 발행 (백그라운드로 던짐)
-        String fullContent = request.getQuotedText() + " " + request.getComment();
-        AiMatchDto.PauseLogCreatedEvent matchEvent = 
-                new AiMatchDto.PauseLogCreatedEvent(log.getLogId(), userId, request.getIsbn(), fullContent);
-                
-        eventPublisher.publishEvent(matchEvent); // 👈 여기서 던지면 리스너가 받아서 비동기로 돕니다.
+        // [변경] 로그 저장 트랜잭션 완료 후 유사 구절 매칭 이벤트 발행
+        // 리스너가 logId로 원본 로그를 다시 조회하므로 중복 데이터는 이벤트에 포함하지 않는다.
+        // [검증 결과] 생성된 logId를 단일 이벤트 값으로 전달하며 리스너 시그니처와 컴파일이 일치한다.
+        eventPublisher.publishEvent(new PauseLogCreatedEvent(log.getLogId()));
         // ==========================================
         
         return log.getLogId(); // MyBatis useGeneratedKeys 덕분에 ID가 채워져 반환됨

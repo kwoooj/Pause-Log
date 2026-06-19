@@ -60,6 +60,5 @@ public class CommunityDto {
         private String matchedQuotedText;
         private String matchedComment;
         private Double similarityScore;
-        private String matchedReason;
     }
 }

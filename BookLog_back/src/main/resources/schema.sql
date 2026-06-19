@@ -102,7 +102,6 @@ CREATE TABLE pause_log_matches (
     log_id_1 INT NOT NULL,
     log_id_2 INT NOT NULL,
     similarity_score DECIMAL(4,3) NOT NULL,
-    matched_reason VARCHAR(255),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_pause_log_matches_log_1 FOREIGN KEY (log_id_1) REFERENCES pause_logs(log_id),
     CONSTRAINT fk_pause_log_matches_log_2 FOREIGN KEY (log_id_2) REFERENCES pause_logs(log_id),

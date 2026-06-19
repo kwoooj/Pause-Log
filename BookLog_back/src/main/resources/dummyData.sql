@@ -34,8 +34,11 @@ INSERT INTO pause_log_likes (log_id, user_id, created_at) VALUES
 (1, 'page_turner', '2025-05-06 11:00:00'),
 (2, 'reader_kim', '2025-05-12 23:00:00');
 
-INSERT INTO pause_log_matches (log_id_1, log_id_2, similarity_score, matched_reason, created_at) VALUES
-(1, 2, 0.950, '같은 인용구를 바탕으로 상실과 기억에 대한 감상을 공유합니다.', '2025-05-13 00:00:00');
+/*
+  schema.sql에서 matched_reason을 제거
+*/
+INSERT INTO pause_log_matches (log_id_1, log_id_2, similarity_score, created_at) VALUES
+(1, 2, 0.950, '2025-05-13 00:00:00');
 
 INSERT INTO user_streaks (user_id, current_streak, max_streak, last_log_date) VALUES
 ('reader_kim', 3, 10, '2025-05-18'),

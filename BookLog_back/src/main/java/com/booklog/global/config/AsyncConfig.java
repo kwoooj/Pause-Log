@@ -11,9 +11,9 @@ import java.util.concurrent.Executor;
 @EnableAsync
 public class AsyncConfig {
 
-    @Bean(name = "aiMatchExecutor")
-    public Executor aiMatchExecutor() {
-        return createExecutor("AI-Match-", 3, 10, 50);
+    @Bean(name = "logMatchExecutor")
+    public Executor logMatchExecutor() {
+        return createExecutor("Log-Match-", 3, 10, 50);
     }
 
     @Bean(name = "bookReportExecutor")

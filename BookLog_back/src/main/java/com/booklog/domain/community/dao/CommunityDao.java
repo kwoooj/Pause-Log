@@ -28,11 +28,12 @@ public interface CommunityDao {
     List<CommunityDto.MatchResponse> selectMatchesByLogId(Integer logId);
     
     
- // CommunityDao.java 에 추가
+    /*
+     * insertMatch 선언에서 reason 파라미터를 제거하고 다음 선언으로 교체한다.
+     */
     void insertMatch(
-        @Param("logId1") Integer logId1, 
-        @Param("logId2") Integer logId2, 
-        @Param("score") Double score, 
-        @Param("reason") String reason
+            @Param("logId1") Integer logId1,
+            @Param("logId2") Integer logId2,
+            @Param("score") Double score
     );
 }
