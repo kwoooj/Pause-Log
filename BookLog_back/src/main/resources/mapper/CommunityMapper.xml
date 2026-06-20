@@ -75,6 +75,50 @@
         FROM pause_log_likes
         WHERE log_id = #{logId}
     </select>
+	
+	<!-- 
+      역할: 오늘을 포함한 최근 7일에 생성된 좋아요를 로그별로 집계하고,
+      좋아요 수 내림차순 → 최근 좋아요 시각 내림차순 → 로그 ID 내림차순으로 정렬해 5개를 반환한다.
+	-->
+      <select id="selectWeeklyQuotes"
+              resultType="com.booklog.domain.community.dto.CommunityDto$WeeklyQuoteResponse">
+          SELECT p.log_id AS logId,
+                 p.isbn AS isbn,
+                 b.title AS bookTitle,
+                 b.author AS bookAuthor,
+                 CASE
+                     WHEN u.user_id IS NULL OR u.is_deleted = true
+                         THEN '탈퇴한 사용자'
+                     ELSE u.nickname
+                 END AS nickname,
+                 p.quoted_text AS quotedText,
+                 p.comment AS comment,
+                 COUNT(l.user_id) AS likeCount
+          FROM pause_log_likes l
+          INNER JOIN pause_logs p
+              ON p.log_id = l.log_id
+          INNER JOIN books b
+              ON b.isbn = p.isbn
+          LEFT JOIN users u
+              ON u.user_id = p.user_id
+          WHERE p.is_deleted = false
+            AND b.is_deleted = false
+            AND l.created_at &gt;= DATE_SUB(CURRENT_DATE, INTERVAL 6 DAY)
+            AND l.created_at &lt; DATE_ADD(CURRENT_DATE, INTERVAL 1 DAY)
+          GROUP BY p.log_id,
+                   p.isbn,
+                   b.title,
+                   b.author,
+                   u.user_id,
+                   u.is_deleted,
+                   u.nickname,
+                   p.quoted_text,
+                   p.comment
+          ORDER BY COUNT(l.user_id) DESC,
+                   MAX(l.created_at) DESC,
+                   p.log_id DESC
+          LIMIT 5
+      </select>
 
     <select id="selectMatchesByLogId" resultType="com.booklog.domain.community.dto.CommunityDto$MatchResponse">
         SELECT m.match_id AS matchId,
@@ -93,22 +137,6 @@
         ORDER BY m.similarity_score DESC
     </select>
 
-    <!--
-      [작업 순서 3 - 변경 위치]
-      바로 아래 insertMatch 요소 전체를 다음 SQL로 교체한다.
-
-      <insert id="insertMatch">
-          INSERT IGNORE INTO pause_log_matches
-              (log_id_1, log_id_2, similarity_score)
-          VALUES
-              (LEAST(#{logId1}, #{logId2}),
-               GREATEST(#{logId1}, #{logId2}),
-               #{score})
-      </insert>
-
-      [정적 로직 검사 결과]
-      세 바인딩 이름은 CommunityDao의 제안 @Param과 일치하고 컬럼 수와 값 수가 각각 3개로 같다.
-    -->
     <insert id="insertMatch">
         INSERT IGNORE INTO pause_log_matches (log_id_1, log_id_2, similarity_score)
         VALUES (LEAST(#{logId1}, #{logId2}), GREATEST(#{logId1}, #{logId2}), #{score})

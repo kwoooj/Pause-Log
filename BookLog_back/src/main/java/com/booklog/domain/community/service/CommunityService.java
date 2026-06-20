@@ -9,11 +9,14 @@ public interface CommunityService {
 	void deleteComment(Integer commentId, String userId);
 	CommunityDto.LikeResponse toggleLike(Integer logId, String userId);
 	/*
-	 * [작업 순서 6 - 서비스 계약 변경 위치]
-	 * 바로 아래 getMatchedLogs 선언을 다음 선언으로 교체한다.
 	 * 역할: 구현체가 요청 사용자와 로그 소유자를 비교할 수 있도록 userId를 전달한다.
 	 */
 	List<CommunityDto.MatchResponse> getMatchedLogs(Integer logId, String userId);
 
 	List<CommunityDto.CommentResponse> getComments(Integer logId);
+
+	/*
+	 * 역할: 홈 API가 최근 7일 좋아요 Top 5 문장 목록을 조회할 수 있도록 계약을 제공한다.
+	 */
+	List<CommunityDto.WeeklyQuoteResponse> getWeeklyQuotes();
 }

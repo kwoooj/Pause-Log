@@ -83,8 +83,6 @@ public class CommunityServiceImpl implements CommunityService {
 
 
     /*
-     * [작업 순서 6 - 소유권 검사 변경 위치]
-     * 바로 아래 getMatchedLogs 메서드 전체를 다음 코드로 교체한다.
      * 역할: 없는 로그는 400, 타인의 로그는 AccessDeniedException으로 차단하고 본인 로그만 조회한다.
      */
     public List<CommunityDto.MatchResponse> getMatchedLogs(Integer logId, String userId) {
@@ -98,4 +96,11 @@ public class CommunityServiceImpl implements CommunityService {
         return communityDao.selectMatchesByLogId(logId);
     }
 
+    /*
+     * 역할: 별도 가공 없이 CommunityDao의 최근 7일 좋아요 Top 5 집계 결과를 반환한다.
+     */
+    @Override
+    public List<CommunityDto.WeeklyQuoteResponse> getWeeklyQuotes() {
+        return communityDao.selectWeeklyQuotes();
+    }
 }
