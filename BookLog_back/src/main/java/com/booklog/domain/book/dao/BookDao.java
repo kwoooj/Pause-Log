@@ -1,6 +1,8 @@
 package com.booklog.domain.book.dao;
 
 import org.apache.ibatis.annotations.Mapper;
+
+import com.booklog.domain.book.dto.BookDto;
 import com.booklog.domain.book.model.Book;
 
 import java.util.List;
@@ -23,5 +25,9 @@ public interface BookDao {
     
     // [추가] 도서 정보 업데이트 (수정 및 Soft Delete 겸용)
     void updateBook(Book book);
-    
+
+    /*
+     * 역할: 최근 7일 로그 수로 집계한 인기 도서 Top 5를 PopularResponse 목록으로 조회한다.
+     */
+    List<BookDto.PopularResponse> selectPopularBooks();
 }

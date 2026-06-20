@@ -43,6 +43,17 @@ public class BookController {
         return ResponseEntity.ok(bookService.searchLocalBooks(keyword));
     }
 
+    /*
+     * 역할: 인증 없이 GET /api/v1/books/popular로 최근 7일 인기 도서 Top 5를 반환한다.
+     */
+    @Operation(
+            summary = "주간 인기 도서 Top 5",
+            description = "오늘을 포함한 최근 7일 동안 작성된 로그 수를 ISBN별로 집계하여 상위 5권을 반환합니다.")
+    @GetMapping("/popular")
+    public ResponseEntity<List<BookDto.PopularResponse>> getPopularBooks() {
+        return ResponseEntity.ok(bookService.getPopularBooks());
+    }
+
     /**
      * [GET] 도서 상세 정보 조회 (스마트 폴백)
      * API: /api/v1/books/{isbn}

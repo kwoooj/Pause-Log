@@ -57,4 +57,32 @@
         WHERE isbn = #{isbn}
     </update>
 
+    <!--
+      역할: 오늘을 포함한 최근 7일의 삭제되지 않은 로그를 도서별로 집계하고,
+      로그 수 내림차순 → 최근 로그 날짜 내림차순 → ISBN 오름차순으로 정렬해 5권만 반환한다.
+	-->
+      <select id="selectPopularBooks"
+              resultType="com.booklog.domain.book.dto.BookDto$PopularResponse">
+          SELECT b.isbn AS isbn,
+                 b.title AS title,
+                 b.author AS author,
+                 b.cover_url AS coverUrl,
+                 COUNT(p.log_id) AS logCount
+          FROM pause_logs p
+          INNER JOIN books b
+              ON b.isbn = p.isbn
+          WHERE p.is_deleted = false
+            AND b.is_deleted = false
+            AND p.log_date &gt;= DATE_SUB(CURRENT_DATE, INTERVAL 6 DAY)
+            AND p.log_date &lt;= CURRENT_DATE
+          GROUP BY b.isbn,
+                   b.title,
+                   b.author,
+                   b.cover_url
+          ORDER BY COUNT(p.log_id) DESC,
+                   MAX(p.log_date) DESC,
+                   b.isbn ASC
+          LIMIT 5
+      </select>
+
 </mapper>
