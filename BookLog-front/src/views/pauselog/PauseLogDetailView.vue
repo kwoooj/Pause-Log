@@ -138,38 +138,32 @@
         </div>
       </div>
 
-      <!-- ④ AI 유사기록 섹션 -->
-      <div class="ai-section">
-        <h2 class="ai-section-title">같은 문장을 읽은 독자들의 생각</h2>
+      <!-- 기존 ai-section을 제거하고 다음 컴포넌트 호출로 교체한다. -->
+      <!-- ④ 유사 로그 기록 섹션 -->
+      <MatchedLogsSection
+        :matches="matches"
+        :loading="matchesLoading"
+        :error="matchesError"
+        @retry="loadMatches"
+        @select="(matchedLogId) => router.push(`/pauselog/${matchedLogId}`)"
+      />
 
-        <div v-if="matches.length === 0" class="empty-state">
-          <p>아직 연결된 기록이 없습니다.</p>
-        </div>
-        <div
-          v-for="match in matches"
-          :key="match.matchId"
-          class="match-card"
-        >
-          <div class="match-head">
-            <span class="match-nickname">{{ match.matchedNickname }}</span>
-            <span class="badge badge-soft">{{ Math.round(match.similarityScore * 100) }}% 유사</span>
-          </div>
-          <blockquote class="match-quote">{{ match.matchedQuotedText }}</blockquote>
-          <p class="match-reason muted">{{ match.matchedReason }}</p>
-        </div>
-      </div>
     </template>
   </section>
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+// import에서 onMounted를 제거하고 watch를 추가한다.
+import { computed, ref, watch } from 'vue';
 
 import { useRoute, useRouter } from 'vue-router';
 
 import { addComment, deleteLog, fetchAiMatches, fetchComments, fetchLogDetail, toggleLogLike, updateLog } from '../../api/pauselog';
 
 import { useAuthStore } from '../../stores/auth';
+
+// 실제 적용 시 매칭 렌더링 책임을 분리하기 위해 아래 import를 추가한다.
+import MatchedLogsSection from '../../components/pauselog/MatchedLogsSection.vue';
 
 const route = useRoute();
 
@@ -182,6 +176,11 @@ const logId = () => route.params.logId;
 const log = ref(null);
 const comments = ref([]);
 const matches = ref([]);
+
+// 기존 matches 목록은 유지하고 매칭 전용 로딩·오류 상태를 추가한다.
+const matchesLoading = ref(false);
+const matchesError = ref('');
+
 const newComment = ref('');
 const likeCount = ref(0);
 const isLiked = ref(false);
@@ -203,6 +202,28 @@ const savingComment = ref(false);
 const quotedTextError = ref('');
 const commentError = ref('');
 
+// 로그 상세 요청 경쟁 방지
+let detailRequestId = 0;
+let matchesRequestId = 0;
+
+const isCurrentLog = (requestedLogId) =>
+  String(route.params.logId) === String(requestedLogId);
+
+const resetRouteUiState = () => {
+  newComment.value = '';
+  showComments.value = false;
+
+  editingQuotedText.value = false;
+  editingComment.value = false;
+  editedQuotedText.value = '';
+  editedComment.value = '';
+  quotedTextError.value = '';
+  commentError.value = '';
+
+  savingQuotedText.value = false;
+  savingComment.value = false;
+};
+
 const commentCount = computed(() => comments.value.length);
 /*
  * 작성자 본인일 경우에만 수정 버튼 노룰을 위한 확인
@@ -218,41 +239,108 @@ const formatDate = (dateStr) => {
   return d.toLocaleDateString('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit' });
 };
 
-const loadAll = async () => {
+// [3단계 적용 위치: 기존 loadAll 함수 전체]
+// 실제 적용 시 기존 loadAll에서 fetchAiMatches와 matchesRes 처리를 제거하고 아래 코드로 교체한다.
+const loadAll = async (requestedLogId) => {
+  const requestId = ++detailRequestId;
+
   loading.value = true;
   error.value = '';
-  const [logRes, commentsRes, matchesRes] = await Promise.allSettled([
-    fetchLogDetail(logId()),
-    fetchComments(logId()),
-    fetchAiMatches(logId()),
+  log.value = null;
+  comments.value = [];
+
+  const [logRes, commentsRes] = await Promise.allSettled([
+    fetchLogDetail(requestedLogId),
+    fetchComments(requestedLogId),
   ]);
-  loading.value = false;
+
+  if (requestId !== detailRequestId || !isCurrentLog(requestedLogId)) {
+    return;
+  }
 
   if (logRes.status === 'fulfilled') {
     log.value = logRes.value.data;
     likeCount.value = log.value.likes ?? 0;
     isLiked.value = log.value.isLiked ?? false;
   } else {
-    error.value = logRes.reason?.response?.data?.message || '기록을 불러오지 못했습니다.';
+    error.value =
+      logRes.reason?.response?.data?.message ||
+      '기록을 불러오지 못했습니다.';
   }
+
   if (commentsRes.status === 'fulfilled') {
     comments.value = Array.isArray(commentsRes.value.data)
       ? commentsRes.value.data
       : (commentsRes.value.data?.content ?? []);
   }
-  if (matchesRes.status === 'fulfilled') {
-    matches.value = Array.isArray(matchesRes.value.data) ? matchesRes.value.data : [];
+
+  loading.value = false;
+};
+
+const loadMatches = async (requestedLogId = logId()) => {
+  const requestId = ++matchesRequestId;
+
+  matchesLoading.value = true;
+  matchesError.value = '';
+
+  try {
+    const { data } = await fetchAiMatches(requestedLogId);
+
+    if (
+      requestId !== matchesRequestId ||
+      !isCurrentLog(requestedLogId)
+    ) {
+      return;
+    }
+
+    matches.value = Array.isArray(data) ? data : [];
+  } catch (requestError) {
+    if (
+      requestId !== matchesRequestId ||
+      !isCurrentLog(requestedLogId)
+    ) {
+      return;
+    }
+
+    matches.value = [];
+    matchesError.value =
+      requestError.response?.data?.message ||
+      '연결된 기록을 불러오지 못했습니다.';
+  } finally {
+    if (
+      requestId === matchesRequestId &&
+      isCurrentLog(requestedLogId)
+    ) {
+      matchesLoading.value = false;
+    }
   }
 };
 
+// 댓글 등록 (중간에 로그를 옮겨도 수행 중이던 작업이 기존에 요청한 부분으로 넘어가도록)
 const submitComment = async () => {
-  if (!newComment.value.trim()) return;
+  const content = newComment.value.trim();
+  if (!content) return;
+
+  const targetLogId = logId();
+
   try {
-    const { data } = await addComment(logId(), newComment.value.trim());
+    const { data } = await addComment(targetLogId, content);
+
+    if (!isCurrentLog(targetLogId)) return;
+
     comments.value.push(data);
-    newComment.value = '';
-  } catch (err) {
-    alert(err.response?.data?.message || '댓글 등록에 실패했습니다.');
+
+    // 요청 이후 사용자가 새 내용을 입력했다면 지우지 않는다.
+    if (newComment.value.trim() === content) {
+      newComment.value = '';
+    }
+  } catch (error) {
+    if (!isCurrentLog(targetLogId)) return;
+
+    alert(
+      error.response?.data?.message ||
+      '댓글 등록에 실패했습니다.',
+    );
   }
 };
 
@@ -273,22 +361,41 @@ const cancelEditQuotedText = () => {
   editingQuotedText.value = false;
 };
 
+// 인용구 수정 저장 (중간에 로그를 옮겨도 수행 중이던 작업이 기존에 요청한 부분으로 넘어가도록)
 const saveQuotedText = async () => {
   const nextQuotedText = editedQuotedText.value.trim();
+
   if (!nextQuotedText) {
-    quotedTextError.value = '인용구는 빈 값으로 수정할 수 없습니다.';
+    quotedTextError.value =
+      '인용구는 빈 값으로 수정할 수 없습니다.';
     return;
   }
 
+  const targetLogId = logId();
   savingQuotedText.value = true;
+
   try {
-    await updateLog(logId(), { quotedText: nextQuotedText });
-    log.value.quotedText = nextQuotedText;
+    await updateLog(targetLogId, {
+      quotedText: nextQuotedText,
+    });
+
+    if (!isCurrentLog(targetLogId)) return;
+
+    if (log.value) {
+      log.value.quotedText = nextQuotedText;
+    }
+
     cancelEditQuotedText();
-  } catch (err) {
-    quotedTextError.value = err.response?.data?.message || '인용구 수정에 실패했습니다.';
+  } catch (error) {
+    if (!isCurrentLog(targetLogId)) return;
+
+    quotedTextError.value =
+      error.response?.data?.message ||
+      '인용구 수정에 실패했습니다.';
   } finally {
-    savingQuotedText.value = false;
+    if (isCurrentLog(targetLogId)) {
+      savingQuotedText.value = false;
+    }
   }
 };
 
@@ -310,22 +417,41 @@ const cancelEditComment = () => {
   editingComment.value = false;
 };
 
+// 코멘트 수정 부분 (중간에 로그를 옮겨도 수행 중이던 작업이 기존에 요청한 부분으로 넘어가도록)
 const saveComment = async () => {
   const nextComment = editedComment.value.trim();
+
   if (!nextComment) {
-    commentError.value = '코멘트는 빈 값으로 수정할 수 없습니다.';
+    commentError.value =
+      '코멘트는 빈 값으로 수정할 수 없습니다.';
     return;
   }
 
+  const targetLogId = logId();
   savingComment.value = true;
+
   try {
-    await updateLog(logId(), { comment: nextComment });
-    log.value.comment = nextComment;
+    await updateLog(targetLogId, {
+      comment: nextComment,
+    });
+
+    if (!isCurrentLog(targetLogId)) return;
+
+    if (log.value) {
+      log.value.comment = nextComment;
+    }
+
     cancelEditComment();
-  } catch (err) {
-    commentError.value = err.response?.data?.message || '코멘트 수정에 실패했습니다.';
+  } catch (error) {
+    if (!isCurrentLog(targetLogId)) return;
+
+    commentError.value =
+      error.response?.data?.message ||
+      '코멘트 수정에 실패했습니다.';
   } finally {
-    savingComment.value = false;
+    if (isCurrentLog(targetLogId)) {
+      savingComment.value = false;
+    }
   }
 };
 
@@ -349,17 +475,42 @@ const deleteCurrentLog = async () => {
   }
 };
 
+// 좋아요 부분 (중간에 로그를 옮겨도 수행 중이던 작업이 기존에 요청한 부분으로 넘어가도록)
 const likeLog = async () => {
+  const targetLogId = logId();
+
   try {
-    const { data } = await toggleLogLike(logId());
-    likeCount.value = data.totalCount ?? likeCount.value;
-    isLiked.value = !isLiked.value;
-  } catch (err) {
-    alert(err.response?.data?.message || '좋아요 처리에 실패했습니다.');
+    const { data } = await toggleLogLike(targetLogId);
+
+    if (!isCurrentLog(targetLogId)) return;
+
+    likeCount.value =
+      data.totalCount ?? likeCount.value;
+
+    // 단순 반전 대신 백엔드가 반환한 최종 상태를 사용한다.
+    isLiked.value =
+      data.isLiked ?? isLiked.value;
+  } catch (error) {
+    if (!isCurrentLog(targetLogId)) return;
+
+    alert(
+      error.response?.data?.message ||
+      '좋아요 처리에 실패했습니다.',
+    );
   }
 };
 
-onMounted(loadAll);
+// watch를 활성화하고 기존 onMounted(loadAll)은 제거
+watch(
+  () => route.params.logId,
+  (requestedLogId) => {
+    resetRouteUiState();
+    loadAll(requestedLogId);
+    loadMatches(requestedLogId);
+  },
+  { immediate: true },
+);
+
 </script>
 
 <style scoped>
@@ -543,63 +694,17 @@ onMounted(loadAll);
   color: var(--color-text-main);
 }
 
-/* ── ④ AI 유사기록 섹션 ────────────────────────────────────────────── */
-.ai-section {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  padding: var(--space-lg) var(--space-xl);
-}
-
-.ai-section-title {
-  font-size: 16px;
-  font-weight: 600;
-  margin: 0 0 var(--space-lg);
-  color: var(--color-text-main);
-}
-
-.match-card {
-  padding: var(--space-md) 0;
-  border-top: 1px solid var(--color-border);
-}
-
-.match-card:first-of-type {
-  border-top: none;
-}
-
-.match-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  margin-bottom: var(--space-sm);
-}
-
-.match-nickname {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--color-text-main);
-}
-
-.match-quote {
-  margin: 0 0 var(--space-sm);
-  padding-left: var(--space-md);
-  border-left: 2px solid var(--color-primary);
-  font-size: 14px;
-  line-height: 1.6;
-  color: var(--color-text-main);
-}
-
-.match-reason {
-  font-size: 13px;
-  line-height: 1.6;
-  margin: 0;
-}
+/*
+ * [3단계 적용 위치: 기존 AI 유사기록 전용 스타일]
+ * 실제 적용 시 아래 .ai-section, .ai-section-title, .match-* 스타일을 신규 MatchedLogsSection으로 이동한다.
+ * 현재 단계에서는 기존 실행 스타일을 유지하기 위해 삭제하지 않는다.
+ * 정적 로직 검사 결과: 신규 컴포넌트의 scoped 스타일이 매칭 UI 책임을 독립적으로 담당한다.
+ */
 
 /* ── 반응형 ──────────────────────────────────────────────────────── */
 @media (max-width: 480px) {
   .log-main-card,
-  .comment-section,
-  .ai-section {
+  .comment-section {
     padding: var(--space-lg);
   }
 

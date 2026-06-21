@@ -4,12 +4,12 @@
       <router-link to="/" class="header-logo">PauseLog</router-link>
 
       <div class="search-wrap">
+        <!-- [5단계 적용 위치] 자동완성을 사용하지 않으므로 실제 적용 시 input의 @input="handleInput"을 제거한다. -->
         <input
           v-model="query"
           class="search-input"
           type="text"
           placeholder="Search books, authors, or put..."
-          @input="handleInput"
           @keyup.enter="navigate"
         />
       </div>
@@ -37,19 +37,27 @@ const router = useRouter();
 const authStore = useAuthStore();
 
 const query = ref('');
-let debounceTimer = null;
+// [5단계 적용 위치: 사용되지 않는 debounce 로직]
+// 자동완성을 구현하지 않으므로 실제 적용 시 debounceTimer와 handleInput 함수 전체를 제거
+// 제거하면 예약된 타이머가 없어 onBeforeUnmount 추가도 필요하지 않다.
 
-const handleInput = () => {
-  clearTimeout(debounceTimer);
-  debounceTimer = setTimeout(() => {
-    // 300ms 디바운스 — 향후 자동완성에 활용
-  }, 300);
-};
 
-const navigate = () => {
+// [5단계 적용 위치: 기존 navigate 함수 전체]
+// 실제 적용 시 기존 함수를 아래 코드로 교체한다.
+const navigate = async () => {
   const q = query.value.trim();
   if (!q) return;
-  router.push({ path: '/book', query: { q } });
+
+  await router.push({
+    path: '/book',
+    query: {
+      q,
+      queryType: 'Keyword',
+      page: '1',
+    },
+  });
+
+  query.value = '';
 };
 
 const handleLogout = async () => {
