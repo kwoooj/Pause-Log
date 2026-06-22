@@ -88,10 +88,15 @@ public class PauseLogController {
      */
     @Operation(summary = "로그 수정", description = "자신이 작성한 로그의 코멘트나 공개 여부를 수정합니다.")
     @PutMapping("/logs/{logId}")
+    /*
+     * [오류 교정 6번 - 요청 검증 적용 예정 위치]
+     * 역할: UpdateRequest에 추가할 pageNum 최소값 등의 Bean Validation을 실행한다.
+     * 기존 API 경로와 서비스 호출은 유지하고 request 매개변수에 @Valid만 추가한다.
+     */
     public ResponseEntity<String> updateLog(
             @PathVariable("logId") Integer logId,
             @AuthenticationPrincipal String userId,
-            @RequestBody PauseLogDto.UpdateRequest request) {
+            @Valid @RequestBody PauseLogDto.UpdateRequest request) {
         pauseLogService.updateLog(logId, userId, request);
         return ResponseEntity.ok("로그가 성공적으로 수정되었습니다.");
     }

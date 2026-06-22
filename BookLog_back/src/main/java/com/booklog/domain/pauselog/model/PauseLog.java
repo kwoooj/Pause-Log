@@ -40,7 +40,23 @@ public class PauseLog {
             this.comment = comment;
         }
     }
-    
+
+    /*
+     * [오류 교정 6번 - 통합 엔티티 수정 메서드 추가 예정 위치]
+     * 역할: 기존 updateContent()를 즉시 제거하지 않고, 검증이 끝날 때까지 보존하면서
+     * 인용구·코멘트·페이지·날짜를 한 번에 병합하는 메서드를 별도로 추가한다.
+     * DTO 자체를 엔티티에 전달하지 않아 도메인 모델의 HTTP 계층 의존을 막는다.
+     */
+    public void updateDetails(
+            String quotedText,
+            String comment,
+            Integer pageNum,
+            LocalDate logDate) {
+        if (quotedText != null) this.quotedText = quotedText;
+        if (comment != null) this.comment = comment;
+        if (pageNum != null) this.pageNum = pageNum;
+        if (logDate != null) this.logDate = logDate;
+    }
 
     /**
      * 비즈니스 로직: 로그 권한 검증

@@ -54,12 +54,20 @@ public class PauseLogDto {
     @NoArgsConstructor
     @Schema(description = "퍼즈 로그 수정 요청")
     public static class UpdateRequest {
-        /*
-         * 업데이트 시 인용구와 코멘트 수정을 따로 수정할 수 있게
-         */
+    	// 업데이트 시 인용구와 코멘트 수정을 따로 수정할 수 있게
         private String quotedText;
 
         private String comment;
+    	
+    	/*
+         * [오류 교정 6번 - 통합 수정 DTO 적용 예정 위치]
+         * 역할: 향후 인용구·코멘트·페이지·독서 날짜를 한 번의 PUT 요청으로 전달한다.
+         * null은 "수정하지 않음"을 의미하며, pageNum 변경은 매칭 재계산 조건에 포함한다.
+         */
+        @Min(value = 1, message = "페이지 번호는 1 이상이어야 합니다.")
+        private Integer pageNum;
+        
+        private LocalDate logDate;
     }
 
     @Getter

@@ -278,6 +278,11 @@ const loadAll = async (requestedLogId) => {
 };
 
 const loadMatches = async (requestedLogId = logId()) => {
+  /*
+   * [오류 교정 6번 - 수정 완료 후 재사용할 기존 함수]
+   * 역할: 백엔드에서 재계산 및 저장이 끝난 최신 매칭 목록을 조회한다.
+   * 이 함수의 현재 실행 코드는 변경하지 않고, 인용구/페이지 수정 성공 후 다시 호출할 예정이다.
+   */
   const requestId = ++matchesRequestId;
 
   matchesLoading.value = true;
@@ -381,6 +386,16 @@ const saveQuotedText = async () => {
 
     if (!isCurrentLog(targetLogId)) return;
 
+    /*
+     * [오류 교정 6번 - 위 updateLog 성공 직후 추가 예정 위치]
+     * 역할: 수정 API가 동기 매칭 재계산을 완료한 후 최신 결과를 화면에 반영한다.
+     * 임의의 setTimeout을 사용하지 않고 기존 loadMatches 함수를 직접 기다린다.
+     *
+     * 적용 예정 코드(현재 실행 코드 아님):
+     * await loadMatches(targetLogId);
+     */
+    await loadMatches(targetLogId);
+
     if (log.value) {
       log.value.quotedText = nextQuotedText;
     }
@@ -453,6 +468,28 @@ const saveComment = async () => {
       savingComment.value = false;
     }
   }
+};
+
+/*
+ * [오류 교정 6번 - 향후 통합 수정 함수 추가 예정 위치]
+ * 역할: 인용구·코멘트·페이지·날짜를 각각 저장하지 않고 한 번의 PUT으로 전달한다.
+ * 백엔드는 quotedText 또는 pageNum이 실제로 변경됐을 때만 매칭 이벤트를 한 번 발행한다.
+ * 수정 성공 후 로그 본문과 매칭 목록을 서버의 최종 상태로 다시 동기화한다.
+ *
+ */
+const saveLog = async () => {
+  const targetLogId = logId();
+  await updateLog(targetLogId, {
+    quotedText: editedQuotedText.value.trim(),
+    comment: editedComment.value.trim(),
+    pageNum: Number(editedPageNum.value),
+    logDate: editedLogDate.value,
+  });
+  if (!isCurrentLog(targetLogId)) return;
+  await Promise.all([
+    loadAll(targetLogId),
+    loadMatches(targetLogId),
+  ]);
 };
 
 /*
