@@ -108,8 +108,10 @@
     </select>
 
     <update id="updateLog" parameterType="com.booklog.domain.pauselog.model.PauseLog">
+        <!-- 인용구 수정도 가능하도록 SET 부분 추가 -->
         UPDATE pause_logs
-        SET comment = #{comment}
+        SET quoted_text = #{quotedText},
+            comment = #{comment}
         WHERE log_id = #{logId} AND is_deleted = false
     </update>
 
@@ -142,13 +144,24 @@
         ORDER BY p.created_at ASC
     </select>
     
+    <!--
+      page_num을 결과 객체의 pageNum에 매핑하고, null 페이지를 제외한 뒤 계산된 범위만 조회한다.
+	-->
     <select id="selectMatchCandidates" resultType="com.booklog.domain.pauselog.model.PauseLog">
-        SELECT log_id AS logId, user_id AS userId, isbn, quoted_text AS quotedText, comment
+        SELECT log_id AS logId,
+               user_id AS userId,
+               isbn,
+               page_num AS pageNum,
+               quoted_text AS quotedText,
+               comment
         FROM pause_logs
         WHERE isbn = #{isbn}
           AND user_id != #{excludeUserId}
           AND is_deleted = false
+          AND page_num IS NOT NULL
+          AND page_num BETWEEN #{startPage} AND #{endPage}
     </select>
+
 
     <select id="selectLogsByUserAndIsbn" resultType="com.booklog.domain.pauselog.dto.PauseLogDto$Response">
         SELECT p.log_id AS logId, p.user_id AS userId, IFNULL(u.nickname, '알수없음') AS nickname,

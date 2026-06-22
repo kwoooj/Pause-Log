@@ -66,8 +66,37 @@ public class LibraryServiceImpl implements LibraryService {
                 .orElseThrow(() -> new IllegalArgumentException("도서 정보가 존재하지 않습니다."));
 
         ReadingStatus beforeStatus = userBook.getStatus();
-        ReadingStatus requestedStatus = request.getStatus() != null ? request.getStatus() : userBook.getStatus();
-        userBook.updateProgress(request.getCurrentPage(), requestedStatus, book.getTotalPages());
+
+        /*
+         * 추가 사항 - customTotalPages 병합 로직
+         * PUT /api/v1/library/{userBookId}는 status, currentPage, customTotalPages의 부분 수정을 허용한다.
+         * 요청에 없는 값은 기존 userBook 값을 유지하도록 병합한 뒤 updateProgress를 호출한다.
+         *
+         */
+        if (request.getStatus() == null
+                && request.getCurrentPage() == null
+                && request.getCustomTotalPages() == null) {
+            throw new IllegalArgumentException("수정할 값이 없습니다.");
+        }
+         
+        ReadingStatus nextStatus = request.getStatus() != null
+                ? request.getStatus()
+                : userBook.getStatus();
+         
+        Integer nextCurrentPage = request.getCurrentPage() != null
+                ? request.getCurrentPage()
+                : userBook.getCurrentPage();
+         
+        Integer nextCustomTotalPages = request.getCustomTotalPages() != null
+                ? request.getCustomTotalPages()
+                : userBook.getCustomTotalPages();
+         
+        Integer effectiveTotalPages = nextCustomTotalPages != null
+                ? nextCustomTotalPages
+                : book.getTotalPages();
+         
+        userBook.updateProgress(nextCurrentPage, nextStatus, nextCustomTotalPages, effectiveTotalPages);
+         
         userBookDao.updateUserBookProgress(userBook);
 
         if (beforeStatus != ReadingStatus.COMPLETED && userBook.getStatus() == ReadingStatus.COMPLETED) {

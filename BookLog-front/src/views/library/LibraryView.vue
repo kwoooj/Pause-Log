@@ -54,8 +54,40 @@
           <span :class="['badge', badgeClass(item.status)]">
             {{ statusLabel(item.status) }}
           </span>
+
+          <!--
+            읽는 중 상태에서는 내 서재 카드에서 현재 페이지, 유효 전체 페이지 수, 진행률을 함께 표시한다.
+            effectiveTotalPages가 0 이하이면 진행률 대신 전체 페이지 수 미입력 안내를 유지한다.
+          -->
+          <div v-if="item.status === 'READING'" class="reading-progress-meta">
+            <span>
+              {{ item.currentPage ?? 0 }} /
+              {{ (item.effectiveTotalPages ?? item.totalPages ?? 0) > 0
+                ? item.effectiveTotalPages ?? item.totalPages
+                : '-' }}쪽
+            </span>
+            <span v-if="(item.effectiveTotalPages ?? item.totalPages ?? 0) > 0">
+              {{ item.progressRate ?? 0 }}%
+            </span>
+          </div>
+          <button
+            v-if="item.status === 'READING'"
+            class="btn outline progress-edit-btn"
+            @click.stop="openProgressEditModal(item)"
+          >
+            현재 페이지 수정
+          </button>
+          
           <!-- 읽는 중: 진행률 바 -->
-          <div v-if="item.status === 'READING'" class="progress-bar-track">
+          <!--
+            item.effectiveTotalPages가 0 이하이면 진행률 바 대신 전체 페이지 수 미입력 상태를 표시한다.
+            백엔드 4단계에서 progressRate는 0으로 내려오지만, 사용자에게는 0%보다 입력 필요 상태가 더 명확하다.
+          -->
+          <p v-if="item.status === 'READING' && (item.effectiveTotalPages ?? item.totalPages ?? 0) <= 0" class="progress-missing">
+            전체 페이지 수 미입력
+          </p>
+        
+          <div v-else-if="item.status === 'READING'" class="progress-bar-track">
             <div
               class="progress-bar-fill"
               :style="{ width: `${item.progressRate ?? 0}%` }"
@@ -71,6 +103,29 @@
       <router-link to="/book" class="btn primary">첫 도서 추가하기</router-link>
     </div>
 
+    <!--
+      내 서재에서 현재까지 읽은 페이지를 수정하는 모달을 추가한다.
+      selectedProgressBook에 선택된 서재 항목을 저장하고, currentPageInput으로 현재 페이지를 입력받는다.
+      저장 시 백엔드 5단계 PUT /library/{userBookId} 부분 수정 API에 { currentPage }만 전송한다.
+    -->
+    <div v-if="showProgressEditModal" class="modal-overlay" @click.self="closeProgressEditModal">
+      <div class="modal card card-pad">
+        <p class="modal-msg">현재까지 읽은 페이지를 입력해 주세요.</p>
+        <input
+          v-model="currentPageInput"
+          type="number"
+          min="0"
+          class="input"
+          placeholder="예: 120"
+        />
+        <p v-if="currentPageError" class="error">{{ currentPageError }}</p>
+        <div class="modal-actions">
+          <button class="btn outline" @click="closeProgressEditModal">취소</button>
+          <button class="btn primary" @click="submitCurrentPage">저장</button>
+        </div>
+      </div>
+    </div>
+    
     <!-- 삭제 확인 모달 -->
     <div
       v-if="showDeleteConfirm"
@@ -93,13 +148,26 @@
 import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import api from '../../api/index';
-import { removeLibraryBook } from '../../api/book';
+
+/*
+ * 현재 페이지 저장을 위해 updateLibraryBook도 함께 import한다.
+ */
+import { removeLibraryBook, updateLibraryBook } from '../../api/book';
+ 
 
 const router = useRouter();
 const books = ref([]);
 const filter = ref('');
 const sort = ref('recent');
 const showDeleteConfirm = ref(null);
+
+/*
+ * 현재 페이지 수정 모달 상태를 추가한다.
+ */
+const showProgressEditModal = ref(false);
+const selectedProgressBook = ref(null);
+const currentPageInput = ref('');
+const currentPageError = ref('');
 
 const tabs = [
   { value: '',          label: '전체' },
@@ -130,6 +198,49 @@ const removeBook = async (userBookId) => {
   await removeLibraryBook(userBookId);
   showDeleteConfirm.value = null;
   load();
+};
+
+/*
+ * 읽는 중 카드에서 현재 페이지 수정 버튼을 누르면 모달을 열고 기존 currentPage를 입력값으로 채운다.
+ */
+const openProgressEditModal = (item) => {
+  selectedProgressBook.value = item;
+  currentPageInput.value = String(item.currentPage ?? 0);
+  currentPageError.value = '';
+  showProgressEditModal.value = true;
+};
+
+const closeProgressEditModal = () => {
+  showProgressEditModal.value = false;
+  selectedProgressBook.value = null;
+  currentPageInput.value = '';
+  currentPageError.value = '';
+};
+
+/*
+ * 현재 페이지 입력값은 0 이상의 정수만 허용한다.
+ * effectiveTotalPages가 1 이상이면 현재 페이지가 유효 전체 페이지 수를 넘지 않도록 프론트에서도 1차 검증한다.
+ * 저장 성공 후 목록을 다시 불러오면 백엔드 progressRate가 반영된 진행률을 볼 수 있다.
+ */
+const submitCurrentPage = async () => {
+  const item = selectedProgressBook.value;
+  if (!item) return;
+
+  const parsed = Number(currentPageInput.value);
+  const effectiveTotalPages = item.effectiveTotalPages ?? item.totalPages ?? 0;
+
+  if (!Number.isInteger(parsed) || parsed < 0) {
+    currentPageError.value = '현재 페이지는 0 이상의 정수만 입력할 수 있습니다.';
+    return;
+  }
+  if (effectiveTotalPages > 0 && parsed > effectiveTotalPages) {
+    currentPageError.value = `현재 페이지는 전체 페이지 수(${effectiveTotalPages}쪽)를 초과할 수 없습니다.`;
+    return;
+  }
+
+  await updateLibraryBook(item.userBookId, { currentPage: parsed });
+  closeProgressEditModal();
+  await load();
 };
 
 onMounted(load);
@@ -216,6 +327,7 @@ onMounted(load);
   font-size: 14px;
   line-height: 1.4;
   display: -webkit-box;
+  line-clamp: 2;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
@@ -241,6 +353,35 @@ onMounted(load);
   border-radius: 2px;
   transition: width 0.3s;
 }
+
+/*
+ * 진행률 메타 정보와 현재 페이지 수정 버튼 스타일을 추가한다.
+ */
+.reading-progress-meta {
+  display: flex;
+  justify-content: space-between;
+   gap: 8px;
+  font-size: 12px;
+  color: var(--color-text-sub);
+}
+
+.progress-edit-btn {
+  width: 100%;
+  min-height: 32px;
+  font-size: 12px;
+  padding: 4px 8px;
+}
+
+
+/*
+ * 전체 페이지 수 미입력 표시용 스타일을 추가한다.
+ */
+.progress-missing {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--color-text-sub);
+}
+
 
 /* ── 삭제 확인 모달 ──────────────────────────────────────────────── */
 .modal-overlay {

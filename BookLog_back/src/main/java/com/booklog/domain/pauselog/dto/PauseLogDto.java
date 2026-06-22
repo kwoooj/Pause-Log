@@ -2,6 +2,7 @@ package com.booklog.domain.pauselog.dto;
 
 import com.booklog.domain.pauselog.model.PauseLog;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
@@ -24,6 +25,7 @@ public class PauseLogDto {
         private String isbn;
 
         @NotNull(message = "페이지 번호는 필수입니다.")
+        @Min(value = 1, message = "페이지 번호는 1 이상이어야 합니다.")
         private Integer pageNum;
 
         @NotBlank(message = "인용구는 필수입니다.")
@@ -52,6 +54,11 @@ public class PauseLogDto {
     @NoArgsConstructor
     @Schema(description = "퍼즈 로그 수정 요청")
     public static class UpdateRequest {
+        /*
+         * 업데이트 시 인용구와 코멘트 수정을 따로 수정할 수 있게
+         */
+        private String quotedText;
+
         private String comment;
     }
 

@@ -51,6 +51,10 @@ CREATE TABLE user_books (
     isbn VARCHAR(20) NOT NULL,
     status ENUM('WISH', 'READING', 'COMPLETED') DEFAULT 'WISH',
     current_page INT DEFAULT 0,
+    
+    -- 추가 사항
+    custom_total_pages INT DEFAULT NULL,
+    
     read_start_date DATE,
     read_complete_date DATE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -98,7 +102,6 @@ CREATE TABLE pause_log_matches (
     log_id_1 INT NOT NULL,
     log_id_2 INT NOT NULL,
     similarity_score DECIMAL(4,3) NOT NULL,
-    matched_reason VARCHAR(255),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_pause_log_matches_log_1 FOREIGN KEY (log_id_1) REFERENCES pause_logs(log_id),
     CONSTRAINT fk_pause_log_matches_log_2 FOREIGN KEY (log_id_2) REFERENCES pause_logs(log_id),

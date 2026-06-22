@@ -51,7 +51,7 @@ public class CommunityDto {
     @Builder
     @NoArgsConstructor
     @AllArgsConstructor
-    @Schema(description = "AI 유사 기록 매칭 응답")
+    @Schema(description = "자카드 유사 기록 매칭 응답")
     public static class MatchResponse {
         private Integer matchId;
         private Integer matchedLogId;
@@ -60,6 +60,40 @@ public class CommunityDto {
         private String matchedQuotedText;
         private String matchedComment;
         private Double similarityScore;
-        private String matchedReason;
+    }
+
+    /*
+     * 역할: 최근 7일 좋아요 수 Top 5 문장에 필요한 도서·작성자·인용구 정보를 한 번에 전달한다.
+     */
+    @Getter
+    @Setter
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Schema(description = "이주의 문장 응답")
+    public static class WeeklyQuoteResponse {
+        @Schema(description = "로그 ID")
+        private Integer logId;
+    
+        @Schema(description = "도서 ISBN")
+        private String isbn;
+    
+        @Schema(description = "도서 제목")
+        private String bookTitle;
+    
+        @Schema(description = "도서 저자")
+        private String bookAuthor;
+    
+        @Schema(description = "로그 작성자 닉네임")
+        private String nickname;
+    
+        @Schema(description = "인용구")
+        private String quotedText;
+    
+        @Schema(description = "작성자 감상")
+        private String comment;
+    
+        @Schema(description = "최근 7일 좋아요 수")
+        private Long likeCount;
     }
 }

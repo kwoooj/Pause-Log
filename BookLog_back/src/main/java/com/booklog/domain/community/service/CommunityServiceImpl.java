@@ -3,7 +3,12 @@ package com.booklog.domain.community.service;
 import com.booklog.domain.community.dao.CommunityDao;
 import com.booklog.domain.community.dto.CommunityDto;
 import com.booklog.domain.community.model.CommunityModels;
+import com.booklog.domain.pauselog.dao.PauseLogDao;
+import com.booklog.domain.pauselog.model.PauseLog;
+import org.springframework.security.access.AccessDeniedException;
+
 import lombok.RequiredArgsConstructor;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
@@ -14,6 +19,8 @@ import java.util.List;
 public class CommunityServiceImpl implements CommunityService { 
 
     private final CommunityDao communityDao;
+ 
+    private final PauseLogDao pauseLogDao;
 
     // --- 댓글 (Comment) 비즈니스 로직 ---
 
@@ -75,10 +82,25 @@ public class CommunityServiceImpl implements CommunityService {
     }
 
 
-    // --- AI 매칭 (Match) 비즈니스 로직 ---
-
-    public List<CommunityDto.MatchResponse> getMatchedLogs(Integer logId) {
-        // AI가 새벽 배치 혹은 실시간으로 연결해둔 유사 구절 목록을 가져옵니다.
+    /*
+     * 역할: 없는 로그는 400, 타인의 로그는 AccessDeniedException으로 차단하고 본인 로그만 조회한다.
+     */
+    public List<CommunityDto.MatchResponse> getMatchedLogs(Integer logId, String userId) {
+        PauseLog sourceLog = pauseLogDao.selectLogById(logId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 로그입니다."));
+    
+        if (!sourceLog.isOwner(userId)) {
+            throw new AccessDeniedException("본인의 로그에 대한 매칭 결과만 조회할 수 있습니다.");
+        }
+    
         return communityDao.selectMatchesByLogId(logId);
+    }
+
+    /*
+     * 역할: 별도 가공 없이 CommunityDao의 최근 7일 좋아요 Top 5 집계 결과를 반환한다.
+     */
+    @Override
+    public List<CommunityDto.WeeklyQuoteResponse> getWeeklyQuotes() {
+        return communityDao.selectWeeklyQuotes();
     }
 }

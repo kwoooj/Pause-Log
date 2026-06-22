@@ -34,6 +34,14 @@ public class BookServiceImpl implements BookService {
                 .toList();
     }
 
+    /*
+     * 역할: 별도 가공 없이 BookDao의 최근 7일 Top 5 집계 결과를 반환한다.
+     */
+    @Override
+    public List<BookDto.PopularResponse> getPopularBooks() {
+        return bookDao.selectPopularBooks();
+    }
+
     /**
      * 2. 도서 단건 상세 조회 (스마트 폴백 적용)
      * - 1순위: 우리 DB(books)에서 조회

@@ -22,6 +22,9 @@
                isbn,
                status,
                current_page AS currentPage,
+               <!-- 추가 사항 -->
+               custom_total_pages AS customTotalPages,
+              
                read_start_date AS readStartDate,
                read_complete_date AS readCompleteDate,
                created_at AS createdAt
@@ -35,6 +38,9 @@
                isbn,
                status,
                current_page AS currentPage,
+               <!-- 추가 사항 -->
+               custom_total_pages AS customTotalPages,
+               
                read_start_date AS readStartDate,
                read_complete_date AS readCompleteDate,
                created_at AS createdAt
@@ -52,9 +58,15 @@
                ub.status,
                ub.current_page AS currentPage,
                b.total_pages AS totalPages,
+               <!-- 추가 사항 -->
+               ub.custom_total_pages AS customTotalPages,
+               COALESCE(ub.custom_total_pages, b.total_pages) AS effectiveTotalPages,
+              
                CASE
-                   WHEN b.total_pages &lt;= 0 THEN 0
-                   ELSE ROUND((ub.current_page / b.total_pages) * 100)
+                   <!-- 추가 사항 -->
+                   WHEN COALESCE(ub.custom_total_pages, b.total_pages) &lt;= 0 THEN 0
+                   ELSE ROUND((ub.current_page / COALESCE(ub.custom_total_pages, b.total_pages)) * 100)
+            
                END AS progressRate,
                ub.read_start_date AS readStartDate,
                ub.read_complete_date AS readCompleteDate
@@ -76,6 +88,9 @@
         UPDATE user_books
         SET status = #{status},
             current_page = #{currentPage},
+            <!-- 추가 사항 -->
+            custom_total_pages = #{customTotalPages},
+            
             read_start_date = #{readStartDate},
             read_complete_date = #{readCompleteDate}
         WHERE user_book_id = #{userBookId}

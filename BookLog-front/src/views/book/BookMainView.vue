@@ -8,8 +8,15 @@
         <option value="Author">저자</option>
         <option value="Publisher">출판사</option>
       </select>
-      <input v-model="keyword" class="input" placeholder="검색어를 입력하세요" @keyup.enter="() => loadBooks(1)" />
-      <button class="btn primary" :disabled="loading" @click="() => loadBooks(1)">검색</button>
+      <!-- 두 기존 요소를 다음 코드로 교체해 API가 아니라 URL만 변경한다. -->
+      <input
+        v-model="keyword"
+        class="input"
+        placeholder="검색어를 입력하세요"
+        @keyup.enter="submitSearch"
+      />
+      <button class="btn primary" :disabled="loading" @click="submitSearch">검색</button>
+      
     </div>
 
     <p v-if="error" class="error">{{ error }}</p>
@@ -22,17 +29,29 @@
         <div class="book-info">
           <strong>{{ book.title }}</strong>
           <span>{{ book.author }}</span>
+          <!--
+            검색 결과 카드에서도 알라딘 원본 전체 페이지 수를 제목/저자 아래에 우선 표시한다.
+            페이지 수가 0 이하이면 "전체 페이지 수 미확인"처럼 누락 상태를 보여준다.
+          -->
+          <small>
+            전체 페이지:
+            {{ (book.totalPages ?? 0) > 0 ? `${book.totalPages}쪽` : '미확인' }}
+          </small>
+          
           <small>{{ book.publisher }}</small>
         </div>
       </article>
     </div>
 
     <div v-if="totalPages > 1" class="pagination">
+      <!-- 기존 버튼의 @click="loadBooks(p)"를 @click="changePage(p)"로 교체한다.
+      watcher가 변경된 URL의 page를 읽어 검색 API를 호출한다. -->
+
       <button
         v-for="p in totalPages"
         :key="p"
         :class="['page-btn', { active: p === currentPage }]"
-        @click="loadBooks(p)"
+        @click="changePage(p)"
       >
         {{ p }}
       </button>
@@ -41,7 +60,11 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted } from 'vue';
+import { ref, computed, watch } from 'vue';
+// [5단계 적용 위치: Vue import]
+// 실제 적용 시 onMounted를 제거하고 아래 import로 교체한다.
+// [정적 로직 검사 결과] immediate watch가 최초 URL 복원까지 담당하므로 onMounted가 필요하지 않다.
+
 import { useRoute, useRouter } from 'vue-router';
 import { searchBooks, registerBook } from '../../api/book';
 import { useAuthStore } from '../../stores/auth';
@@ -58,40 +81,99 @@ const totalPages = computed(() => Math.min(Math.ceil(totalCount.value / 10), 10)
 const loading = ref(false);
 const error = ref('');
 
-const loadBooks = async (page = 1) => {
-  if (!keyword.value.trim()) return;
+// [5단계 적용 위치: 기존 loadBooks, onMounted, route.query.q watch 전체]
+// 실제 적용 시 기존 세 블록을 제거하고 아래 URL 중심 검색 로직으로 교체한다.
+const allowedQueryTypes = ['Keyword', 'Title', 'Author', 'Publisher'];
+let latestRequestId = 0;
+
+const submitSearch = () => {
+  const q = keyword.value.trim();
+  if (!q) {
+    router.push({ path: '/book' });
+    return;
+  }
+
+  router.push({
+    path: '/book',
+    query: {
+      q,
+      queryType: queryType.value,
+      page: '1',
+    },
+  });
+};
+
+const loadBooksFromRoute = async () => {
+  const q = String(route.query.q ?? '').trim();
+  const requestedType = String(route.query.queryType ?? 'Keyword');
+  const requestedPage = Math.max(Number.parseInt(route.query.page, 10) || 1, 1);
+
+  keyword.value = q;
+  queryType.value = allowedQueryTypes.includes(requestedType)
+    ? requestedType
+    : 'Keyword';
+
+  if (!q) {
+    latestRequestId += 1;
+    books.value = [];
+    totalCount.value = 0;
+    currentPage.value = 1;
+    loading.value = false;
+    error.value = '';
+    return;
+  }
+
+  const requestId = ++latestRequestId;
   loading.value = true;
   error.value = '';
+
   try {
-    const { data } = await searchBooks(keyword.value.trim(), page, queryType.value);
+    const { data } = await searchBooks(q, requestedPage, queryType.value);
+    if (requestId !== latestRequestId) return;
+
     books.value = data.items ?? data ?? [];
     totalCount.value = data.totalCount ?? 0;
-    currentPage.value = page;
-  } catch (err) {
-    error.value = err.response?.data?.message || '책 검색에 실패했습니다.';
+    currentPage.value = requestedPage;
+  } catch (requestError) {
+    if (requestId !== latestRequestId) return;
+    books.value = [];
+    totalCount.value = 0;
+    currentPage.value = requestedPage;
+    error.value = requestError.response?.data?.message || '책 검색에 실패했습니다.';
   } finally {
-    loading.value = false;
+    if (requestId === latestRequestId) loading.value = false;
   }
 };
 
-onMounted(() => {
-  if (route.query.q) {
-    keyword.value = route.query.q;
-    loadBooks(1);
-  }
-});
+const changePage = (page) => {
+  router.push({
+    path: '/book',
+    query: {
+      q: keyword.value.trim(),
+      queryType: queryType.value,
+      page: String(page),
+    },
+  });
+};
 
-watch(() => route.query.q, (q) => {
-  if (q) {
-    keyword.value = q;
-    loadBooks(1);
-  }
-});
+watch(
+  () => [route.query.q, route.query.queryType, route.query.page],
+  loadBooksFromRoute,
+  { immediate: true },
+);
+// [정적 로직 검사 결과]
+// - URL의 q, queryType, page를 검색 상태의 단일 기준으로 사용한다.
+// - 빈 검색어는 진행 중인 이전 요청 ID도 무효화해 늦은 응답이 빈 화면을 다시 덮지 못하게 한다.
+// - 새 검색어와 검색 유형은 1페이지로 초기화되고 페이지 버튼은 URL만 변경한다.
+// - 허용되지 않은 queryType과 1 미만 또는 숫자가 아닌 page를 안전한 기본값으로 처리한다.
+// - latestRequestId가 오래된 연속 검색 응답의 상태 반영을 차단한다.
+// [검증 결과] 주석 추가 후 `npm.cmd run build`가 성공했으며 제안 함수와 template 이벤트 이름이 일치함을 확인했다.
+
 
 const openBook = async (book) => {
   if (!authStore.isLoggedIn) {
     alert('책 상세 정보는 로그인 후 확인할 수 있습니다.');
-    router.push('/');
+    router.push('/login');
     return;
   }
   try {

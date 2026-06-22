@@ -32,11 +32,15 @@ public class PauseLog {
      * 기획 의도상 발췌한 문장(quotedText)이나 페이지(pageNum)는 책의 팩트이므로 수정 불가,
      * 오직 '나의 생각(comment)'과 '공개 여부(isPublic)'만 수정할 수 있도록 제한합니다.
      */
-    public void updateContent(String comment) {
-        if (comment != null && !comment.isBlank()) {
+    public void updateContent(String quotedText, String comment) {
+        if (quotedText != null) {
+            this.quotedText = quotedText;
+        }
+        if (comment != null) {
             this.comment = comment;
         }
     }
+    
 
     /**
      * 비즈니스 로직: 로그 권한 검증

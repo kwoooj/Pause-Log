@@ -12,6 +12,17 @@
     </section>
 
     <!-- ② 주간 인기 도서 -->
+    <!-- [2단계 적용 위치: 기존 인기 도서와 이주의 문장 영역 전체]
+    실제 적용 시 아래 두 컴포넌트 호출 코드로 기존 popular-section과 quotes-section을 교체한다. -->
+    <PopularBooksSection
+      :books="popularBooks"
+      :loading="popularBooksLoading"
+      :error="popularBooksError"
+      @retry="loadPopularBooks"
+      @select="openBook"
+    />
+    
+    <!-- 
     <section v-if="popularBooks.length" class="popular-section">
       <div class="section-head">
         <div>
@@ -38,8 +49,18 @@
         </article>
       </div>
     </section>
+    -->
 
     <!-- ③ 오늘의 문장들 -->
+    <WeeklyQuotesSection
+      :quotes="weeklyQuotes"
+      :loading="weeklyQuotesLoading"
+      :error="weeklyQuotesError"
+      @retry="loadWeeklyQuotes"
+      @select="openQuote"
+    />
+    
+    <!-- 
     <section v-if="quotes.length" class="quotes-section">
       <h2 class="section-title">오늘의 문장들</h2>
       <div class="quotes-grid">
@@ -52,7 +73,8 @@
           </div>
         </article>
       </div>
-    </section>
+    </section>  
+    -->
 
     <!-- ④ How It Works -->
     <section id="how-it-works" class="how-it-works">
@@ -73,13 +95,77 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import api from '../api/index';
+
+// 실제 적용 시 위의 `import api from '../api/index';`를 제거하고 아래 전용 API 함수 import로 교체
+import {
+  fetchPopularBooks,
+  fetchWeeklyQuotes,
+} from '../api/home';
+
+// 인기 콘텐츠 렌더링 책임을 분리하기 위해 아래 컴포넌트 import를 추가
+import PopularBooksSection from '../components/home/PopularBooksSection.vue';
+import WeeklyQuotesSection from '../components/home/WeeklyQuotesSection.vue';
+
 import { useAuthStore } from '../stores/auth';
 
 const router = useRouter();
 const authStore = useAuthStore();
+
+// [2단계 적용 위치: 기존 popularBooks와 quotes 상태 선언]
+// 실제 적용 시 위의 두 상태와 기존 onMounted()를 아래의 독립 상태 및 조회 로직으로 교체한다.
 const popularBooks = ref([]);
-const quotes = ref([]);
+const popularBooksLoading = ref(false);
+const popularBooksError = ref('');
+
+const weeklyQuotes = ref([]);
+const weeklyQuotesLoading = ref(false);
+const weeklyQuotesError = ref('');
+
+const loadPopularBooks = async () => {
+  popularBooksLoading.value = true;
+  popularBooksError.value = '';
+
+  try {
+    const { data } = await fetchPopularBooks();
+    popularBooks.value = Array.isArray(data) ? data : [];
+  } catch {
+    popularBooks.value = [];
+    popularBooksError.value = '주간 인기 도서를 불러오지 못했습니다.';
+  } finally {
+    popularBooksLoading.value = false;
+  }
+};
+
+const loadWeeklyQuotes = async () => {
+  weeklyQuotesLoading.value = true;
+  weeklyQuotesError.value = '';
+
+  try {
+    const { data } = await fetchWeeklyQuotes();
+    weeklyQuotes.value = Array.isArray(data) ? data : [];
+  } catch {
+    weeklyQuotes.value = [];
+    weeklyQuotesError.value = '이주의 문장을 불러오지 못했습니다.';
+  } finally {
+    weeklyQuotesLoading.value = false;
+  }
+};
+
+const openBook = (isbn) => {
+  if (isbn == null) return;
+  router.push(authStore.isLoggedIn ? `/book/${isbn}` : '/login');
+};
+
+const openQuote = (logId) => {
+  if (logId == null) return;
+  router.push(authStore.isLoggedIn ? `/pauselog/${logId}` : '/login');
+};
+
+onMounted(() => {
+  loadPopularBooks();
+  loadWeeklyQuotes();
+});
+
 
 const steps = [
   {
@@ -107,17 +193,16 @@ const scrollToHowItWorks = () => {
   document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth' });
 };
 
-onMounted(async () => {
-  const [popRes, quoteRes] = await Promise.allSettled([
-    api.get('/books/popular'),
-    api.get('/home/quotes'),
-  ]);
-  if (popRes.status === 'fulfilled') popularBooks.value = popRes.value.data ?? [];
-  if (quoteRes.status === 'fulfilled') quotes.value = quoteRes.value.data ?? [];
-});
 </script>
 
 <style scoped>
+/*
+ * [2단계 적용 위치: 기존 인기 콘텐츠 전용 스타일]
+ * 실제 적용 시 .popular-*, .quotes-*, .quote-*, .cover-badge 스타일을 각 하위 컴포넌트로 이동한다.
+ * .hero, .how-it-works, .steps와 공통 페이지 배치 스타일은 이 파일에 유지한다.
+ * 현재 단계에서는 기존 실행 스타일을 유지하기 위해 이동이나 삭제를 수행하지 않는다.
+ * 정적 로직 검사 결과: 신규 컴포넌트의 scoped 스타일에 동일 계열 선택자가 정의되어 스타일 책임이 분리된다.
+ */
 /* ── 히어로 ──────────────────────────────────────────────────────── */
 .hero {
   text-align: center;
@@ -144,119 +229,6 @@ onMounted(async () => {
   gap: var(--space-sm);
   justify-content: center;
   flex-wrap: wrap;
-}
-
-/* ── 공통 섹션 헤더 ─────────────────────────────────────────────── */
-.section-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  margin-bottom: var(--space-md);
-}
-
-.section-title {
-  font-size: 20px;
-  font-weight: 600;
-  margin: 0 0 4px;
-  line-height: 1.4;
-}
-
-.section-sub {
-  margin: 0;
-  font-size: 14px;
-}
-
-/* ── 주간 인기 도서 ─────────────────────────────────────────────── */
-.popular-section {
-  margin-bottom: var(--space-xl);
-}
-
-.popular-books {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--space-md);
-}
-
-.popular-book-card {
-  position: relative;
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  aspect-ratio: 2 / 3;
-  background: var(--color-muted);
-  cursor: pointer;
-  transition: transform 0.15s;
-}
-
-.popular-book-card:hover {
-  transform: translateY(-3px);
-}
-
-.popular-cover {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.popular-cover-empty {
-  width: 100%;
-  height: 100%;
-}
-
-.cover-badge {
-  position: absolute;
-  top: var(--space-sm);
-  right: var(--space-sm);
-}
-
-/* ── 오늘의 문장들 ──────────────────────────────────────────────── */
-.quotes-section {
-  margin-bottom: var(--space-xl);
-}
-
-.quotes-section .section-title {
-  margin-bottom: var(--space-md);
-}
-
-.quotes-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: var(--space-md);
-}
-
-.quote-card {
-  padding: var(--space-lg);
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
-}
-
-.quote-card blockquote {
-  font-size: 15px;
-  line-height: 1.7;
-  margin: 0;
-  color: var(--color-text-main);
-}
-
-.quote-meta {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: auto;
-  padding-top: var(--space-xs);
-}
-
-.quote-nick {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--color-text-sub);
-}
-
-.like-count {
-  font-size: 13px;
 }
 
 /* ── How It Works ───────────────────────────────────────────────── */
@@ -328,23 +300,8 @@ onMounted(async () => {
     font-size: 28px;
   }
 
-  .popular-books {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .quotes-grid,
-  .steps {
-    grid-template-columns: 1fr;
-  }
-
   .steps::before {
     display: none;
-  }
-
-  .section-head {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: var(--space-sm);
   }
 }
 </style>

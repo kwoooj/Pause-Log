@@ -10,7 +10,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -22,7 +21,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
-@Tag(name = "Community API", description = "퍼즈 로그 댓글, 좋아요 및 AI 유사 기록 매칭 API")
+@Tag(name = "Community API", description = "퍼즈 로그 댓글, 좋아요 및 유사 기록 매칭 API")
 @RestController
 @RequestMapping("/api/v1/logs/{logId}")
 @RequiredArgsConstructor
@@ -65,11 +64,19 @@ public class CommunityController {
         return ResponseEntity.ok(response);
     }
 
-    @Operation(summary = "유사 로그 매칭 조회", description = "AI가 판단한 유사한 타인의 기록 목록을 조회합니다.")
+    /*
+     * [작업 순서 6 - 매칭 조회 변경 위치]
+     * 역할: 인증 사용자 ID를 서비스에 전달하여 본인 로그의 매칭 결과만 조회하도록 한다.
+     * 기존 GET /api/v1/logs/{logId}/matches 경로와 응답 타입은 유지한다.
+     */
+    @Operation(
+            summary = "유사 로그 매칭 조회",
+            description = "자카드 유사도로 연결된 타인의 기록 목록을 조회합니다.")
     @GetMapping("/matches")
     public ResponseEntity<List<CommunityDto.MatchResponse>> getMatches(
-            @PathVariable("logId") Integer logId) {
-        // 내 글(logId)에 연결된 타인들의 퍼즈 로그 목록 반환
-        return ResponseEntity.ok(communityService.getMatchedLogs(logId));
+            @PathVariable("logId") Integer logId,
+            @AuthenticationPrincipal String userId) {
+        return ResponseEntity.ok(communityService.getMatchedLogs(logId, userId));
     }
+   
 }

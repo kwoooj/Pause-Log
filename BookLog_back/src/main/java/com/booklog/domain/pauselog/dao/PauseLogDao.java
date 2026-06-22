@@ -67,11 +67,15 @@ public interface PauseLogDao {
             @Param("startDate") LocalDate startDate, 
             @Param("endDate") LocalDate endDate);
     
- // PauseLogDao.java 에 추가
+    /*
+     * 인용구 후보군 조회
+     */
     List<PauseLog> selectMatchCandidates(
-    		@Param("isbn") String isbn, 
-    		@Param("excludeUserId") String excludeUserId);
-    
+            @Param("isbn") String isbn,
+            @Param("excludeUserId") String excludeUserId,
+            @Param("startPage") int startPage,
+            @Param("endPage") int endPage);
+     
     /**
      * 특정 유저가 특정 도서에 작성한 모든 퍼즈 로그 조회 (완독 리포트 생성용)
      */
