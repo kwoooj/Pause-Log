@@ -36,7 +36,11 @@
           <!-- ③ 액션 버튼 -->
           <div class="book-actions">
             <router-link :to="`/logs/new?isbn=${isbn}`" class="btn primary">✏️ 로그 작성</router-link>
-            <router-link :to="`/reports/${isbn}`" class="btn outline">📋 내 독서 리포트</router-link>
+            <router-link
+              v-if="userBook?.status === 'COMPLETED'"
+              :to="`/reports/${isbn}`"
+              class="btn outline"
+            >📋 내 독서 리포트</router-link>
           </div>
         </div>
       </div>
@@ -175,8 +179,12 @@ const loadLogs = async () => {
 
 const loadTopLogs = async () => {
   try {
-    const { data } = await api.get(`/books/${isbn.value}/logs/top`);
-    topLogs.value = Array.isArray(data) ? data : [];
+    // /logs/top 엔드포인트 없음 → 전체 로그 가져와서 좋아요 순 상위 5개
+    const { data } = await fetchBookLogs(isbn.value, 1, 100);
+    const all = Array.isArray(data) ? data : (data?.content ?? []);
+    topLogs.value = [...all]
+      .sort((a, b) => (b.likes ?? b.likeCount ?? 0) - (a.likes ?? a.likeCount ?? 0))
+      .slice(0, 5);
   } catch {
     topLogs.value = [];
   }

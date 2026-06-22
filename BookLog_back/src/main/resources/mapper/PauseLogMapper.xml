@@ -162,4 +162,12 @@
         ORDER BY p.page_num ASC, p.created_at ASC
     </select>
 
+    <select id="countLogsByUserAndIsbn" resultType="int">
+        SELECT COUNT(*)
+        FROM pause_logs
+        WHERE user_id = #{userId}
+          AND isbn = #{isbn}
+          AND is_deleted = FALSE
+    </select>
+
 </mapper>
