@@ -42,7 +42,9 @@ CREATE TABLE books (
     cover_url TEXT,
     description TEXT,
     total_pages INT NOT NULL DEFAULT 0,
-    is_deleted BOOLEAN DEFAULT FALSE
+    is_deleted BOOLEAN DEFAULT FALSE,
+    short_summary TEXT,
+    keyword VARCHAR(255)
 );
 
 CREATE TABLE user_books (

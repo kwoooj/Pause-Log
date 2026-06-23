@@ -86,6 +86,18 @@
         </div>
       </div>
 
+      <!-- ② AI 책소개 + 키워드 태그 -->
+      <div v-if="book.shortSummary || book.keyword" class="book-summary-section">
+        <p v-if="book.shortSummary" class="book-short-summary">{{ book.shortSummary }}</p>
+        <div v-if="book.keyword" class="book-tags">
+          <span
+            v-for="tag in book.keyword.split(',')"
+            :key="tag"
+            class="tag-chip"
+          ># {{ tag.trim() }}</span>
+        </div>
+      </div>
+
       <!--
         전체 페이지 수가 누락된 도서에서 READING/COMPLETED 상태 변경을 시도하면
         사용자에게 customTotalPages를 입력받는 모달을 이 위치에 추가한다.
@@ -624,6 +636,41 @@ onBeforeUnmount(() => {
   font-size: 14px;
 }
 
+
+/* ── AI 책소개 + 키워드 태그 ────────────────────────────────────── */
+.book-summary-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-lg);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-lg);
+}
+
+.book-short-summary {
+  font-size: 15px;
+  line-height: 1.8;
+  color: var(--color-text-main);
+  margin: 0;
+}
+
+.book-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs, 6px);
+}
+
+.tag-chip {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--color-primary-soft, #eef2ff);
+  color: var(--color-primary);
+  font-size: 13px;
+  font-weight: 500;
+}
 
 /* ── 독서 상태 토글 ──────────────────────────────────────────────── */
 .status-toggle {

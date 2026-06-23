@@ -5,8 +5,8 @@
 <mapper namespace="com.booklog.domain.book.dao.BookDao">
 
     <insert id="insertBook" parameterType="com.booklog.domain.book.model.Book">
-        INSERT INTO books (isbn, title, author, publisher, cover_url, description, total_pages, is_deleted)
-        VALUES (#{isbn}, #{title}, #{author}, #{publisher}, #{coverUrl}, #{description}, #{totalPages}, #{isDeleted})
+        INSERT INTO books (isbn, title, author, publisher, cover_url, description, total_pages, is_deleted, short_summary, keyword)
+        VALUES (#{isbn}, #{title}, #{author}, #{publisher}, #{coverUrl}, #{description}, #{totalPages}, #{isDeleted}, #{shortSummary}, #{keyword})
     </insert>
 
     <select id="selectBookByIsbn" resultType="com.booklog.domain.book.model.Book">
@@ -14,10 +14,12 @@
                title,
                author,
                publisher,
-               cover_url AS coverUrl,
+               cover_url    AS coverUrl,
                description,
-               total_pages AS totalPages,
-               is_deleted AS isDeleted
+               total_pages  AS totalPages,
+               is_deleted   AS isDeleted,
+               short_summary AS shortSummary,
+               keyword
         FROM books
         WHERE isbn = #{isbn}
           AND is_deleted = false
@@ -28,10 +30,12 @@
                title,
                author,
                publisher,
-               cover_url AS coverUrl,
+               cover_url    AS coverUrl,
                description,
-               total_pages AS totalPages,
-               is_deleted AS isDeleted
+               total_pages  AS totalPages,
+               is_deleted   AS isDeleted,
+               short_summary AS shortSummary,
+               keyword
         FROM books
         WHERE (title LIKE CONCAT('%', #{keyword}, '%')
             OR author LIKE CONCAT('%', #{keyword}, '%'))
@@ -47,13 +51,15 @@
 
     <update id="updateBook" parameterType="com.booklog.domain.book.model.Book">
         UPDATE books
-        SET title = #{title},
-            author = #{author},
-            publisher = #{publisher},
-            cover_url = #{coverUrl},
-            description = #{description},
-            total_pages = #{totalPages},
-            is_deleted = #{isDeleted}
+        SET title         = #{title},
+            author        = #{author},
+            publisher     = #{publisher},
+            cover_url     = #{coverUrl},
+            description   = #{description},
+            total_pages   = #{totalPages},
+            is_deleted    = #{isDeleted},
+            short_summary = #{shortSummary},
+            keyword       = #{keyword}
         WHERE isbn = #{isbn}
     </update>
 

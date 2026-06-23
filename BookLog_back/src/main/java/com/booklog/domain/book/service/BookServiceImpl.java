@@ -5,6 +5,7 @@ import com.booklog.domain.book.dto.BookDto;
 import com.booklog.domain.book.model.Book;
 import com.booklog.external.aladin.AladinApiClient;
 import com.booklog.external.naver.NaverApiClient;
+import com.booklog.external.springai.SpringAiBookSummaryService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -21,6 +22,7 @@ public class BookServiceImpl implements BookService {
     private final BookDao bookDao;
     private final AladinApiClient aladinApiClient;
     private final NaverApiClient naverApiClient;
+    private final SpringAiBookSummaryService bookSummaryService;
 
     /**
      * 1. 외부 도서 검색 - 네이버 책 검색 API 사용 (이미지 출처: 네이버)
@@ -50,13 +52,23 @@ public class BookServiceImpl implements BookService {
     /**
      * 2. 도서 단건 상세 조회 (스마트 폴백 적용)
      * - 1순위: 우리 DB(books)에서 조회
+     *          shortSummary가 없는 기존 도서는 on-demand로 AI 생성 후 업데이트한다.
      * - 2순위: DB에 없으면 알라딘 API에서 단건 조회 후 우리 DB에 영구 적재(On-Demand)
      *          이때 표지 이미지는 네이버 API에서 가져온 URL로 교체한다.
      */
     @Transactional
     public BookDto.Response getBookDetail(String isbn) {
         return bookDao.selectBookByIsbn(isbn)
-                .map(BookDto.Response::fromEntity)
+                .map(book -> {
+                    // 기존 도서 중 AI 소개가 없으면 on-demand 생성 후 업데이트
+                    if (book.getShortSummary() == null && book.getDescription() != null) {
+                        SpringAiBookSummaryService.BookSummaryResult summary =
+                                bookSummaryService.generateSummaryAndKeyword(book.getTitle(), book.getDescription());
+                        book.updateSummary(summary.shortSummary(), summary.keyword());
+                        bookDao.updateBook(book);
+                    }
+                    return BookDto.Response.fromEntity(book);
+                })
                 .orElseGet(() -> fetchFromApiAndSave(isbn));
     }
 
@@ -77,6 +89,7 @@ public class BookServiceImpl implements BookService {
      * [내부 헬퍼 메서드] API에서 책을 찾아 DB에 강제 캐싱(저장)하는 로직
      * - 알라딘 API: 도서 상세 정보(페이지 수 포함)
      * - 네이버 API: 표지 이미지 URL (알라딘 이미지를 네이버 이미지로 교체)
+     * - Spring AI: 알라딘 description 기반 AI 요약 소개글 + 핵심 키워드 생성
      */
     private BookDto.Response fetchFromApiAndSave(String isbn) {
         // 1. 알라딘 API를 통해 ISBN으로 상세 정보(페이지 수 포함) 조회
@@ -95,11 +108,17 @@ public class BookServiceImpl implements BookService {
             log.info("도서(ISBN:{}) 네이버 이미지 없음 - 알라딘 이미지 유지", isbn);
         }
 
-        // 3. 받아온 데이터를 기반으로 우리 DB에 Insert
+        // 3. AI 요약 소개글 + 핵심 키워드 생성 (실패 시 null로 저장, 도서 등록은 계속 진행)
+        SpringAiBookSummaryService.BookSummaryResult summary =
+                bookSummaryService.generateSummaryAndKeyword(apiData.getTitle(), apiData.getDescription());
+        apiData.setShortSummary(summary.shortSummary());
+        apiData.setKeyword(summary.keyword());
+
+        // 4. 받아온 데이터를 기반으로 우리 DB에 Insert
         Book book = apiData.toEntity();
         bookDao.insertBook(book);
 
-        // 4. 응답용 DTO로 변환하여 반환
+        // 5. 응답용 DTO로 변환하여 반환
         return BookDto.Response.fromEntity(book);
     }
 
