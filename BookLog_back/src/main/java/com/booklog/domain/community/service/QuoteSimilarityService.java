@@ -19,7 +19,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class QuoteSimilarityService {
 
-    private static final double MATCH_THRESHOLD = 0.6;
+    private static final double MATCH_THRESHOLD = 0.1;
 
     private final QuoteNormalizer quoteNormalizer;
     private final JaccardSimilarityCalculator similarityCalculator;
