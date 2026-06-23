@@ -62,6 +62,13 @@
           AND is_deleted = false
     </update>
 
+    <update id="updateProfileImage">
+        UPDATE users
+        SET profile_image = #{profileImage}
+        WHERE user_id = #{userId}
+          AND is_deleted = false
+    </update>
+
     <update id="deleteUser" parameterType="string">
         UPDATE users
         SET is_deleted = true

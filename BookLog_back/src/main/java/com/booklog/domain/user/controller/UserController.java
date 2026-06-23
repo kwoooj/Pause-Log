@@ -10,10 +10,13 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 @Tag(name = "User API", description = "회원 관리 API")
 @RestController
@@ -39,8 +42,19 @@ public class UserController {
 
     @Operation(summary = "회원 탈퇴")
     @DeleteMapping("/me")
-    public ResponseEntity<String> withdrawUser(@AuthenticationPrincipal String currentUserId) {
-        userService.withdrawUser(currentUserId);
+    public ResponseEntity<String> withdrawUser(
+            @AuthenticationPrincipal String currentUserId,
+            @Valid @RequestBody UserDto.WithdrawRequest request) {
+        userService.withdrawUser(currentUserId, request.getPassword());
         return ResponseEntity.ok("회원 탈퇴가 정상적으로 처리되었습니다.");
+    }
+
+    @Operation(summary = "프로필 이미지 업로드")
+    @PostMapping("/me/profile-image")
+    public ResponseEntity<java.util.Map<String, String>> uploadProfileImage(
+            @AuthenticationPrincipal String currentUserId,
+            @RequestParam("file") MultipartFile file) {
+        String imageUrl = userService.uploadProfileImage(currentUserId, file);
+        return ResponseEntity.ok(java.util.Map.of("profileImageUrl", imageUrl));
     }
 }

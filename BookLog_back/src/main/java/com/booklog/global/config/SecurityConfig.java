@@ -42,7 +42,8 @@ public class SecurityConfig {
                                 "/api/v1/books/search",
                                 "/api/v1/books/local-search",
                                 "/api/v1/books/popular",
-                                "/api/v1/home/quotes").permitAll()
+                                "/api/v1/home/quotes",
+                                "/uploads/**").permitAll()
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .anyRequest().authenticated()
                 )

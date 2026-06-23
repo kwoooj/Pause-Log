@@ -29,8 +29,9 @@ const routes = [
   { path: '/reports/:isbn', name: 'reportDetail', component: () => import('../views/report/ReportDetailView.vue'), meta: { requiresAuth: true } },
 
   // 마이페이지
-  { path: '/my',      name: 'myPageMain', component: () => import('../views/mypage/MyPageMainView.vue'), meta: { requiresAuth: true } },
-  { path: '/my/edit', name: 'myPageEdit', component: () => import('../views/mypage/MyPageEditView.vue'), meta: { requiresAuth: true } },
+  { path: '/my',           name: 'myPageMain',     component: () => import('../views/mypage/MyPageMainView.vue'),     meta: { requiresAuth: true } },
+  { path: '/my/edit',      name: 'myPageEdit',     component: () => import('../views/mypage/MyPageEditView.vue'),     meta: { requiresAuth: true } },
+  { path: '/my/settings',  name: 'myPageSettings', component: () => import('../views/mypage/MyPageSettingsView.vue'), meta: { requiresAuth: true } },
 ];
 
 const router = createRouter({

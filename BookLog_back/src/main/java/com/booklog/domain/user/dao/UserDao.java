@@ -29,6 +29,9 @@ public interface UserDao {
     // 비밀번호 단독 업데이트
     void updatePassword(@Param("userId") String userId, @Param("password") String password);
 
+    // 프로필 이미지 URL 단독 업데이트
+    void updateProfileImage(@Param("userId") String userId, @Param("profileImage") String profileImage);
+
     // 회원 탈퇴 (Soft Delete - Update is_deleted = true)
     void deleteUser(String userId);
 }

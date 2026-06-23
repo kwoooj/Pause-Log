@@ -29,15 +29,6 @@
         <div class="book-info">
           <strong>{{ book.title }}</strong>
           <span>{{ book.author }}</span>
-          <!--
-            검색 결과 카드에서도 알라딘 원본 전체 페이지 수를 제목/저자 아래에 우선 표시한다.
-            페이지 수가 0 이하이면 "전체 페이지 수 미확인"처럼 누락 상태를 보여준다.
-          -->
-          <small>
-            전체 페이지:
-            {{ (book.totalPages ?? 0) > 0 ? `${book.totalPages}쪽` : '미확인' }}
-          </small>
-          
           <small>{{ book.publisher }}</small>
         </div>
       </article>
@@ -217,7 +208,19 @@ const openBook = async (book) => {
   gap: 5px;
   padding: 12px;
 }
-.book-info span,
+.book-info strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.book-info span {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--color-text-sub);
+}
 .book-info small {
   color: var(--color-text-sub);
 }

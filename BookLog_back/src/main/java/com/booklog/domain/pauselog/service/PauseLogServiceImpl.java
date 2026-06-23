@@ -39,7 +39,8 @@ public class PauseLogServiceImpl implements PauseLogService {
         
         // ==========================================
         // [추가] 1. 스트릭 갱신 (동기 처리 - 빠름)
-        activityService.recordActivityAndRefreshStreak(userId, request.getLogDate());
+        // 히트맵은 사용자 지정 logDate 기반이지만, 연속 스트릭은 실제 작성일(created_at) 기준
+        activityService.recordActivityAndRefreshStreak(userId, LocalDate.now());
         
         // [변경] 로그 저장 트랜잭션 완료 후 유사 구절 매칭 이벤트 발행
         // 리스너가 logId로 원본 로그를 다시 조회하므로 중복 데이터는 이벤트에 포함하지 않는다.
