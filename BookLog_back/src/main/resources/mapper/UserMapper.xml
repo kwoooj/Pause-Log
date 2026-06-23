@@ -119,6 +119,56 @@
           AND is_deleted  = false
     </select>
 
+    <!-- 비밀번호 재설정 토큰 저장 -->
+    <update id="updateResetToken">
+        UPDATE users
+        SET reset_token = #{token}, reset_token_expires = #{expiresAt}
+        WHERE user_id = #{userId} AND is_deleted = false
+    </update>
+
+    <!-- 재설정 완료 후 토큰 초기화 -->
+    <update id="clearResetToken">
+        UPDATE users
+        SET reset_token = NULL, reset_token_expires = NULL
+        WHERE user_id = #{userId}
+    </update>
+
+    <!-- 토큰으로 유저 조회 (만료 미경과 조건 포함) -->
+    <select id="selectUserByResetToken" resultType="com.booklog.domain.user.model.User">
+        SELECT user_id       AS userId,
+               password,
+               email,
+               nickname,
+               profile_image AS profileImage,
+               bio,
+               is_deleted    AS isDeleted,
+               provider,
+               provider_id   AS providerId,
+               created_at    AS createdAt
+        FROM users
+        WHERE reset_token         = #{token}
+          AND reset_token_expires > NOW()
+          AND is_deleted          = false
+    </select>
+
+    <!-- 비밀번호 찾기: userId + email 동시 일치 조회 -->
+    <select id="selectUserByUserIdAndEmail" resultType="com.booklog.domain.user.model.User">
+        SELECT user_id       AS userId,
+               password,
+               email,
+               nickname,
+               profile_image AS profileImage,
+               bio,
+               is_deleted    AS isDeleted,
+               provider,
+               provider_id   AS providerId,
+               created_at    AS createdAt
+        FROM users
+        WHERE user_id    = #{userId}
+          AND email      = #{email}
+          AND is_deleted = false
+    </select>
+
     <insert id="insertSocialUser" parameterType="com.booklog.domain.user.model.User">
         INSERT INTO users (user_id, email, nickname, profile_image, is_deleted, provider, provider_id)
         VALUES (#{userId}, #{email}, #{nickname}, #{profileImage}, false, #{provider}, #{providerId})

@@ -38,7 +38,9 @@ public class SecurityConfig {
                                 "/api/v1/auth/register",
                                 "/api/v1/auth/login",
                                 "/api/v1/auth/refresh",
-                                "/api/v1/auth/oauth/*/callback").permitAll()
+                                "/api/v1/auth/oauth/*/callback",
+                                "/api/v1/auth/find-password",
+                                "/api/v1/auth/reset-password").permitAll()
                         .requestMatchers(HttpMethod.GET,
                                 "/api/v1/auth/oauth/*/authorize",
                                 "/api/v1/users/check-id",

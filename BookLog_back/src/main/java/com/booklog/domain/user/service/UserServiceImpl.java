@@ -5,6 +5,7 @@ import com.booklog.domain.user.dto.UserDto;
 import com.booklog.domain.user.model.User;
 import com.booklog.global.security.JwtTokenProvider;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -15,8 +16,10 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -25,9 +28,13 @@ public class UserServiceImpl implements UserService {
     private final UserDao userDao;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
+    private final PasswordResetMailService passwordResetMailService;
 
     @Value("${file.upload.profile-images:${user.home}/booklog-uploads/profile-images}")
     private String uploadDir;
+
+    @Value("${app.reset-password.token-expiry-minutes}")
+    private int tokenExpiryMinutes;
 
     @Override
     @Transactional
@@ -161,6 +168,36 @@ public class UserServiceImpl implements UserService {
     @Override
     public boolean isNicknameTaken(String nickname, String excludeUserId) {
         return userDao.existsByNicknameExcluding(nickname, excludeUserId);
+    }
+
+    @Override
+    @Transactional
+    public boolean verifyUserForPasswordReset(String userId, String email) {
+        return userDao.selectUserByUserIdAndEmail(userId, email)
+                .filter(user -> user.getPassword() != null)  // 소셜 전용 계정 차단
+                .map(user -> {
+                    String token = UUID.randomUUID().toString();
+                    LocalDateTime expiresAt = LocalDateTime.now().plusMinutes(tokenExpiryMinutes);
+                    userDao.updateResetToken(user.getUserId(), token, expiresAt);
+                    try {
+                        passwordResetMailService.sendResetLink(user.getEmail(), token);
+                    } catch (Exception e) {
+                        // 메일 발송 실패는 로그에만 남기고 흐름은 계속 진행
+                        // (클라이언트에 계정 존재 여부가 노출되지 않도록 동일 응답 유지)
+                        log.warn("[비밀번호 재설정] 메일 발송 실패 - userId: {}, error: {}", userId, e.getMessage());
+                    }
+                    return true;
+                })
+                .orElse(false);
+    }
+
+    @Override
+    @Transactional
+    public void resetPassword(String token, String newPassword) {
+        User user = userDao.selectUserByResetToken(token)
+                .orElseThrow(() -> new IllegalArgumentException("유효하지 않거나 만료된 링크입니다."));
+        userDao.updatePassword(user.getUserId(), passwordEncoder.encode(newPassword));
+        userDao.clearResetToken(user.getUserId());
     }
 
     private void validateAuthenticatedUser(String userId) {

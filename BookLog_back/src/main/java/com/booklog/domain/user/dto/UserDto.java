@@ -101,6 +101,37 @@ public class UserDto {
     @Getter
     @Setter
     @NoArgsConstructor
+    @Schema(description = "비밀번호 찾기 요청")
+    public static class FindPasswordRequest {
+        @NotBlank(message = "아이디는 필수입니다.")
+        @Schema(description = "사용자 아이디", example = "booklover123")
+        private String userId;
+
+        @NotBlank(message = "이메일은 필수입니다.")
+        @Email(message = "올바른 이메일 형식이 아닙니다.")
+        @Schema(description = "가입 시 등록한 이메일", example = "user@naver.com")
+        private String email;
+    }
+
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    @Schema(description = "비밀번호 재설정 요청")
+    public static class ResetPasswordRequest {
+        @NotBlank(message = "토큰은 필수입니다.")
+        @Schema(description = "재설정 토큰 (이메일 링크의 token 파라미터)")
+        private String token;
+
+        @NotBlank(message = "새 비밀번호는 필수입니다.")
+        @Pattern(regexp = "^(?=.*[a-zA-Z])(?=.*\\d).{8,}$",
+                 message = "비밀번호는 8자 이상 영문+숫자 조합이어야 합니다.")
+        @Schema(description = "새 비밀번호", example = "newPass123")
+        private String newPassword;
+    }
+
+    @Getter
+    @Setter
+    @NoArgsConstructor
     @Schema(description = "회원 탈퇴 요청")
     public static class WithdrawRequest {
         /** 일반 회원만 필요. 소셜 로그인 회원은 null 가능. */

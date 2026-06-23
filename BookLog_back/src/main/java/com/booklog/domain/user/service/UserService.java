@@ -27,4 +27,14 @@ public interface UserService {
     boolean isEmailTaken(String email, String excludeUserId);
 
     boolean isNicknameTaken(String nickname, String excludeUserId);
+
+    /**
+     * 비밀번호 찾기 Step 1: userId + email 일치 여부 확인.
+     * 소셜 전용 계정(password=null)이거나 일치하는 계정이 없으면 false 반환.
+     * 보안상 컨트롤러에서 결과 무관하게 동일 응답을 반환한다.
+     */
+    boolean verifyUserForPasswordReset(String userId, String email);
+
+    /** 비밀번호 재설정 Step 3: 토큰 검증 후 비밀번호 변경 */
+    void resetPassword(String token, String newPassword);
 }

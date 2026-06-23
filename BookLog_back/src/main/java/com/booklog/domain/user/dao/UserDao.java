@@ -52,4 +52,21 @@ public interface UserDao {
 
     /** 소셜 로그인 최초 가입 (password 없이 삽입) */
     void insertSocialUser(User user);
+
+    // ── 비밀번호 찾기 ──────────────────────────────────────
+
+    /** userId + email 동시 조건으로 활성 유저 조회 */
+    Optional<User> selectUserByUserIdAndEmail(@Param("userId") String userId,
+                                              @Param("email")  String email);
+
+    /** 비밀번호 재설정 토큰 저장 */
+    void updateResetToken(@Param("userId")     String userId,
+                          @Param("token")      String token,
+                          @Param("expiresAt")  java.time.LocalDateTime expiresAt);
+
+    /** 비밀번호 재설정 완료 후 토큰 초기화 */
+    void clearResetToken(@Param("userId") String userId);
+
+    /** 토큰으로 유저 조회 (reset_token 일치 + 만료 미경과) */
+    Optional<User> selectUserByResetToken(@Param("token") String token);
 }
