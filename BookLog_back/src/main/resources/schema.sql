@@ -54,6 +54,12 @@ CREATE TABLE user_books (
     
     -- 추가 사항
     custom_total_pages INT DEFAULT NULL,
+    -- [내서재 고도화 6단계 - 완성 코드: 사용자별 별점 저장 컬럼]
+    -- 역할: user_books 기준으로 0.5점~5.0점을 1~10 정수 스케일로 저장한다.
+    rating TINYINT UNSIGNED DEFAULT NULL,
+    -- [내서재 고도화 7단계 - 완성 코드: 사용자별 표시 제목 저장 컬럼]
+    -- 역할: 공용 books.title을 수정하지 않고 내 계정에서만 사용할 도서 표시 제목을 저장한다.
+    custom_title VARCHAR(100) DEFAULT NULL,
     
     read_start_date DATE,
     read_complete_date DATE,
@@ -130,4 +136,3 @@ CREATE TABLE book_reports (
     CONSTRAINT fk_book_reports_user FOREIGN KEY (user_id) REFERENCES users(user_id),
     CONSTRAINT fk_book_reports_book FOREIGN KEY (isbn) REFERENCES books(isbn)
 );
-

@@ -2,6 +2,7 @@ package com.booklog.domain.library.dto;
 
 import com.booklog.domain.library.model.ReadingStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;
@@ -37,6 +38,20 @@ public class LibraryDto {
         // 추가 사항
         @Min(value = 1, message = "페이지는 1 이상이어야 함.")
         private Integer customTotalPages;
+
+        /*
+         * [내서재 고도화 6단계 - 완성 코드: 별점 수정 요청]
+         * 역할: 사용자별 별점을 0.5점 단위의 1~10 정수 스케일로 전달받는다.
+         */
+        @Min(value = 1, message = "별점은 0.5점 이상이어야 합니다.")
+        @Max(value = 10, message = "별점은 5.0점 이하여야 합니다.")
+        private Integer rating;
+
+        /*
+         * [내서재 고도화 7단계 - 완성 코드: 사용자별 표시 제목 수정 요청]
+         * 역할: 공용 도서 제목이 아니라 내 서재 기준 표시 제목만 수정한다.
+         */
+        private String customTitle;
          
     }
 
@@ -59,6 +74,16 @@ public class LibraryDto {
         // 추가 사항
         private Integer customTotalPages;
         private Integer effectiveTotalPages;
+        /*
+         * [내서재 고도화 6단계 - 완성 코드: 별점 응답]
+         * 역할: 사용자별 별점을 1~10 정수 스케일로 프런트에 전달한다.
+         */
+        private Integer rating;
+        /*
+         * [내서재 고도화 7단계 - 완성 코드: 사용자별 표시 제목 응답]
+         * 역할: 프런트에서 customTitle이 있으면 공용 title보다 우선 표시할 수 있게 전달한다.
+         */
+        private String customTitle;
         ///////////
         
         private Integer progressRate;

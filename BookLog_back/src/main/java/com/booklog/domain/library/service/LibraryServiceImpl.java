@@ -75,13 +75,11 @@ public class LibraryServiceImpl implements LibraryService {
          */
         if (request.getStatus() == null
                 && request.getCurrentPage() == null
-                && request.getCustomTotalPages() == null) {
+                && request.getCustomTotalPages() == null
+                && request.getRating() == null
+                && request.getCustomTitle() == null) {
             throw new IllegalArgumentException("수정할 값이 없습니다.");
         }
-         
-        ReadingStatus nextStatus = request.getStatus() != null
-                ? request.getStatus()
-                : userBook.getStatus();
          
         Integer nextCurrentPage = request.getCurrentPage() != null
                 ? request.getCurrentPage()
@@ -94,8 +92,35 @@ public class LibraryServiceImpl implements LibraryService {
         Integer effectiveTotalPages = nextCustomTotalPages != null
                 ? nextCustomTotalPages
                 : book.getTotalPages();
-         
-        userBook.updateProgress(nextCurrentPage, nextStatus, nextCustomTotalPages, effectiveTotalPages);
+
+        /*
+         * [내서재 고도화 6단계 - 완성 코드: 진행 정보 수정 여부 분리]
+         * 역할: 별점만 수정하는 요청에서는 현재 페이지 기반 자동 완독 로직을 실행하지 않고,
+         * 상태·현재 페이지·전체 페이지 수 수정 요청일 때만 진행 정보 병합을 수행한다.
+         */
+        boolean hasProgressChange = request.getStatus() != null
+                || request.getCurrentPage() != null
+                || request.getCustomTotalPages() != null;
+
+        if (hasProgressChange) {
+            /*
+             * [내서재 고도화 5단계 - 완성 코드: 상태 명시 여부 보존]
+             * 역할: status가 요청에 있을 때만 UserBook에 전달해 명시적 상태 변경과 현재 페이지 기반 자동 완독을 구분한다.
+             */
+            userBook.updateProgress(nextCurrentPage, request.getStatus(), nextCustomTotalPages, effectiveTotalPages);
+        }
+
+        /*
+         * [내서재 고도화 6단계 - 완성 코드: 별점 부분 수정]
+         * 역할: rating만 전달된 요청도 기존 상태와 진행 정보를 유지한 채 사용자별 별점만 갱신한다.
+         */
+        userBook.updateRating(request.getRating());
+
+        /*
+         * [내서재 고도화 7단계 - 완성 코드: 사용자별 표시 제목 부분 수정]
+         * 역할: customTitle만 전달된 요청도 기존 상태, 진행 정보, 별점을 유지한 채 표시 제목만 갱신한다.
+         */
+        userBook.updateCustomTitle(request.getCustomTitle());
          
         userBookDao.updateUserBookProgress(userBook);
 
