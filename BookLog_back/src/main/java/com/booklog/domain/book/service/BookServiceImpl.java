@@ -74,13 +74,22 @@ public class BookServiceImpl implements BookService {
 
     /**
      * 3. 도서 수동/자동 DB 등록
-     * 프론트에서 넘어온 데이터는 네이버 검색 결과(totalPages=0)이므로 직접 저장하지 않는다.
-     * DB에 없는 경우 반드시 알라딘(페이지 수 포함) + 네이버(이미지)에서 상세 정보를 받아 저장한다.
+     * - 1순위: 알라딘 API에서 상세 정보(페이지 수 포함) + 네이버 이미지로 저장
+     * - 폴백: 알라딘 API 실패(쿼터 초과 등) 시 프론트에서 넘어온 네이버 검색 데이터로 저장
+     *         (totalPages=0, AI 요약 없이 저장 → 책 상세 페이지는 항상 표시 가능)
      */
     @Transactional
     public BookDto.Response registerBook(BookDto.RegisterRequest request) {
         if (!bookDao.existsByIsbn(request.getIsbn())) {
-            return fetchFromApiAndSave(request.getIsbn());
+            try {
+                return fetchFromApiAndSave(request.getIsbn());
+            } catch (Exception e) {
+                // 알라딘 API 실패 시 네이버 검색 결과(request)로 폴백 저장
+                log.warn("알라딘 API 실패 — 네이버 데이터로 폴백 저장 (isbn={}): {}", request.getIsbn(), e.getMessage());
+                Book fallback = request.toEntity();
+                bookDao.insertBook(fallback);
+                return BookDto.Response.fromEntity(fallback);
+            }
         }
         return getBookDetail(request.getIsbn());
     }
