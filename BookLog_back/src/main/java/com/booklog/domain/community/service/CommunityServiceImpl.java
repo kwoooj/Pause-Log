@@ -118,7 +118,7 @@ public class CommunityServiceImpl implements CommunityService {
             throw new AccessDeniedException("본인의 로그에 대한 매칭 결과만 조회할 수 있습니다.");
         }
     
-        return communityDao.selectMatchesByLogId(logId);
+        return communityDao.selectMatchesByLogId(logId, userId);
     }
 
     /*

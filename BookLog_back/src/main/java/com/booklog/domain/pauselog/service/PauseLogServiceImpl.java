@@ -116,9 +116,12 @@ public class PauseLogServiceImpl implements PauseLogService {
         }
 
         /*
-         * 인용구와 코멘트를 수정할 수 있도록 로직 수정
+         * 인용구, 코멘트, 페이지, 날짜 중 하나라도 전달된 경우만 수정 요청으로 인정한다.
          */
-        if (request.getQuotedText() == null && request.getComment() == null) {
+        if (request.getQuotedText() == null
+                && request.getComment() == null
+                && request.getPageNum() == null
+                && request.getLogDate() == null) {
             throw new IllegalArgumentException("수정할 값이 없습니다.");
         }
         if (request.getQuotedText() != null && request.getQuotedText().isBlank()) {

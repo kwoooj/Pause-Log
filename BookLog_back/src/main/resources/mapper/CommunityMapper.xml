@@ -139,7 +139,27 @@
                COALESCE(u.nickname, '탈퇴한 사용자') AS matchedNickname,
                p.quoted_text AS matchedQuotedText,
                p.comment AS matchedComment,
-               m.similarity_score AS similarityScore
+               m.similarity_score AS similarityScore,
+               (
+                   SELECT COUNT(1)
+                   FROM pause_log_likes l
+                   WHERE l.log_id = p.log_id
+               ) AS likes,
+               (
+                   SELECT COUNT(1)
+                   FROM pause_log_comments c
+                   WHERE c.log_id = p.log_id
+                     AND c.is_deleted = false
+               ) AS commentsCount,
+               CASE
+                   WHEN EXISTS (
+                       SELECT 1
+                       FROM pause_log_likes ml
+                       WHERE ml.log_id = p.log_id
+                         AND ml.user_id = #{userId}
+                   ) THEN true
+                   ELSE false
+               END AS isLiked
         FROM pause_log_matches m
         JOIN pause_logs p
           ON p.log_id = CASE WHEN m.log_id_1 = #{logId} THEN m.log_id_2 ELSE m.log_id_1 END

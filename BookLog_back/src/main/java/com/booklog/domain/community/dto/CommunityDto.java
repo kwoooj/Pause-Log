@@ -60,6 +60,12 @@ public class CommunityDto {
         private String matchedQuotedText;
         private String matchedComment;
         private Double similarityScore;
+        /*
+         * 역할: 유사 기록 카드에서 상세 페이지로 이동하지 않아도 좋아요와 댓글 상태를 바로 표시한다.
+         */
+        private Integer likes;
+        private Integer commentsCount;
+        private Boolean isLiked;
     }
 
     /*
