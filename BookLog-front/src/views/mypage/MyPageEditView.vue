@@ -7,23 +7,25 @@
       <h2 class="edit-section-title">프로필 수정</h2>
 
       <form @submit.prevent="saveProfile">
-        <!-- 아바타 미리보기 + URL 입력 -->
+        <!-- 아바타 미리보기 + 파일 업로드 -->
         <div class="avatar-row form-field">
           <img
-            v-if="profile.profileImage"
-            :src="profile.profileImage"
+            v-if="imagePreview || profile.profileImage"
+            :src="imagePreview || profile.profileImage"
             class="avatar"
             alt="프로필 미리보기"
           />
           <div v-else class="avatar avatar-placeholder" />
           <div style="flex:1">
-            <label for="profileImage">프로필 이미지 URL</label>
+            <label for="profileImageFile">프로필 이미지</label>
             <input
-              id="profileImage"
-              v-model="profile.profileImage"
+              id="profileImageFile"
+              type="file"
+              accept="image/*"
               class="input"
-              placeholder="이미지 URL 입력"
+              @change="onFileChange"
             />
+            <p v-if="imageUploadError" class="error-msg">{{ imageUploadError }}</p>
           </div>
         </div>
 
@@ -173,9 +175,10 @@
 </template>
 
 <script setup>
-import { reactive, ref } from 'vue';
+import { onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import api from '../../api/index';
+import { fetchMyInfo } from '../../api/mypage';
 import { useAuthStore } from '../../stores/auth';
 
 const router = useRouter();
@@ -187,9 +190,20 @@ const profile = reactive({
   profileImage: authStore.user?.profileImage ?? '',
   bio:          authStore.user?.bio          ?? '',
 });
-const profileLoading = ref(false);
-const profileError   = ref('');
-const profileSuccess = ref('');
+const profileLoading   = ref(false);
+const profileError     = ref('');
+const profileSuccess   = ref('');
+const imagePreview     = ref('');
+const imageUploadError = ref('');
+const pendingImageFile = ref(null);
+
+const onFileChange = (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  imageUploadError.value = '';
+  pendingImageFile.value = file;
+  imagePreview.value = URL.createObjectURL(file);
+};
 
 const pw = reactive({ current: '', next: '', confirm: '' });
 const pwErrors = reactive({ next: '', confirm: '' });
@@ -201,6 +215,19 @@ const withdrawOpen    = ref(false);
 const withdrawPw      = ref('');
 const withdrawLoading = ref(false);
 const withdrawError   = ref('');
+
+// 마운트 시 서버에서 최신 사용자 정보를 가져와 폼 초기화 (email 포함)
+onMounted(async () => {
+  try {
+    const { data } = await fetchMyInfo();
+    profile.nickname     = data.nickname     ?? '';
+    profile.email        = data.email        ?? '';
+    profile.profileImage = data.profileImage ?? '';
+    profile.bio          = data.bio          ?? '';
+  } catch {
+    // 실패 시 authStore 값 유지
+  }
+});
 
 const resetWithdraw = () => {
   withdrawOpen.value    = false;
@@ -222,6 +249,16 @@ const saveProfile = async () => {
   profileSuccess.value = '';
   profileLoading.value = true;
   try {
+    // 파일이 선택된 경우 먼저 업로드하여 URL 획득
+    if (pendingImageFile.value) {
+      const formData = new FormData();
+      formData.append('file', pendingImageFile.value);
+      const { data: uploadRes } = await api.post('/users/me/profile-image', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      profile.profileImage = uploadRes.profileImageUrl;
+    }
+
     await api.put('/users/me', {
       nickname:     profile.nickname,
       email:        profile.email,

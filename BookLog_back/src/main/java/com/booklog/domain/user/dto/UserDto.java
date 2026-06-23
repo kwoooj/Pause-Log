@@ -87,6 +87,16 @@ public class UserDto {
     @Getter
     @Setter
     @NoArgsConstructor
+    @Schema(description = "회원 탈퇴 요청")
+    public static class WithdrawRequest {
+        @NotBlank(message = "비밀번호는 필수입니다.")
+        @Schema(description = "현재 비밀번호", example = "password123!")
+        private String password;
+    }
+
+    @Getter
+    @Setter
+    @NoArgsConstructor
     @AllArgsConstructor
     @Schema(description = "회원 정보 응답")
     public static class Response {

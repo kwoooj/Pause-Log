@@ -5,9 +5,17 @@ import com.booklog.domain.user.dto.UserDto;
 import com.booklog.domain.user.model.User;
 import com.booklog.global.security.JwtTokenProvider;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -17,6 +25,9 @@ public class UserServiceImpl implements UserService {
     private final UserDao userDao;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
+
+    @Value("${file.upload.profile-images:${user.home}/booklog-uploads/profile-images}")
+    private String uploadDir;
 
     @Override
     @Transactional
@@ -81,11 +92,40 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public void withdrawUser(String userId) {
+    public void withdrawUser(String userId, String password) {
         validateAuthenticatedUser(userId);
         User user = userDao.selectUserById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
+        if (!passwordEncoder.matches(password, user.getPassword())) {
+            throw new IllegalArgumentException("비밀번호가 올바르지 않습니다.");
+        }
         userDao.deleteUser(user.getUserId());
+    }
+
+    @Override
+    @Transactional
+    public String uploadProfileImage(String userId, MultipartFile file) {
+        validateAuthenticatedUser(userId);
+        if (file == null || file.isEmpty()) {
+            throw new IllegalArgumentException("업로드할 파일이 없습니다.");
+        }
+        String originalFilename = file.getOriginalFilename();
+        String ext = (originalFilename != null && originalFilename.contains("."))
+                ? originalFilename.substring(originalFilename.lastIndexOf('.'))
+                : ".jpg";
+        String savedFilename = UUID.randomUUID().toString() + ext;
+
+        String imageUrl = "/uploads/profile-images/" + savedFilename;
+        try {
+            Path uploadPath = Paths.get(uploadDir);
+            Files.createDirectories(uploadPath);
+            Files.copy(file.getInputStream(), uploadPath.resolve(savedFilename));
+        } catch (IOException e) {
+            throw new RuntimeException("파일 저장에 실패했습니다.", e);
+        }
+        // 파일 저장 성공 후 DB의 profile_image 컬럼도 즉시 갱신
+        userDao.updateProfileImage(userId, imageUrl);
+        return imageUrl;
     }
 
     private void validateAuthenticatedUser(String userId) {

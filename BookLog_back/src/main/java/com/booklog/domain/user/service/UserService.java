@@ -1,6 +1,7 @@
 package com.booklog.domain.user.service;
 
 import com.booklog.domain.user.dto.UserDto;
+import org.springframework.web.multipart.MultipartFile;
 
 public interface UserService {
 
@@ -12,5 +13,7 @@ public interface UserService {
 
     UserDto.Response updateMyInfo(String userId, UserDto.UpdateRequest request);
 
-    void withdrawUser(String userId);
+    void withdrawUser(String userId, String password);
+
+    String uploadProfileImage(String userId, MultipartFile file);
 }
