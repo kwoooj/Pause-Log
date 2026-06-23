@@ -36,6 +36,16 @@ public interface PauseLogDao {
             @Param("userId") String userId,
             @Param("offset") int offset, 
             @Param("limit") int limit);
+
+    /*
+     * [오류 교정 7번 - 책 상세 나의 기록 페이지 조회]
+     * 역할: 마이페이지 전체 조회와 분리하여, 현재 로그인 사용자의 특정 ISBN 로그만 페이지 단위로 조회한다.
+     */
+    List<PauseLogDto.Response> selectMyLogsByIsbn(
+            @Param("userId") String userId,
+            @Param("isbn") String isbn,
+            @Param("offset") int offset,
+            @Param("limit") int limit);
             
     // 로그 수정
     void updateLog(PauseLog pauseLog);

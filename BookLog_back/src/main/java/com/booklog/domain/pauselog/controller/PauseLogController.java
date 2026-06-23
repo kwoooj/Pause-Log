@@ -72,6 +72,27 @@ public class PauseLogController {
     }
 
     /**
+     * [GET] 책 상세 화면의 나의 기록 목록 조회
+     */
+    @Operation(summary = "내 책별 로그 조회", description = "내가 특정 도서에 작성한 로그를 페이지 단위로 조회합니다.")
+    @GetMapping("/users/me/books/{isbn}/logs")
+    /*
+     * [오류 교정 7번 - 책 상세 나의 기록 전용 API]
+     * 역할: 사용자 ID를 요청값으로 받지 않고 인증 정보의 userId만 사용해
+     * 다른 사용자의 기록이 책 상세 화면에 섞이는 문제를 막는다.
+     */
+    public ResponseEntity<PauseLogDto.PageResponse> getMyLogsByBook(
+            @AuthenticationPrincipal String userId,
+            @PathVariable("isbn") String isbn,
+            @RequestParam(name = "page", defaultValue = "1") @Min(1) int page,
+            @RequestParam(name = "size", defaultValue = "10") @Min(1) int size) {
+
+        return ResponseEntity.ok(
+                pauseLogService.getMyLogsOfBook(userId, isbn, page, size)
+        );
+    }
+
+    /**
      * [GET] 로그 단건 상세 조회
      */
     @Operation(summary = "단건 로그 상세 조회", description = "로그 1개의 상세 정보(댓글, 공감 기능과 연계 시 기준점)를 조회합니다.")
