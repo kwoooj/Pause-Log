@@ -84,7 +84,10 @@ public class UserServiceImpl implements UserService {
         User user = userDao.selectUserById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
 
-        if (request.getNewPassword() != null && !request.getNewPassword().isBlank()) {
+        boolean isSocial = user.getProvider() != null && !"LOCAL".equals(user.getProvider());
+
+        // 소셜 로그인 회원은 비밀번호 변경 불가 (password 컬럼이 null)
+        if (!isSocial && request.getNewPassword() != null && !request.getNewPassword().isBlank()) {
             if (request.getCurrentPassword() == null ||
                 !passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) {
                 throw new IllegalArgumentException("현재 비밀번호가 올바르지 않습니다.");
@@ -95,14 +98,19 @@ public class UserServiceImpl implements UserService {
             userDao.updatePassword(userId, passwordEncoder.encode(request.getNewPassword()));
         }
 
-        // 이메일 변경 시 중복 여부 확인 (본인 이메일은 제외)
-        if (request.getEmail() != null && !request.getEmail().isBlank()) {
-            if (userDao.existsByEmailExcluding(request.getEmail(), userId)) {
+        // 소셜 로그인 회원은 이메일 변경 불가
+        // — 소셜 플랫폼 연동 계정의 이메일은 해당 플랫폼에서만 변경 가능하며,
+        //   서비스 내에서 임의로 바꾸면 재로그인 시 이메일 불일치가 발생할 수 있음
+        String emailToUpdate = request.getEmail();
+        if (isSocial) {
+            emailToUpdate = null; // 소셜 회원은 이메일 업데이트 skip
+        } else if (emailToUpdate != null && !emailToUpdate.isBlank()) {
+            if (userDao.existsByEmailExcluding(emailToUpdate, userId)) {
                 throw new IllegalArgumentException("이미 사용 중인 이메일입니다.");
             }
         }
 
-        user.updateProfile(request.getEmail(), request.getNickname(),
+        user.updateProfile(emailToUpdate, request.getNickname(),
                            request.getProfileImage(), request.getBio());
         userDao.updateUser(user);
         return new UserDto.Response(user);

@@ -18,6 +18,14 @@ const routes = [
     component: () => import('../views/auth/OAuthCallbackView.vue'),
   },
 
+  // 소셜 회원탈퇴 재인증 콜백 (로그인 상태 필요)
+  // — 경로를 로그인 콜백(/oauth/:provider/callback)과 분리해 흐름 충돌 방지
+  {
+    path: '/oauth/:provider/reauth-withdraw/callback',
+    name: 'oauthReauthWithdrawCallback',
+    component: () => import('../views/auth/OAuthReauthWithdrawCallbackView.vue'),
+  },
+
   // 도서
   // [5단계 확인 결과]
   // 기존 /book 공개 라우트를 재사용하며 검색 조건은 q, queryType, page 쿼리 파라미터로 관리한다.
@@ -38,9 +46,11 @@ const routes = [
   { path: '/reports/:isbn', name: 'reportDetail', component: () => import('../views/report/ReportDetailView.vue'), meta: { requiresAuth: true } },
 
   // 마이페이지
-  { path: '/my',           name: 'myPageMain',     component: () => import('../views/mypage/MyPageMainView.vue'),     meta: { requiresAuth: true } },
-  { path: '/my/edit',      name: 'myPageEdit',     component: () => import('../views/mypage/MyPageEditView.vue'),     meta: { requiresAuth: true } },
-  { path: '/my/settings',  name: 'myPageSettings', component: () => import('../views/mypage/MyPageSettingsView.vue'), meta: { requiresAuth: true } },
+  { path: '/my',              name: 'myPageMain',     component: () => import('../views/mypage/MyPageMainView.vue'),     meta: { requiresAuth: true } },
+  { path: '/my/edit',         name: 'myPageEdit',     component: () => import('../views/mypage/MyPageEditView.vue'),     meta: { requiresAuth: true } },
+  { path: '/my/settings',     name: 'myPageSettings', component: () => import('../views/mypage/MyPageSettingsView.vue'), meta: { requiresAuth: true } },
+  // 소셜 최초 가입 후 프로필 보완 단계 (isNewUser=true 일 때 OAuthCallbackView가 라우팅)
+  { path: '/my/profile-setup', name: 'profileSetup',  component: () => import('../views/mypage/ProfileSetupView.vue'),  meta: { requiresAuth: true } },
 ];
 
 const router = createRouter({

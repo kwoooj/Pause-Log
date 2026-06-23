@@ -51,14 +51,30 @@
         <!-- 이메일 -->
         <div class="form-field">
           <label>이메일</label>
-          <EmailInput
-            v-model="profile.email"
-            :has-error="!!emailError"
-            @blur="validateEmail"
-            @update:model-value="() => { emailAvailable = false; emailError = ''; }"
-          />
-          <p v-if="emailError" class="error-msg">{{ emailError }}</p>
-          <p v-else-if="emailAvailable" class="success-msg">사용 가능한 이메일입니다.</p>
+          <!-- 소셜 회원: 읽기 전용 -->
+          <template v-if="isSocial">
+            <input
+              class="input input-readonly"
+              :value="profile.email || '이메일 정보 없음'"
+              readonly
+              disabled
+            />
+            <p class="field-hint">
+              {{ providerLabel }} 계정 이메일은 변경할 수 없습니다.
+              이메일을 바꾸려면 {{ providerLabel }} 앱에서 직접 수정해 주세요.
+            </p>
+          </template>
+          <!-- 일반 회원: 수정 가능 -->
+          <template v-else>
+            <EmailInput
+              v-model="profile.email"
+              :has-error="!!emailError"
+              @blur="validateEmail"
+              @update:model-value="() => { emailAvailable = false; emailError = ''; }"
+            />
+            <p v-if="emailError" class="error-msg">{{ emailError }}</p>
+            <p v-else-if="emailAvailable" class="success-msg">사용 가능한 이메일입니다.</p>
+          </template>
         </div>
 
         <!-- bio -->
@@ -88,15 +104,26 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import api from '../../api/index';
 import { fetchMyInfo } from '../../api/mypage';
 import { useAuthStore } from '../../stores/auth';
 import EmailInput from '../../components/common/EmailInput.vue';
 
-const router = useRouter();
+const router    = useRouter();
 const authStore = useAuthStore();
+
+// 소셜 로그인 여부 — 이메일 필드 잠금·저장 시 이메일 제외에 사용
+const isSocial = computed(() =>
+  authStore.user?.provider && authStore.user.provider !== 'LOCAL'
+);
+const providerLabel = computed(() => {
+  const p = authStore.user?.provider;
+  if (p === 'KAKAO') return '카카오';
+  if (p === 'NAVER') return '네이버';
+  return p ?? '';
+});
 
 const profile = reactive({
   nickname:     authStore.user?.nickname     ?? '',
@@ -190,11 +217,13 @@ onMounted(async () => {
 });
 
 const saveProfile = async () => {
-  // 저장 전 최종 검증
+  // 저장 전 최종 검증 (소셜 회원은 이메일 검증 skip)
   await validateNickname();
   if (nicknameError.value) return;
-  await validateEmail();
-  if (emailError.value) return;
+  if (!isSocial.value) {
+    await validateEmail();
+    if (emailError.value) return;
+  }
 
   profileError.value   = '';
   profileSuccess.value = '';
@@ -209,12 +238,17 @@ const saveProfile = async () => {
       profile.profileImage = uploadRes.profileImageUrl;
     }
 
-    await api.put('/users/me', {
+    // 소셜 회원은 email 필드를 payload에서 제외 (백엔드도 동일하게 차단)
+    const payload = {
       nickname:     profile.nickname,
-      email:        profile.email,
       profileImage: profile.profileImage,
       bio:          profile.bio,
-    });
+    };
+    if (!isSocial.value) {
+      payload.email = profile.email;
+    }
+
+    await api.put('/users/me', payload);
     authStore.setUser({
       ...authStore.user,
       nickname:     profile.nickname,
@@ -352,6 +386,21 @@ const saveProfile = async () => {
   color: var(--color-primary);
   font-weight: 600;
   margin: 0 0 var(--space-sm);
+}
+
+/* ── 소셜 회원 읽기 전용 필드 ───────────────────────────────────── */
+.input-readonly {
+  background: var(--color-surface-alt, #f5f5f5);
+  color: var(--color-text-sub);
+  cursor: not-allowed;
+  opacity: 0.75;
+}
+
+.field-hint {
+  font-size: 12px;
+  color: var(--color-text-sub);
+  margin: 4px 0 0;
+  line-height: 1.5;
 }
 
 /* ── 비밀번호 <details> ──────────────────────────────────────────── */

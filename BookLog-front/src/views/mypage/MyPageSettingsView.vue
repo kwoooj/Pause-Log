@@ -83,15 +83,37 @@
           />
         </div>
 
-        <!-- 소셜 회원: 안내 문구만 표시 -->
-        <p v-else class="social-withdraw-info">
-          {{ providerLabel }} 계정으로 가입하셨습니다. 비밀번호 없이 탈퇴가 진행됩니다.
-        </p>
+        <!-- 소셜 회원: 재인증 안내 -->
+        <div v-else class="social-withdraw-info">
+          <p>
+            <strong>{{ providerLabel }}</strong> 계정으로 가입하셨습니다.<br />
+            탈퇴를 위해 {{ providerLabel }} 계정으로 본인 확인이 필요합니다.
+          </p>
+          <p class="social-withdraw-notice">
+            아래 버튼을 누르면 {{ providerLabel }} 로그인 화면으로 이동합니다.<br />
+            인증 완료 후 자동으로 탈퇴가 처리되며, 연동도 해제됩니다.
+          </p>
+        </div>
 
         <p v-if="withdrawError" class="error-msg">{{ withdrawError }}</p>
         <div class="btn-row">
-          <button class="btn outline" :disabled="withdrawLoading" @click="deleteAccount">
+          <!-- 일반 회원: 비밀번호 확인 후 탈퇴 -->
+          <button
+            v-if="!isSocial"
+            class="btn outline"
+            :disabled="withdrawLoading"
+            @click="deleteAccount"
+          >
             {{ withdrawLoading ? '처리 중...' : '탈퇴 확인' }}
+          </button>
+          <!-- 소셜 회원: 재인증 페이지로 이동 -->
+          <button
+            v-else
+            class="btn outline"
+            :disabled="withdrawLoading"
+            @click="startSocialReauthWithdraw"
+          >
+            {{ withdrawLoading ? '이동 중...' : `${providerLabel}로 본인 확인 후 탈퇴` }}
           </button>
           <button class="btn outline" @click="resetWithdraw">취소</button>
         </div>
@@ -170,23 +192,48 @@ const changePassword = async () => {
   }
 };
 
+// 일반 회원 탈퇴 (비밀번호 확인)
 const deleteAccount = async () => {
-  if (!isSocial.value && !withdrawPw.value.trim()) {
+  if (!withdrawPw.value.trim()) {
     withdrawError.value = '비밀번호를 입력해주세요.';
     return;
   }
   withdrawError.value   = '';
   withdrawLoading.value = true;
   try {
-    const body = isSocial.value ? {} : { password: withdrawPw.value };
-    await api.delete('/users/me', { data: body });
-    authStore.logout();
+    await api.delete('/users/me', { data: { password: withdrawPw.value } });
+    await authStore.logout();
     router.push('/');
   } catch (err) {
     withdrawError.value = err.response?.data?.message || '탈퇴 처리에 실패했습니다.';
   } finally {
     withdrawLoading.value = false;
   }
+};
+
+// 소셜 회원 탈퇴: 재인증 URL 받아서 리다이렉트
+const startSocialReauthWithdraw = async () => {
+  const provider = authStore.user?.provider?.toLowerCase(); // 'kakao' | 'naver'
+  if (!provider) {
+    withdrawError.value = '소셜 계정 정보를 찾을 수 없습니다.';
+    return;
+  }
+
+  withdrawError.value   = '';
+  withdrawLoading.value = true;
+  try {
+    // 서버에서 재인증 URL + reauth state 쿠키 발급
+    const { data } = await api.get(
+      `/auth/oauth/${provider}/reauth-withdraw-authorize`,
+      { withCredentials: true },
+    );
+    // 소셜 플랫폼 인가 페이지로 이동 (콜백은 OAuthReauthWithdrawCallbackView가 처리)
+    window.location.href = data.authorizationUrl;
+  } catch (err) {
+    withdrawError.value = err.response?.data?.message || '재인증 URL 요청에 실패했습니다. 다시 시도해 주세요.';
+    withdrawLoading.value = false;
+  }
+  // window.location.href 이동 후에는 finally가 실행되지 않으므로 별도 처리 불필요
 };
 </script>
 
@@ -278,6 +325,20 @@ const deleteAccount = async () => {
   padding: 10px 14px;
   background: var(--color-primary-soft, #f0f5ff);
   border-radius: var(--radius-md);
+}
+
+.social-withdraw-info p {
+  margin: 0 0 8px;
+}
+
+.social-withdraw-info p:last-child {
+  margin-bottom: 0;
+}
+
+.social-withdraw-notice {
+  font-size: 12px;
+  color: var(--color-text-sub);
+  opacity: 0.85;
 }
 
 @media (max-width: 480px) {

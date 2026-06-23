@@ -78,6 +78,12 @@ public class UserDto {
         private String bio;
         /** 가입 경로: LOCAL, KAKAO, NAVER */
         private String provider;
+        /**
+         * 소셜 로그인 최초 가입 여부
+         * true  → 이번 요청으로 신규 가입된 소셜 회원 (프론트에서 프로필 보완 단계로 이동)
+         * false → 기존 계정 로그인 (일반 홈으로 이동)
+         */
+        private boolean isNewUser;
     }
 
     @Getter

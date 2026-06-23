@@ -33,7 +33,14 @@ onMounted(async () => {
       { withCredentials: true },
     );
     authStore.socialLogin(data);
-    router.replace('/');
+
+    // 최초 가입한 소셜 회원 → 프로필 보완 단계로 이동
+    // 기존 회원 → 홈으로 이동
+    if (data.isNewUser) {
+      router.replace('/my/profile-setup');
+    } else {
+      router.replace('/');
+    }
   } catch (err) {
     const msg = err.response?.data?.message || '소셜 로그인 처리 중 오류가 발생했습니다.';
     errorMsg.value = msg;

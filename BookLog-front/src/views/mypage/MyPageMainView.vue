@@ -17,7 +17,13 @@
       <div class="profile-content">
         <div class="profile-header">
           <div>
-            <h2 class="profile-name">{{ profile?.nickname ?? authStore.user?.nickname }}</h2>
+            <div class="profile-name-row">
+              <h2 class="profile-name">{{ profile?.nickname ?? authStore.user?.nickname }}</h2>
+              <!-- 소셜 연동 뱃지 -->
+              <span v-if="providerBadge" :class="['provider-badge', `provider-badge--${providerBadge.key}`]">
+                {{ providerBadge.label }}
+              </span>
+            </div>
             <p v-if="profile?.bio" class="profile-bio">{{ profile.bio }}</p>
           </div>
           <div class="profile-actions">
@@ -166,6 +172,15 @@ import api from '../../api/index';
 const router = useRouter();
 const authStore = useAuthStore();
 const profile = ref(null);
+
+// 소셜 연동 뱃지 정보 — provider 값이 있고 LOCAL이 아닐 때만 표시
+const providerBadge = computed(() => {
+  const p = profile.value?.provider ?? authStore.user?.provider;
+  if (!p || p === 'LOCAL') return null;
+  if (p === 'KAKAO') return { key: 'kakao', label: '카카오' };
+  if (p === 'NAVER') return { key: 'naver', label: '네이버' };
+  return { key: 'social', label: p };
+});
 const streak = ref(null);
 const booksRead = ref(0);
 const logsWritten = ref(0);
@@ -340,10 +355,11 @@ const loadProfile = async () => {
   const { data } = await fetchMyInfo();
   profile.value = data;
   authStore.setUser({
-    userId: data.userId,
-    nickname: data.nickname,
+    userId:       data.userId,
+    nickname:     data.nickname,
     profileImage: data.profileImage,
-    bio: data.bio,
+    bio:          data.bio,
+    provider:     data.provider,  // 소셜 연동 뱃지 표시에 사용
   });
 };
 
@@ -464,10 +480,45 @@ onMounted(async () => {
   margin-bottom: var(--space-md);
 }
 
+.profile-name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+
 .profile-name {
   font-size: 20px;
   font-weight: 700;
-  margin: 0 0 4px;
+  margin: 0;
+}
+
+/* 소셜 연동 뱃지 */
+.provider-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  flex-shrink: 0;
+}
+
+.provider-badge--kakao {
+  background: #FEE500;
+  color: #3C1E1E;
+}
+
+.provider-badge--naver {
+  background: #03C75A;
+  color: #fff;
+}
+
+.provider-badge--social {
+  background: var(--color-muted);
+  color: var(--color-text-sub);
 }
 
 .profile-bio {
