@@ -35,6 +35,9 @@ public class UserServiceImpl implements UserService {
         if (userDao.existsByUserId(request.getUserId())) {
             throw new IllegalArgumentException("이미 사용 중인 아이디입니다.");
         }
+        if (userDao.existsByEmailExcluding(request.getEmail(), null)) {
+            throw new IllegalArgumentException("이미 사용 중인 이메일입니다.");
+        }
 
         User user = request.toEntity(passwordEncoder.encode(request.getPassword()));
         userDao.insertUser(user);
@@ -55,6 +58,7 @@ public class UserServiceImpl implements UserService {
                 .nickname(user.getNickname())
                 .profileImage(user.getProfileImage())
                 .bio(user.getBio())
+                .provider(user.getProvider() != null ? user.getProvider() : "LOCAL")
                 .build();
     }
 
@@ -84,6 +88,13 @@ public class UserServiceImpl implements UserService {
             userDao.updatePassword(userId, passwordEncoder.encode(request.getNewPassword()));
         }
 
+        // 이메일 변경 시 중복 여부 확인 (본인 이메일은 제외)
+        if (request.getEmail() != null && !request.getEmail().isBlank()) {
+            if (userDao.existsByEmailExcluding(request.getEmail(), userId)) {
+                throw new IllegalArgumentException("이미 사용 중인 이메일입니다.");
+            }
+        }
+
         user.updateProfile(request.getEmail(), request.getNickname(),
                            request.getProfileImage(), request.getBio());
         userDao.updateUser(user);
@@ -96,9 +107,18 @@ public class UserServiceImpl implements UserService {
         validateAuthenticatedUser(userId);
         User user = userDao.selectUserById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
-        if (!passwordEncoder.matches(password, user.getPassword())) {
-            throw new IllegalArgumentException("비밀번호가 올바르지 않습니다.");
+
+        // 일반(LOCAL) 회원만 비밀번호 검증, 소셜 로그인 회원은 생략
+        boolean isSocial = user.getProvider() != null && !"LOCAL".equals(user.getProvider());
+        if (!isSocial) {
+            if (password == null || password.isBlank()) {
+                throw new IllegalArgumentException("비밀번호를 입력해주세요.");
+            }
+            if (!passwordEncoder.matches(password, user.getPassword())) {
+                throw new IllegalArgumentException("비밀번호가 올바르지 않습니다.");
+            }
         }
+
         userDao.deleteUser(user.getUserId());
     }
 
@@ -126,6 +146,21 @@ public class UserServiceImpl implements UserService {
         // 파일 저장 성공 후 DB의 profile_image 컬럼도 즉시 갱신
         userDao.updateProfileImage(userId, imageUrl);
         return imageUrl;
+    }
+
+    @Override
+    public boolean isUserIdTaken(String userId) {
+        return userDao.existsByUserId(userId);
+    }
+
+    @Override
+    public boolean isEmailTaken(String email, String excludeUserId) {
+        return userDao.existsByEmailExcluding(email, excludeUserId);
+    }
+
+    @Override
+    public boolean isNicknameTaken(String nickname, String excludeUserId) {
+        return userDao.existsByNicknameExcluding(nickname, excludeUserId);
     }
 
     private void validateAuthenticatedUser(String userId) {

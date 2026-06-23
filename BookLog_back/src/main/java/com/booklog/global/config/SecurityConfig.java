@@ -37,7 +37,13 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST,
                                 "/api/v1/auth/register",
                                 "/api/v1/auth/login",
-                                "/api/v1/auth/refresh").permitAll()
+                                "/api/v1/auth/refresh",
+                                "/api/v1/auth/oauth/*/callback").permitAll()
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/v1/auth/oauth/*/authorize",
+                                "/api/v1/users/check-id",
+                                "/api/v1/users/check-email",
+                                "/api/v1/users/check-nickname").permitAll()
                         .requestMatchers(HttpMethod.GET,
                                 "/api/v1/books/local-search",
                                 "/api/v1/books/popular",

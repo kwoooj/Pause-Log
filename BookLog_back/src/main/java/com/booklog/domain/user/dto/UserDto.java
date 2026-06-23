@@ -4,6 +4,8 @@ import com.booklog.domain.user.model.User;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -18,6 +20,8 @@ public class UserDto {
     @Schema(description = "회원 가입 요청")
     public static class SignupRequest {
         @NotBlank(message = "사용자 아이디는 필수입니다.")
+        @Size(min = 4, max = 20, message = "아이디는 4~20자여야 합니다.")
+        @Pattern(regexp = "^[a-zA-Z0-9]+$", message = "아이디는 영문·숫자만 사용 가능합니다.")
         @Schema(description = "사용자 아이디", example = "booklover123")
         private String userId;
 
@@ -27,6 +31,10 @@ public class UserDto {
 
         @NotBlank(message = "이메일은 필수입니다.")
         @Email(message = "올바른 이메일 형식이 아닙니다.")
+        @Pattern(
+            regexp = "^[^@\\s]+@[a-zA-Z0-9]([a-zA-Z0-9\\-]*[a-zA-Z0-9])?(\\.[a-zA-Z0-9]([a-zA-Z0-9\\-]*[a-zA-Z0-9])?)*\\.[a-zA-Z]{2,}$",
+            message = "유효한 도메인이 포함된 이메일을 입력해주세요. (예: user@gmail.com)"
+        )
         @Schema(description = "이메일", example = "user@booklog.com")
         private String email;
 
@@ -68,6 +76,8 @@ public class UserDto {
         private String nickname;
         private String profileImage;
         private String bio;
+        /** 가입 경로: LOCAL, KAKAO, NAVER */
+        private String provider;
     }
 
     @Getter
@@ -76,6 +86,10 @@ public class UserDto {
     @Schema(description = "회원 정보 수정 요청")
     public static class UpdateRequest {
         @Email(message = "올바른 이메일 형식이 아닙니다.")
+        @Pattern(
+            regexp = "^$|^[^@\\s]+@[a-zA-Z0-9]([a-zA-Z0-9\\-]*[a-zA-Z0-9])?(\\.[a-zA-Z0-9]([a-zA-Z0-9\\-]*[a-zA-Z0-9])?)*\\.[a-zA-Z]{2,}$",
+            message = "유효한 도메인이 포함된 이메일을 입력해주세요. (예: user@gmail.com)"
+        )
         private String email;
         private String nickname;
         private String profileImage;
@@ -89,8 +103,8 @@ public class UserDto {
     @NoArgsConstructor
     @Schema(description = "회원 탈퇴 요청")
     public static class WithdrawRequest {
-        @NotBlank(message = "비밀번호는 필수입니다.")
-        @Schema(description = "현재 비밀번호", example = "password123!")
+        /** 일반 회원만 필요. 소셜 로그인 회원은 null 가능. */
+        @Schema(description = "현재 비밀번호 (소셜 로그인 회원은 생략 가능)", example = "password123!")
         private String password;
     }
 
@@ -106,12 +120,15 @@ public class UserDto {
         private String profileImage;
         private String bio;
 
+        private String provider;
+
         public Response(User user) {
             this.userId = user.getUserId();
             this.email = user.getEmail();
             this.nickname = user.getNickname();
             this.profileImage = user.getProfileImage();
             this.bio = user.getBio();
+            this.provider = user.getProvider();
         }
     }
 }

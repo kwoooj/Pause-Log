@@ -132,6 +132,7 @@ a {
   border-color: var(--color-danger);
 }
 
+
 .textarea {
   min-height: 100px;
   resize: vertical;

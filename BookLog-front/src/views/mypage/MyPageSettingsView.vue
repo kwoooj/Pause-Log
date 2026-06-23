@@ -2,8 +2,8 @@
   <section class="page edit-page">
     <h1 class="page-title">회원정보 수정</h1>
 
-    <!-- ① 비밀번호 변경 -->
-    <div class="edit-section">
+    <!-- ① 비밀번호 변경 (일반 회원만 표시) -->
+    <div v-if="!isSocial" class="edit-section">
       <h2 class="edit-section-title">비밀번호 변경</h2>
 
       <form @submit.prevent="changePassword">
@@ -69,7 +69,9 @@
 
       <div v-else>
         <p class="withdraw-warn">정말로 탈퇴하시겠습니까? 이 작업은 되돌릴 수 없습니다.</p>
-        <div class="form-field">
+
+        <!-- 일반 회원: 비밀번호 입력 -->
+        <div v-if="!isSocial" class="form-field">
           <label for="withdrawPw">비밀번호 확인</label>
           <input
             id="withdrawPw"
@@ -80,6 +82,12 @@
             @keyup.enter="deleteAccount"
           />
         </div>
+
+        <!-- 소셜 회원: 안내 문구만 표시 -->
+        <p v-else class="social-withdraw-info">
+          {{ providerLabel }} 계정으로 가입하셨습니다. 비밀번호 없이 탈퇴가 진행됩니다.
+        </p>
+
         <p v-if="withdrawError" class="error-msg">{{ withdrawError }}</p>
         <div class="btn-row">
           <button class="btn outline" :disabled="withdrawLoading" @click="deleteAccount">
@@ -95,15 +103,26 @@
 </template>
 
 <script setup>
-import { reactive, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import api from '../../api/index';
 import { useAuthStore } from '../../stores/auth';
 
-const router = useRouter();
+const router    = useRouter();
 const authStore = useAuthStore();
 
-const pw = reactive({ current: '', next: '', confirm: '' });
+// 소셜 로그인 여부
+const isSocial = computed(() =>
+  authStore.user?.provider && authStore.user.provider !== 'LOCAL'
+);
+const providerLabel = computed(() => {
+  const p = authStore.user?.provider;
+  if (p === 'KAKAO') return '카카오';
+  if (p === 'NAVER') return '네이버';
+  return p ?? '';
+});
+
+const pw       = reactive({ current: '', next: '', confirm: '' });
 const pwErrors = reactive({ next: '', confirm: '' });
 const pwLoading = ref(false);
 const pwError   = ref('');
@@ -115,7 +134,7 @@ const withdrawLoading = ref(false);
 const withdrawError   = ref('');
 
 const validateNewPw = () => {
-  pwErrors.next = pw.next.length >= 8 && /^(?=.*[a-zA-Z])(?=.*\d).{8,}$/.test(pw.next)
+  pwErrors.next = /^(?=.*[a-zA-Z])(?=.*\d).{8,}$/.test(pw.next)
     ? '' : '8자 이상 영문+숫자 조합이어야 합니다.';
 };
 
@@ -142,9 +161,7 @@ const changePassword = async () => {
       newPassword:     pw.next,
     });
     pwSuccess.value = '비밀번호가 변경되었습니다.';
-    pw.current = '';
-    pw.next    = '';
-    pw.confirm = '';
+    pw.current = ''; pw.next = ''; pw.confirm = '';
     setTimeout(() => router.push('/my'), 800);
   } catch (err) {
     pwError.value = err.response?.data?.message || '비밀번호 변경에 실패했습니다.';
@@ -154,14 +171,15 @@ const changePassword = async () => {
 };
 
 const deleteAccount = async () => {
-  if (!withdrawPw.value.trim()) {
+  if (!isSocial.value && !withdrawPw.value.trim()) {
     withdrawError.value = '비밀번호를 입력해주세요.';
     return;
   }
   withdrawError.value   = '';
   withdrawLoading.value = true;
   try {
-    await api.delete('/users/me', { data: { password: withdrawPw.value } });
+    const body = isSocial.value ? {} : { password: withdrawPw.value };
+    await api.delete('/users/me', { data: body });
     authStore.logout();
     router.push('/');
   } catch (err) {
@@ -250,6 +268,16 @@ const deleteAccount = async () => {
   color: var(--color-text-sub);
   margin: 0 0 var(--space-md);
   line-height: 1.6;
+}
+
+.social-withdraw-info {
+  font-size: 13px;
+  color: var(--color-text-sub);
+  margin: 0 0 var(--space-md);
+  line-height: 1.6;
+  padding: 10px 14px;
+  background: var(--color-primary-soft, #f0f5ff);
+  border-radius: var(--radius-md);
 }
 
 @media (max-width: 480px) {

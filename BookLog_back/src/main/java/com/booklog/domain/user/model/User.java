@@ -17,12 +17,14 @@ import lombok.AllArgsConstructor;
 public class User {
     
     private String userId;       // 회원 고유 ID (PK)
-    private String password;     // 암호화된 비밀번호
+    private String password;     // 암호화된 비밀번호 (소셜 로그인 시 null)
     private String email;        // 이메일 주소
     private String nickname;     // 활동 닉네임
     private String profileImage; // 프로필 이미지 URL
     private String bio;          // 한 줄 소개
     private boolean isDeleted;   // 소프트 딜리트(회원 탈퇴) 여부 (기본값: false)
+    private String provider;     // 인증 제공자: LOCAL / KAKAO / NAVER
+    private String providerId;   // 소셜 플랫폼의 사용자 고유 ID
     private LocalDateTime createdAt; // 가입 일시
 
     /**

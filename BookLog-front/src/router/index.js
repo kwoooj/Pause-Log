@@ -6,8 +6,17 @@ const routes = [
   { path: '/', name: 'home', component: MainView },
 
   // 인증
-  { path: '/register', name: 'register', component: () => import('../views/auth/RegisterView.vue') },
-  { path: '/login',    name: 'login',    component: () => import('../views/auth/LoginView.vue') },
+  { path: '/register',       name: 'register',      component: () => import('../views/auth/RegisterView.vue') },
+  { path: '/login',          name: 'login',         component: () => import('../views/auth/LoginView.vue') },
+  { path: '/find-password',  name: 'findPassword',  component: () => import('../views/auth/FindPasswordView.vue') },
+  { path: '/reset-password', name: 'resetPassword', component: () => import('../views/auth/ResetPasswordView.vue') },
+
+  // 소셜 로그인 콜백 (카카오·네이버 공용)
+  {
+    path: '/oauth/:provider/callback',
+    name: 'oauthCallback',
+    component: () => import('../views/auth/OAuthCallbackView.vue'),
+  },
 
   // 도서
   // [5단계 확인 결과]

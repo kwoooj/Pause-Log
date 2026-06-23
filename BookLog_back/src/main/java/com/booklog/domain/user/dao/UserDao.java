@@ -22,6 +22,14 @@ public interface UserDao {
     
     // 중복 체크용 ID 조회 (탈퇴한 유저 포함 전체 조회)
     boolean existsByUserId(String userId);
+
+    // 이메일 중복 체크 (excludeUserId 가 null·빈값이면 전체 조회, 있으면 해당 유저 제외)
+    boolean existsByEmailExcluding(@Param("email") String email,
+                                   @Param("excludeUserId") String excludeUserId);
+
+    // 닉네임 중복 체크 (excludeUserId 가 null·빈값이면 전체 조회, 있으면 해당 유저 제외)
+    boolean existsByNicknameExcluding(@Param("nickname") String nickname,
+                                      @Param("excludeUserId") String excludeUserId);
     
     // 회원 정보 수정 (Update)
     void updateUser(User user);
@@ -34,4 +42,14 @@ public interface UserDao {
 
     // 회원 탈퇴 (Soft Delete - Update is_deleted = true)
     void deleteUser(String userId);
+
+    // ── 소셜 로그인 전용 ──────────────────────────────────────
+
+    /** provider + providerId 로 기존 소셜 계정 조회 */
+    Optional<User> selectUserByProviderAndProviderId(
+            @Param("provider") String provider,
+            @Param("providerId") String providerId);
+
+    /** 소셜 로그인 최초 가입 (password 없이 삽입) */
+    void insertSocialUser(User user);
 }

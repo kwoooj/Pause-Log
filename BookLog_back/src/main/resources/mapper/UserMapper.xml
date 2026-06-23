@@ -10,14 +10,16 @@
     </insert>
 
     <select id="selectUserById" resultType="com.booklog.domain.user.model.User">
-        SELECT user_id AS userId,
+        SELECT user_id     AS userId,
                password,
                email,
                nickname,
                profile_image AS profileImage,
                bio,
-               is_deleted AS isDeleted,
-               created_at AS createdAt
+               is_deleted   AS isDeleted,
+               provider,
+               provider_id  AS providerId,
+               created_at   AS createdAt
         FROM users
         WHERE user_id = #{userId}
           AND is_deleted = false
@@ -41,6 +43,28 @@
         SELECT COUNT(1)
         FROM users
         WHERE user_id = #{userId}
+    </select>
+
+    <!-- 닉네임 중복 체크: excludeUserId 가 있으면 해당 유저를 제외 -->
+    <select id="existsByNicknameExcluding" resultType="boolean">
+        SELECT COUNT(1)
+        FROM users
+        WHERE nickname = #{nickname}
+          AND is_deleted = false
+        <if test="excludeUserId != null and excludeUserId != ''">
+            AND user_id != #{excludeUserId}
+        </if>
+    </select>
+
+    <!-- 이메일 중복 체크: excludeUserId 가 있으면 해당 유저를 제외 -->
+    <select id="existsByEmailExcluding" resultType="boolean">
+        SELECT COUNT(1)
+        FROM users
+        WHERE email = #{email}
+          AND is_deleted = false
+        <if test="excludeUserId != null and excludeUserId != ''">
+            AND user_id != #{excludeUserId}
+        </if>
     </select>
 
     <update id="updateUser" parameterType="com.booklog.domain.user.model.User">
@@ -74,5 +98,30 @@
         SET is_deleted = true
         WHERE user_id = #{userId}
     </update>
+
+    <!-- ── 소셜 로그인 전용 쿼리 ──────────────────────── -->
+
+    <select id="selectUserByProviderAndProviderId"
+            resultType="com.booklog.domain.user.model.User">
+        SELECT user_id        AS userId,
+               password,
+               email,
+               nickname,
+               profile_image  AS profileImage,
+               bio,
+               is_deleted     AS isDeleted,
+               provider,
+               provider_id    AS providerId,
+               created_at     AS createdAt
+        FROM users
+        WHERE provider    = #{provider}
+          AND provider_id = #{providerId}
+          AND is_deleted  = false
+    </select>
+
+    <insert id="insertSocialUser" parameterType="com.booklog.domain.user.model.User">
+        INSERT INTO users (user_id, email, nickname, profile_image, is_deleted, provider, provider_id)
+        VALUES (#{userId}, #{email}, #{nickname}, #{profileImage}, false, #{provider}, #{providerId})
+    </insert>
 
 </mapper>
