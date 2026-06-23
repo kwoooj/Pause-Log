@@ -71,15 +71,53 @@
       </div>
     </section>
 
-    <!-- ③ Recent Activity -->
+    <!-- ③ 나의 독서 기록 -->
     <section class="activity-card">
-      <h2 class="section-title">Recent Activity</h2>
-      <div v-if="recentActivity.length === 0" class="empty-state" style="padding:var(--space-lg) 0">
-        <p>최근 활동이 없습니다.</p>
+      <h2 class="section-title">나의 독서 기록</h2>
+
+      <!-- 책장 -->
+      <div v-if="shelfLoading" class="shelf-loading muted">책장 불러오는 중...</div>
+      <div v-else-if="shelfBooks.length > 0" class="shelf-wrap">
+        <div class="shelf-books">
+          <button
+            v-for="book in shelfBooks"
+            :key="book.userBookId"
+            class="spine"
+            :class="{ selected: book.isbn === selectedIsbn }"
+            :style="spineStyle(book)"
+            :data-title="book.title"
+            :title="book.title"
+            @click="handleBookSelect(book.isbn)"
+          />
+        </div>
+        <div class="shelf-line" />
+      </div>
+
+      <!-- 선택된 책 배지 -->
+      <div v-if="selectedShelfBook" class="selected-book-badge">
+        <span class="badge-title">{{ selectedShelfBook.title }}</span>
+        <button class="badge-close" @click="selectedIsbn = ''">✕</button>
+      </div>
+
+      <!-- 검색 + 정렬 -->
+      <div class="search-filter-row">
+        <input
+          v-model="searchQuery"
+          class="search-input"
+          placeholder="구절 또는 코멘트 검색..."
+        />
+        <select v-model="sortOrder" class="filter-select">
+          <option value="desc">최신순</option>
+          <option value="asc">오래된순</option>
+        </select>
+      </div>
+
+      <div v-if="filteredActivity.length === 0" class="empty-state" style="padding:var(--space-lg) 0">
+        <p>{{ selectedShelfBook ? `${selectedShelfBook.title}의 기록이 없습니다.` : '최근 활동이 없습니다.' }}</p>
       </div>
       <ul v-else class="activity-list">
         <li
-          v-for="item in recentActivity"
+          v-for="item in pagedActivity"
           :key="item.id"
           class="activity-item"
           @click="router.push(`/pauselog/${item.id}`)"
@@ -93,6 +131,16 @@
           <span class="activity-date muted">{{ item.date }}</span>
         </li>
       </ul>
+
+      <!-- 페이지 버튼 -->
+      <div v-if="totalPages > 1" class="pagination-row">
+        <button
+          v-for="p in totalPages"
+          :key="p"
+          :class="['page-btn', { active: p === currentPage }]"
+          @click="currentPage = p"
+        >{{ p }}</button>
+      </div>
     </section>
 
     <!-- ④ 내 서재 -->
@@ -110,11 +158,12 @@
 </template>
 
 <script setup>
-import { onMounted, ref, computed } from 'vue';
+import { onMounted, ref, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '../../stores/auth';
 import { fetchMyInfo, fetchMyStreak, fetchMyHeatmap } from '../../api/mypage';
 import { fetchMyLogs } from '../../api/pauselog';
+import { fetchLibrary } from '../../api/book';
 import api from '../../api/index';
 
 const router = useRouter();
@@ -123,8 +172,96 @@ const profile = ref(null);
 const streak = ref(null);
 const booksRead = ref(0);
 const logsWritten = ref(0);
-const recentActivity = ref([]);
+const allLogs = ref([]);
+const searchQuery = ref('');
+const sortOrder = ref('desc');
+const currentPage = ref(1);
+const PAGE_SIZE = 5;
 const error = ref('');
+
+// ── 책장 (watch·filteredActivity보다 먼저 선언해야 TDZ 오류 방지) ──
+const shelfBooks   = ref([]);
+const shelfLoading = ref(false);
+const selectedIsbn = ref('');
+
+// 검색·정렬·책 선택 변경 시 1페이지로 초기화
+watch([searchQuery, sortOrder, selectedIsbn], () => { currentPage.value = 1; });
+
+const filteredActivity = computed(() => {
+  let list = [...allLogs.value];
+
+  // 책장에서 책 선택 시 해당 책 로그만 표시
+  if (selectedIsbn.value) {
+    const book = shelfBooks.value.find(b => b.isbn === selectedIsbn.value);
+    if (book) list = list.filter(item => item.bookTitle === book.title);
+  }
+
+  const q = searchQuery.value.trim().toLowerCase();
+  if (q) {
+    list = list.filter(item =>
+      (item.quotedText ?? '').toLowerCase().includes(q) ||
+      (item.comment ?? '').toLowerCase().includes(q) ||
+      (item.description ?? '').toLowerCase().includes(q),
+    );
+  }
+  list.sort((a, b) =>
+    sortOrder.value === 'desc'
+      ? (b.date ?? '').localeCompare(a.date ?? '')
+      : (a.date ?? '').localeCompare(b.date ?? ''),
+  );
+  return list;
+});
+
+const totalPages = computed(() => Math.ceil(filteredActivity.value.length / PAGE_SIZE));
+const pagedActivity = computed(() => {
+  const start = (currentPage.value - 1) * PAGE_SIZE;
+  return filteredActivity.value.slice(start, start + PAGE_SIZE);
+});
+
+// ── 책장 나머지 ───────────────────────────────────────────────────
+const selectedShelfBook = computed(() =>
+  shelfBooks.value.find(b => b.isbn === selectedIsbn.value) ?? null,
+);
+
+const loadShelf = async () => {
+  shelfLoading.value = true;
+  try {
+    const { data } = await fetchLibrary();
+    shelfBooks.value = Array.isArray(data) ? data : [];
+  } catch {
+    shelfBooks.value = [];
+  } finally {
+    shelfLoading.value = false;
+  }
+};
+
+// 같은 책 재클릭 시 토글
+const handleBookSelect = (isbn) => {
+  selectedIsbn.value = selectedIsbn.value === isbn ? '' : isbn;
+};
+
+// ── spine 헬퍼 ────────────────────────────────────────────────────
+const SPINE_PALETTE = [
+  '#A8C5DA', '#B5CADA', '#C4B5D4', '#D4B5B5',
+  '#B5D4C4', '#D4CDB5', '#C9B5D4', '#B5D4D4',
+];
+
+const spineColor = (isbn) => {
+  const seed = parseInt((isbn ?? '00').slice(-2), 10);
+  return SPINE_PALETTE[seed % SPINE_PALETTE.length];
+};
+
+const spineWidth = (book) => {
+  const pages = (book.effectiveTotalPages > 0)
+    ? book.effectiveTotalPages
+    : (book.totalPages ?? 0);
+  return Math.min(56, Math.max(18, Math.round(pages / 8)));
+};
+
+const spineStyle = (book) => ({
+  width: `${spineWidth(book)}px`,
+  background: spineColor(book.isbn),
+});
 
 // ── 히트맵 ────────────────────────────────────────────────────────
 const today = new Date();
@@ -230,10 +367,11 @@ const loadLogsWritten = async () => {
 };
 
 const loadActivity = async () => {
-  const { data } = await fetchMyLogs(1, 5);
+  const { data } = await fetchMyLogs(1, 100);
   const logs = Array.isArray(data) ? data : (data?.content ?? []);
-  recentActivity.value = logs.map((log) => ({
+  allLogs.value = logs.map((log) => ({
     id: log.logId,
+    bookTitle: log.bookTitle ?? log.isbn,
     description: `${log.bookTitle ?? log.isbn} p.${log.pageNum} 기록`,
     date: log.logDate ?? log.createdAt?.slice(0, 10) ?? '',
     quotedText: log.quotedText ?? '',
@@ -250,6 +388,7 @@ onMounted(async () => {
     loadLogsWritten(),
     loadActivity(),
     loadAllHeatmaps(),
+    loadShelf(),
   ]);
   const firstFail = results.find(
     (r) => r.status === 'rejected' && r.reason?.response?.status >= 500,
@@ -455,6 +594,204 @@ onMounted(async () => {
   width: 11px;
   height: 11px;
   flex-shrink: 0;
+}
+
+/* ── 책장 ────────────────────────────────────────────────────────── */
+.shelf-loading {
+  font-size: 13px;
+  margin-bottom: var(--space-md);
+}
+
+.shelf-wrap {
+  margin-bottom: var(--space-md);
+}
+
+/* 가로 스크롤 컨테이너 — 세로 overflow 차단으로 페이지 세로 스크롤 방지 */
+.shelf-books {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  /* hover 최대 translateY(-12px)를 흡수하는 padding-top */
+  padding: 14px 4px 0;
+  overflow-x: auto;
+  overflow-y: hidden;   /* ← 세로 스크롤 완전 차단 */
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+}
+
+.shelf-books::-webkit-scrollbar { height: 4px; }
+.shelf-books::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 2px;
+}
+
+.spine {
+  height: 140px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 2px 0 0 2px;
+  cursor: pointer;
+  position: relative;
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.spine:hover {
+  transform: translateY(-7px);
+  box-shadow: 2px -2px 10px rgba(0, 0, 0, 0.2);
+  z-index: 1;
+}
+
+.spine.selected {
+  transform: translateY(-12px);
+  box-shadow: 2px -4px 14px rgba(0, 0, 0, 0.28);
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+  z-index: 2;
+}
+
+/* writing-mode로 세로 텍스트 — 위→아래 방향, spine 안에 클립 */
+.spine::after {
+  content: attr(data-title);
+  writing-mode: vertical-rl;         /* 세로 텍스트 흐름 */
+  transform: none;                    /* 위→아래 (기본 방향) */
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--color-text-main);
+  text-shadow: none;
+  pointer-events: none;
+  max-height: 126px;                  /* spine 높이 - 상하 여백 */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  letter-spacing: 0.3px;
+}
+
+.shelf-line {
+  height: 9px;
+  background: linear-gradient(
+    to bottom,
+    #bbb 0%,
+    #d0d0d0 55%,
+    transparent 100%
+  );
+  border-radius: 0 0 3px 3px;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.09);
+}
+
+/* ── 선택된 책 배지 ───────────────────────────────────────────────── */
+.selected-book-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 4px 10px 4px 12px;
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  border: 1px solid var(--color-primary);
+  border-radius: 20px;
+  margin-bottom: var(--space-sm);
+}
+
+.badge-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-primary);
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.badge-close {
+  background: none;
+  border: none;
+  color: var(--color-primary);
+  font-size: 11px;
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
+  opacity: 0.7;
+  transition: opacity 0.15s;
+}
+
+.badge-close:hover { opacity: 1; }
+
+/* ── 검색·필터 ───────────────────────────────────────────────────── */
+.search-filter-row {
+  display: flex;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
+  flex-wrap: wrap;
+}
+
+.search-input {
+  flex: 1;
+  min-width: 160px;
+  padding: 7px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  background: var(--color-bg);
+  color: var(--color-text-main);
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.search-input:focus {
+  border-color: var(--color-primary);
+}
+
+.filter-select {
+  padding: 7px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  background: var(--color-bg);
+  color: var(--color-text-main);
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.filter-select:focus {
+  border-color: var(--color-primary);
+}
+
+/* ── 페이지 버튼 ──────────────────────────────────────────────────── */
+.pagination-row {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-xs, 4px);
+  margin-top: var(--space-md);
+  flex-wrap: wrap;
+}
+
+.page-btn {
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-sub);
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+
+.page-btn:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.page-btn.active {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #fff;
+  font-weight: 600;
 }
 
 /* ── 활동 타임라인 ───────────────────────────────────────────────── */
