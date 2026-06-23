@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -45,6 +46,24 @@ public class CommunityController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
+    /*
+     * [작업 실행 순서 6.4 - 완성 코드: 댓글 수정 API 엔드포인트]
+     * 역할: 로그인 사용자가 본인이 작성한 댓글의 content만 수정하도록 PUT 경로를 제공한다.
+     * 기능: 기존 CommentRequest를 재사용하고, 수정 성공 시 최신 CommentResponse를 반환해 프런트가 해당 댓글만 교체할 수 있게 한다.
+     * 적용 코드:
+     * import org.springframework.web.bind.annotation.PutMapping;
+     */
+    @Operation(summary = "댓글 수정")
+    @PutMapping("/comments/{commentId}")
+    public ResponseEntity<CommunityDto.CommentResponse> updateComment(
+            @PathVariable("logId") Integer logId,
+            @PathVariable("commentId") Integer commentId,
+            @AuthenticationPrincipal String userId,
+            @Valid @RequestBody CommunityDto.CommentRequest request) {
+        CommunityDto.CommentResponse response = communityService.updateComment(commentId, userId, request);
+        return ResponseEntity.ok(response);
+    }
+    
     @Operation(summary = "댓글 삭제")
     @DeleteMapping("/comments/{commentId}")
     public ResponseEntity<String> deleteComment(

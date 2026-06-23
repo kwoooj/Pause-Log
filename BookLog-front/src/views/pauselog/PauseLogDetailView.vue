@@ -130,11 +130,49 @@
           :key="item.commentId"
           class="comment-item"
         >
+ 
+          <!--
+            [작업 실행 순서 6.5 - 완성 코드: 내 댓글 수정/삭제 UI]
+            역할: 댓글 작성자 본인에게만 수정, 삭제 버튼을 보여주고 댓글 ID 기준으로 편집 입력창을 연다.
+            기능: 수정 중인 댓글은 textarea와 저장/취소 버튼으로 바꾸고, 저장 중에는 중복 클릭을 막는다.
+            적용 코드:
+          -->
           <div class="comment-header">
             <strong class="comment-author">{{ item.nickname ?? item.userId }}</strong>
             <span class="muted comment-date">{{ formatDate(item.createdAt) }}</span>
+            <div v-if="isMyComment(item)" class="comment-actions">
+              <button
+                v-if="editingCommentId !== item.commentId"
+                class="btn outline small"
+                type="button"
+                @click="startEditCommentItem(item)"
+              >
+                수정
+              </button>
+              <button
+                class="btn outline small danger"
+                type="button"
+                @click="removeComment(item.commentId)"
+              >
+                삭제
+              </button>
+            </div>
           </div>
-          <p class="comment-content">{{ item.content }}</p>
+          <div v-if="editingCommentId === item.commentId" class="edit-box comment-edit-box">
+            <textarea v-model="editedCommentContent" class="input edit-textarea" rows="3" />
+            <div class="edit-actions">
+              <button class="btn outline small" type="button" @click="cancelEditCommentItem">취소</button>
+              <button
+                class="btn primary small"
+                type="button"
+                :disabled="savingCommentId === item.commentId"
+                @click="saveEditedComment(item.commentId)"
+              >
+                저장
+              </button>
+            </div>
+          </div>
+          <p v-else class="comment-content">{{ item.content }}</p>
         </div>
       </div>
 
@@ -158,7 +196,24 @@ import { computed, ref, watch } from 'vue';
 
 import { useRoute, useRouter } from 'vue-router';
 
-import { addComment, deleteLog, fetchAiMatches, fetchComments, fetchLogDetail, toggleLogLike, updateLog } from '../../api/pauselog';
+import { addComment, deleteComment as deleteCommentApi, deleteLog, fetchAiMatches, fetchComments, fetchLogDetail, toggleLogLike, updateComment, updateLog } from '../../api/pauselog';
+/*
+ * [작업 실행 순서 6.5 - 완성 코드: 댓글 수정/삭제 API import]
+ * 역할: 로그 상세 화면에서 댓글 수정 PUT API와 기존 댓글 삭제 DELETE API를 사용할 수 있게 가져온다.
+ * 기능: deleteLog와 이름이 겹치지 않도록 댓글 삭제 함수는 deleteCommentApi 별칭으로 구분한다.
+ * 적용 코드:
+ * import {
+ *   addComment,
+ *   deleteComment as deleteCommentApi,
+ *   deleteLog,
+ *   fetchAiMatches,
+ *   fetchComments,
+ *   fetchLogDetail,
+ *   toggleLogLike,
+ *   updateComment,
+ *   updateLog,
+ * } from '../../api/pauselog';
+ */
 
 import { useAuthStore } from '../../stores/auth';
 
@@ -182,6 +237,15 @@ const matchesLoading = ref(false);
 const matchesError = ref('');
 
 const newComment = ref('');
+/*
+ * [작업 실행 순서 6.5 - 완성 코드: 댓글 수정 상태]
+ * 역할: 로그 본문 코멘트 수정 상태와 분리해, 댓글 ID 기준으로 현재 수정 중인 댓글을 관리한다.
+ * 기능: editedCommentContent는 입력값, savingCommentId는 저장 중인 댓글 ID를 담아 중복 저장을 막는다.
+ */
+const editingCommentId = ref(null);
+const editedCommentContent = ref('');
+const savingCommentId = ref(null);
+
 const likeCount = ref(0);
 const isLiked = ref(false);
 const loading = ref(false);
@@ -217,6 +281,15 @@ const resetRouteUiState = () => {
   editingComment.value = false;
   editedQuotedText.value = '';
   editedComment.value = '';
+  /*
+   * [작업 실행 순서 6.5 - 완성 코드: 라우트 변경 시 댓글 수정 상태 초기화]
+   * 역할: 다른 로그 상세로 이동했을 때 이전 댓글의 편집 상태가 남지 않도록 비운다.
+   * 기능: 수정 대상 댓글 ID, 입력값, 저장 중 상태를 모두 초기화한다.
+   */
+  editingCommentId.value = null;
+  editedCommentContent.value = '';
+  savingCommentId.value = null;
+  
   quotedTextError.value = '';
   commentError.value = '';
 
@@ -229,6 +302,13 @@ const commentCount = computed(() => comments.value.length);
  * 작성자 본인일 경우에만 수정 버튼 노룰을 위한 확인
  */
 const isOwner = computed(() => log.value?.userId === authStore.user?.userId);
+/*
+ * [작업 실행 순서 6.5 - 완성 코드: 내 댓글 판별]
+ * 역할: 댓글 작성자 본인에게만 수정, 삭제 버튼을 노출하기 위한 기준 함수다.
+ * 기능: 댓글 응답의 userId와 로그인 사용자 ID가 같을 때 true를 반환한다.
+ */
+const isMyComment = (comment) =>
+  comment.userId === authStore.user?.userId;
 
 const formatDate = (dateStr) => {
   if (!dateStr) return '';
@@ -345,6 +425,79 @@ const submitComment = async () => {
     alert(
       error.response?.data?.message ||
       '댓글 등록에 실패했습니다.',
+    );
+  }
+};
+
+/*
+ * [작업 실행 순서 6.5 - 완성 코드: 댓글 수정/삭제 핸들러]
+ * 역할: 내 댓글을 수정 모드로 전환하고, 저장 성공 시 해당 댓글만 응답 데이터로 교체한다.
+ * 기능: 댓글 수정은 comments 배열 길이를 바꾸지 않고 content만 갱신하며, 삭제는 배열에서 제거해 commentCount computed가 즉시 줄어들게 한다.
+ */
+const startEditCommentItem = (comment) => {
+  editingCommentId.value = comment.commentId;
+  editedCommentContent.value = comment.content ?? '';
+};
+
+const cancelEditCommentItem = () => {
+  editingCommentId.value = null;
+  editedCommentContent.value = '';
+};
+
+const saveEditedComment = async (commentId) => {
+  const content = editedCommentContent.value.trim();
+  if (!content) {
+    alert('댓글 내용은 비워둘 수 없습니다.');
+    return;
+  }
+
+  const targetLogId = logId();
+  savingCommentId.value = commentId;
+
+  try {
+    const { data } = await updateComment(targetLogId, commentId, content);
+
+    if (!isCurrentLog(targetLogId)) return;
+
+    comments.value = comments.value.map((item) =>
+      item.commentId === data.commentId ? data : item
+    );
+    cancelEditCommentItem();
+  } catch (error) {
+    if (!isCurrentLog(targetLogId)) return;
+
+    alert(
+      error.response?.data?.message ||
+      '댓글 수정에 실패했습니다.',
+    );
+  } finally {
+    if (isCurrentLog(targetLogId)) {
+      savingCommentId.value = null;
+    }
+  }
+};
+
+const removeComment = async (commentId) => {
+  const confirmed = window.confirm('이 댓글을 삭제할까요?');
+  if (!confirmed) return;
+
+  const targetLogId = logId();
+
+  try {
+    await deleteCommentApi(targetLogId, commentId);
+
+    if (!isCurrentLog(targetLogId)) return;
+
+    comments.value = comments.value.filter((item) => item.commentId !== commentId);
+    if (editingCommentId.value === commentId) {
+      cancelEditCommentItem();
+    }
+  } catch (error) {
+    if (!isCurrentLog(targetLogId)) return;
+
+    alert(
+      error.response?.data?.message ||
+      '댓글 삭제에 실패했습니다.',
     );
   }
 };

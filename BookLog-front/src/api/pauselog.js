@@ -26,6 +26,14 @@ export const fetchComments = (logId) => api.get(`/logs/${logId}/comments`);
 
 export const addComment = (logId, content) => api.post(`/logs/${logId}/comments`, { content });
 
+/*
+ * [작업 실행 순서 6.5 - 완성 코드: 댓글 수정 API 함수]
+ * 역할: 로그 상세 화면에서 댓글 수정 저장 시 백엔드 6.4 단계의 PUT API를 호출한다.
+ * 기능: 댓글 본문 content만 요청 body로 전달하고, 응답으로 수정된 CommentResponse를 받는다.
+ */
+export const updateComment = (logId, commentId, content) =>
+  api.put(`/logs/${logId}/comments/${commentId}`, { content });
+
 export const deleteComment = (logId, commentId) => api.delete(`/logs/${logId}/comments/${commentId}`);
 
 export const toggleLogLike = (logId) => api.post(`/logs/${logId}/likes`);

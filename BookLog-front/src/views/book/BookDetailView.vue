@@ -212,7 +212,17 @@
               [오류 교정 7번 - 완성 코드: 공개 로그 좋아요 필드 호환]
               역할: 백엔드 DTO의 likes를 우선 사용하고, 기존 데이터가 남아 있어도 likeCount로 표시가 가능하게 한다.
             -->
-            <span>♥ {{ log.likes ?? log.likeCount ?? 0 }}</span>
+            <!--
+              [작업 실행 순서 6.3 - 완성 코드: 공개 인기 로그 표시 필드명 정리]
+              역할: PauseLogDto.Response의 좋아요 수 기준 필드가 likes로 확정되었으므로
+              공개 인기 로그 화면도 임시 호환 필드 likeCount 없이 likes만 읽고,
+              나의 기록 탭과 동일하게 commentsCount로 댓글 수도 함께 표시한다.
+              적용 코드:
+              <span>♥ {{ log.likes ?? 0 }}</span>
+              <span>✉ {{ log.commentsCount ?? 0 }}</span>
+            -->
+            <span>♥ {{ log.likes ?? 0 }}</span>
+            <span>✉ {{ log.commentsCount ?? 0 }}</span>
           </div>
           <p class="log-card-quote">{{ log.quotedText }}</p>
           <p class="log-card-comment muted">{{ log.comment }}</p>
@@ -223,7 +233,7 @@
 </template>
 
 <script setup>
-import { onMounted, ref, computed } from 'vue';
+import { onBeforeUnmount, onMounted, ref, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { getBookDetail, addBookToLibrary, updateLibraryBook } from '../../api/book';
 import { fetchBookLogs, fetchMyBookLogs } from '../../api/pauselog';
@@ -347,8 +357,17 @@ const loadTopLogs = async () => {
     // /logs/top 엔드포인트 없음 → 전체 로그 가져와서 좋아요 순 상위 5개
     const { data } = await fetchBookLogs(isbn.value, 1, 100);
     const all = Array.isArray(data) ? data : (data?.content ?? []);
+    /*
+     * [작업 실행 순서 6.3 - 완성 코드: 공개 인기 로그 정렬 필드명 정리]
+     * 역할: 공개 로그 조회 응답의 좋아요 수 기준 필드가 likes로 확정되었으므로
+     * 인기 로그 정렬도 임시 호환 필드 likeCount 없이 likes만 기준으로 계산한다.
+     * 적용 코드:
+     * topLogs.value = [...all]
+     *   .sort((a, b) => (b.likes ?? 0) - (a.likes ?? 0))
+     *   .slice(0, 5);
+     */
     topLogs.value = [...all]
-      .sort((a, b) => (b.likes ?? b.likeCount ?? 0) - (a.likes ?? a.likeCount ?? 0))
+      .sort((a, b) => (b.likes ?? 0) - (a.likes ?? 0))
       .slice(0, 5);
   } catch {
     topLogs.value = [];
@@ -513,10 +532,38 @@ const submitCustomTotalPages = async () => {
   await loadUserBook();
 };
 
+/*
+ * [작업 실행 순서 6.3 - 완성 코드: 로그 카운트 최신화]
+ * 역할: 나의 기록과 인기 로그 TOP5의 좋아요 수·댓글 수는 백엔드 집계값을 다시 조회해야 최신화된다.
+ * 로그 상세 화면에서 좋아요/댓글 작성·삭제 후 책 상세로 돌아오거나 브라우저 포커스가 복귀했을 때
+ * 현재 페이지의 나의 기록과 TOP5 목록을 함께 새로 불러와 두 탭의 카운트를 최신 상태로 맞춘다.
+ * 적용 코드:
+ * import { onBeforeUnmount, onMounted, ref, computed, watch } from 'vue';
+ */
+const refreshLogCounts = () =>
+  Promise.allSettled([
+    loadLogs(logsPage.value),
+    loadTopLogs(),
+  ]);
+
+watch(activeTab, () => {
+  refreshLogCounts();
+});
+
+const handleWindowFocus = () => {
+  refreshLogCounts();
+};
+
 onMounted(async () => {
   await loadBook();
-  await Promise.allSettled([loadUserBook(), loadLogs(), loadTopLogs()]);
+  await Promise.allSettled([loadUserBook(), refreshLogCounts()]);
+  window.addEventListener('focus', handleWindowFocus);
 });
+
+onBeforeUnmount(() => {
+  window.removeEventListener('focus', handleWindowFocus);
+});
+
 </script>
 
 <style scoped>
