@@ -20,7 +20,15 @@
             <h2 class="profile-name">{{ profile?.nickname ?? authStore.user?.nickname }}</h2>
             <p v-if="profile?.bio" class="profile-bio">{{ profile.bio }}</p>
           </div>
-          <router-link to="/my/edit" class="btn outline small">프로필 수정</router-link>
+          <div class="profile-actions">
+            <router-link to="/my/edit" class="btn outline small">프로필 수정</router-link>
+            <router-link to="/my/settings" class="btn-settings" title="회원정보 수정">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"/>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+              </svg>
+            </router-link>
+          </div>
         </div>
 
         <!-- 통계 행 -->
@@ -141,17 +149,6 @@
           @click="currentPage = p"
         >{{ p }}</button>
       </div>
-    </section>
-
-    <!-- ④ 내 서재 -->
-    <section class="activity-card library-card-section">
-      <div class="section-head">
-        <h2 class="section-title" style="margin:0">내 서재</h2>
-        <router-link to="/library" class="btn outline small">전체 보기</router-link>
-      </div>
-      <p class="muted" style="margin:var(--space-sm) 0 0; font-size:14px">
-        서재 도서 목록은 내 서재 페이지에서 관리하세요.
-      </p>
     </section>
 
   </section>
@@ -413,6 +410,35 @@ onMounted(async () => {
   margin-bottom: var(--space-lg);
 }
 
+.btn-settings {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-text-sub);
+  cursor: pointer;
+  text-decoration: none;
+  flex-shrink: 0;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+
+.btn-settings:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+}
+
+.profile-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  flex-shrink: 0;
+}
+
 .avatar {
   width: 72px;
   height: 72px;
@@ -540,16 +566,20 @@ onMounted(async () => {
   align-items: center;
   gap: 4px;
   flex-shrink: 0;
-  opacity: 0.6;
+  opacity: 0.45;
   padding: 8px;
   border-radius: var(--radius-md);
   border: 1px solid transparent;
+  transition: opacity 0.2s;
 }
 
 .heatmap-panel--active {
   opacity: 1;
   background: var(--color-surface);
   border-color: var(--color-primary);
+  transform: scale(1.08);
+  transform-origin: center bottom;
+  z-index: 1;
 }
 
 .heatmap-panel-label {
@@ -561,6 +591,7 @@ onMounted(async () => {
 .heatmap-panel--active .heatmap-panel-label {
   color: var(--color-primary);
   font-weight: 700;
+  font-size: 12px;
 }
 
 .heatmap-grid {
@@ -569,6 +600,12 @@ onMounted(async () => {
   grid-auto-flow: column;
   grid-auto-columns: 8px;
   gap: 2px;
+}
+
+.heatmap-panel--active .heatmap-grid {
+  grid-template-rows: repeat(7, 10px);
+  grid-auto-columns: 10px;
+  gap: 3px;
 }
 
 .heat-cell {
@@ -867,13 +904,6 @@ onMounted(async () => {
   font-size: 12px;
   white-space: nowrap;
   flex-shrink: 0;
-}
-
-/* ── 내 서재 카드 ────────────────────────────────────────────────── */
-.library-card-section .section-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
 }
 
 /* ── 작은 버튼 ───────────────────────────────────────────────────── */

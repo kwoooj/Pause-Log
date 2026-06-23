@@ -1,32 +1,34 @@
 <template>
   <section class="page edit-page">
-    <h1 class="page-title">설정</h1>
+    <h1 class="page-title">프로필 수정</h1>
 
-    <!-- ① 프로필 수정 -->
     <div class="edit-section">
-      <h2 class="edit-section-title">프로필 수정</h2>
-
       <form @submit.prevent="saveProfile">
-        <!-- 아바타 미리보기 + 파일 업로드 -->
+        <!-- 아바타 클릭으로 파일 선택 -->
         <div class="avatar-row form-field">
-          <img
-            v-if="imagePreview || profile.profileImage"
-            :src="imagePreview || profile.profileImage"
-            class="avatar"
-            alt="프로필 미리보기"
-          />
-          <div v-else class="avatar avatar-placeholder" />
-          <div style="flex:1">
-            <label for="profileImageFile">프로필 이미지</label>
-            <input
-              id="profileImageFile"
-              type="file"
-              accept="image/*"
-              class="input"
-              @change="onFileChange"
+          <div class="avatar-clickable" @click="$refs.fileInput.click()" title="클릭하여 이미지 변경">
+            <img
+              v-if="imagePreview || profile.profileImage"
+              :src="imagePreview || profile.profileImage"
+              class="avatar"
+              alt="프로필 미리보기"
             />
-            <p v-if="imageUploadError" class="error-msg">{{ imageUploadError }}</p>
+            <div v-else class="avatar avatar-placeholder" />
+            <div class="avatar-overlay">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                <circle cx="12" cy="13" r="4"/>
+              </svg>
+            </div>
           </div>
+          <input
+            ref="fileInput"
+            type="file"
+            accept="image/*"
+            style="display:none"
+            @change="onFileChange"
+          />
+          <p v-if="imageUploadError" class="error-msg">{{ imageUploadError }}</p>
         </div>
 
         <!-- 닉네임 -->
@@ -75,102 +77,6 @@
       </form>
     </div>
 
-    <!-- ② 비밀번호 변경 -->
-    <div class="edit-section">
-      <details class="pw-details">
-        <summary class="edit-section-title pw-summary">비밀번호 변경</summary>
-
-        <form class="pw-form" @submit.prevent="changePassword">
-          <!-- 현재 비밀번호 -->
-          <div class="form-field">
-            <label for="currentPw">현재 비밀번호</label>
-            <input
-              id="currentPw"
-              v-model="pw.current"
-              class="input"
-              type="password"
-              placeholder="현재 비밀번호"
-            />
-          </div>
-
-          <!-- 새 비밀번호 -->
-          <div class="form-field">
-            <label for="newPw">새 비밀번호</label>
-            <input
-              id="newPw"
-              v-model="pw.next"
-              class="input"
-              :class="{ 'is-error': pwErrors.next }"
-              type="password"
-              placeholder="8자 이상 영문+숫자 조합"
-              @blur="validateNewPw"
-              @input="pwErrors.next = ''"
-            />
-            <p v-if="pwErrors.next" class="error-msg">{{ pwErrors.next }}</p>
-          </div>
-
-          <!-- 새 비밀번호 확인 -->
-          <div class="form-field">
-            <label for="confirmPw">새 비밀번호 확인</label>
-            <input
-              id="confirmPw"
-              v-model="pw.confirm"
-              class="input"
-              :class="{ 'is-error': pwErrors.confirm }"
-              type="password"
-              placeholder="새 비밀번호 재입력"
-              @blur="validateConfirm"
-              @input="pwErrors.confirm = ''"
-            />
-            <p v-if="pwErrors.confirm" class="error-msg">{{ pwErrors.confirm }}</p>
-          </div>
-
-          <p v-if="pwError" class="error-msg">{{ pwError }}</p>
-          <p v-if="pwSuccess" class="success-msg">{{ pwSuccess }}</p>
-
-          <div class="btn-row">
-            <button class="btn primary" type="submit" :disabled="pwLoading">
-              {{ pwLoading ? '변경 중...' : '변경' }}
-            </button>
-          </div>
-        </form>
-      </details>
-    </div>
-
-    <!-- ③ 회원 탈퇴 -->
-    <div class="edit-section withdraw-section">
-
-      <!-- 기본 상태 -->
-      <div v-if="!withdrawOpen" class="withdraw-idle">
-        <p class="withdraw-desc">탈퇴 시 모든 로그, 서재, 활동 기록이 삭제되며 복구할 수 없습니다.</p>
-        <button class="btn outline" @click="withdrawOpen = true">탈퇴하기</button>
-      </div>
-
-      <!-- 확인 상태 -->
-      <div v-else>
-        <p class="withdraw-warn">정말로 탈퇴하시겠습니까? 이 작업은 되돌릴 수 없습니다.</p>
-        <div class="form-field">
-          <label for="withdrawPw">비밀번호 확인</label>
-          <input
-            id="withdrawPw"
-            v-model="withdrawPw"
-            class="input"
-            type="password"
-            placeholder="현재 비밀번호를 입력하세요"
-            @keyup.enter="deleteAccount"
-          />
-        </div>
-        <p v-if="withdrawError" class="error-msg">{{ withdrawError }}</p>
-        <div class="btn-row">
-          <button class="btn outline" :disabled="withdrawLoading" @click="deleteAccount">
-            {{ withdrawLoading ? '처리 중...' : '탈퇴 확인' }}
-          </button>
-          <button class="btn outline" @click="resetWithdraw">취소</button>
-        </div>
-      </div>
-
-    </div>
-
   </section>
 </template>
 
@@ -205,18 +111,6 @@ const onFileChange = (e) => {
   imagePreview.value = URL.createObjectURL(file);
 };
 
-const pw = reactive({ current: '', next: '', confirm: '' });
-const pwErrors = reactive({ next: '', confirm: '' });
-const pwLoading = ref(false);
-const pwError   = ref('');
-const pwSuccess = ref('');
-
-const withdrawOpen    = ref(false);
-const withdrawPw      = ref('');
-const withdrawLoading = ref(false);
-const withdrawError   = ref('');
-
-// 마운트 시 서버에서 최신 사용자 정보를 가져와 폼 초기화 (email 포함)
 onMounted(async () => {
   try {
     const { data } = await fetchMyInfo();
@@ -229,27 +123,11 @@ onMounted(async () => {
   }
 });
 
-const resetWithdraw = () => {
-  withdrawOpen.value    = false;
-  withdrawPw.value      = '';
-  withdrawError.value   = '';
-};
-
-const validateNewPw = () => {
-  pwErrors.next = pw.next.length >= 8 && /^(?=.*[a-zA-Z])(?=.*\d).{8,}$/.test(pw.next)
-    ? '' : '8자 이상 영문+숫자 조합이어야 합니다.';
-};
-
-const validateConfirm = () => {
-  pwErrors.confirm = pw.next === pw.confirm ? '' : '새 비밀번호가 일치하지 않습니다.';
-};
-
 const saveProfile = async () => {
   profileError.value   = '';
   profileSuccess.value = '';
   profileLoading.value = true;
   try {
-    // 파일이 선택된 경우 먼저 업로드하여 URL 획득
     if (pendingImageFile.value) {
       const formData = new FormData();
       formData.append('file', pendingImageFile.value);
@@ -277,48 +155,6 @@ const saveProfile = async () => {
     profileError.value = err.response?.data?.message || '저장에 실패했습니다.';
   } finally {
     profileLoading.value = false;
-  }
-};
-
-const deleteAccount = async () => {
-  if (!withdrawPw.value.trim()) {
-    withdrawError.value = '비밀번호를 입력해주세요.';
-    return;
-  }
-  withdrawError.value   = '';
-  withdrawLoading.value = true;
-  try {
-    await api.delete('/users/me', { data: { password: withdrawPw.value } });
-    authStore.logout();
-    router.push('/');
-  } catch (err) {
-    withdrawError.value = err.response?.data?.message || '탈퇴 처리에 실패했습니다.';
-  } finally {
-    withdrawLoading.value = false;
-  }
-};
-
-const changePassword = async () => {
-  validateNewPw();
-  validateConfirm();
-  if (pwErrors.next || pwErrors.confirm) return;
-  pwError.value   = '';
-  pwSuccess.value = '';
-  pwLoading.value = true;
-  try {
-    await api.put('/users/me', {
-      currentPassword: pw.current,
-      newPassword:     pw.next,
-    });
-    pwSuccess.value = '비밀번호가 변경되었습니다.';
-    pw.current = '';
-    pw.next    = '';
-    pw.confirm = '';
-    setTimeout(() => router.push('/my'), 800);
-  } catch (err) {
-    pwError.value = err.response?.data?.message || '비밀번호 변경에 실패했습니다.';
-  } finally {
-    pwLoading.value = false;
   }
 };
 </script>
@@ -370,17 +206,46 @@ const changePassword = async () => {
   gap: var(--space-md);
 }
 
+.avatar-clickable {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  flex-shrink: 0;
+  cursor: pointer;
+  border-radius: 50%;
+}
+
+.avatar-clickable:hover .avatar-overlay {
+  opacity: 1;
+}
+
 .avatar {
   width: 72px;
   height: 72px;
   border-radius: 50%;
   object-fit: cover;
-  flex-shrink: 0;
+  display: block;
   border: 1px solid var(--color-border);
 }
 
 .avatar-placeholder {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
   background: var(--color-muted);
+}
+
+.avatar-overlay {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  opacity: 0;
+  transition: opacity 0.18s;
 }
 
 /* ── 폼 필드 ─────────────────────────────────────────────────────── */
