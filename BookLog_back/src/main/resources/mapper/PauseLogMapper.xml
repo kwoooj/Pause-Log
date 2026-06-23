@@ -106,6 +106,44 @@
         ORDER BY p.created_at DESC
         LIMIT #{limit} OFFSET #{offset}
     </select>
+
+    <!--
+      [오류 교정 7번 - 책 상세 나의 기록 전용 조회]
+      역할: 현재 로그인한 사용자(userId)가 현재 도서(isbn)에 작성한 삭제되지 않은 로그만 조회한다.
+      기존 완독 리포트용 selectLogsByUserAndIsbn은 전체 분석에 필요하므로 LIMIT/OFFSET을 추가하지 않는다.
+    -->
+    <select id="selectMyLogsByIsbn" resultType="com.booklog.domain.pauselog.dto.PauseLogDto$Response">
+        SELECT p.log_id AS logId,
+               p.user_id AS userId,
+               IFNULL(u.nickname, '알수없음') AS nickname,
+               p.isbn,
+               b.title AS bookTitle,
+               b.author AS author,
+               p.page_num AS pageNum,
+               p.quoted_text AS quotedText,
+               p.comment,
+               (SELECT COUNT(1) FROM pause_log_likes l WHERE l.log_id = p.log_id) AS likes,
+               (SELECT COUNT(1)
+                  FROM pause_log_comments c
+                 WHERE c.log_id = p.log_id AND c.is_deleted = false) AS commentsCount,
+               CASE
+                 WHEN EXISTS (
+                   SELECT 1 FROM pause_log_likes ml
+                    WHERE ml.log_id = p.log_id AND ml.user_id = #{userId}
+                 ) THEN true
+                 ELSE false
+               END AS isLiked,
+               p.log_date AS logDate,
+               p.created_at AS createdAt
+        FROM pause_logs p
+        LEFT JOIN users u ON p.user_id = u.user_id
+        LEFT JOIN books b ON p.isbn = b.isbn
+        WHERE p.user_id = #{userId}
+          AND p.isbn = #{isbn}
+          AND p.is_deleted = false
+        ORDER BY p.created_at DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
 	
 	<!--
       [오류 교정 6번 - 위 updateLog 확장 예정 위치]

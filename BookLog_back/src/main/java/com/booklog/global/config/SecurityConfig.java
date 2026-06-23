@@ -39,7 +39,6 @@ public class SecurityConfig {
                                 "/api/v1/auth/login",
                                 "/api/v1/auth/refresh").permitAll()
                         .requestMatchers(HttpMethod.GET,
-                                "/api/v1/books/search",
                                 "/api/v1/books/local-search",
                                 "/api/v1/books/popular",
                                 "/api/v1/home/quotes",

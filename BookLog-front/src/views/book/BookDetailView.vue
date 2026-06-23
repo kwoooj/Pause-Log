@@ -151,7 +151,8 @@
 
       <!-- ⑤ 나의 기록 탭 -->
       <div v-if="activeTab === 'myLogs'">
-        <div v-if="logs.length === 0" class="empty-state">
+        <p v-if="logsLoading" class="muted">기록을 불러오는 중입니다...</p>
+        <div v-else-if="logs.length === 0" class="empty-state">
           <p>아직 작성한 기록이 없습니다.</p>
           <router-link :to="`/logs/new?isbn=${isbn}`" class="btn primary">첫 로그 작성하기</router-link>
         </div>
@@ -165,14 +166,31 @@
             <span>p.{{ log.pageNum }}</span>
             <span>{{ formatDate(log.createdAt) }}</span>
             <span class="spacer" />
-            <!-- likeCount -> likes(백엔드 응답 DTO 이름) -->
-            <span>♥ {{ log.likeCount ?? 0 }}</span>
-            <!-- commentCount -> commentsCount(백엔드 응답 DTO 이름) -->
-            <span>✉ {{ log.commentCount ?? 0 }}</span>
+            <!--
+              [오류 교정 7번 - 완성 코드: 백엔드 DTO 필드명 적용]
+              역할: PauseLogDto.Response의 likes, commentsCount 이름에 맞춰 카운트를 표시한다.
+            -->
+            <span>♥ {{ log.likes ?? 0 }}</span>
+            <span>✉ {{ log.commentsCount ?? 0 }}</span>
           </div>
           <p class="log-card-quote">{{ log.quotedText }}</p>
           <p class="log-card-comment muted">{{ log.comment }}</p>
         </article>
+        <!--
+          [오류 교정 7번 - 완성 코드: 나의 기록 페이지 버튼]
+          역할: 전체 로그 배열을 누적하지 않고, 선택한 페이지의 목록으로 교체 조회한다.
+        -->
+        <div v-if="logsTotalPages > 1" class="pagination">
+          <button
+            v-for="pageNumber in logPageNumbers"
+            :key="pageNumber"
+            :class="['btn', 'outline', { active: logsPage === pageNumber }]"
+            :disabled="logsLoading || logsPage === pageNumber"
+            @click="loadLogs(pageNumber)"
+          >
+            {{ pageNumber }}
+          </button>
+        </div>
       </div>
 
       <!-- ⑥ 인기 로그 TOP5 탭 -->
@@ -190,7 +208,21 @@
             <span class="top-log-number">{{ String(i + 1).padStart(2, '0') }}</span>
             <span>@{{ log.nickname }}</span>
             <span class="spacer" />
-            <span>♥ {{ log.likeCount ?? 0 }}</span>
+            <!--
+              [오류 교정 7번 - 완성 코드: 공개 로그 좋아요 필드 호환]
+              역할: 백엔드 DTO의 likes를 우선 사용하고, 기존 데이터가 남아 있어도 likeCount로 표시가 가능하게 한다.
+            -->
+            <!--
+              [작업 실행 순서 6.3 - 완성 코드: 공개 인기 로그 표시 필드명 정리]
+              역할: PauseLogDto.Response의 좋아요 수 기준 필드가 likes로 확정되었으므로
+              공개 인기 로그 화면도 임시 호환 필드 likeCount 없이 likes만 읽고,
+              나의 기록 탭과 동일하게 commentsCount로 댓글 수도 함께 표시한다.
+              적용 코드:
+              <span>♥ {{ log.likes ?? 0 }}</span>
+              <span>✉ {{ log.commentsCount ?? 0 }}</span>
+            -->
+            <span>♥ {{ log.likes ?? 0 }}</span>
+            <span>✉ {{ log.commentsCount ?? 0 }}</span>
           </div>
           <p class="log-card-quote">{{ log.quotedText }}</p>
           <p class="log-card-comment muted">{{ log.comment }}</p>
@@ -201,10 +233,10 @@
 </template>
 
 <script setup>
-import { onMounted, ref, computed } from 'vue';
+import { onBeforeUnmount, onMounted, ref, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { getBookDetail, addBookToLibrary, updateLibraryBook } from '../../api/book';
-import { fetchBookLogs } from '../../api/pauselog';
+import { fetchBookLogs, fetchMyBookLogs } from '../../api/pauselog';
 import api from '../../api/index';
 import { useAuthStore } from '../../stores/auth';
 
@@ -220,6 +252,14 @@ const error = ref('');
 const activeTab = ref('myLogs');
 const logs = ref([]);
 const topLogs = ref([]);
+/*
+ * [오류 교정 7번 - 완성 코드: 책 상세 나의 기록 페이지 상태]
+ * 역할: 백엔드 PageResponse의 page, totalPages를 화면 상태로 보관해 페이지 버튼을 만든다.
+ */
+const logsPage = ref(1);
+const logsTotalPages = ref(0);
+const logsLoading = ref(false);
+const logsPageSize = 10;
 
 /*
  * 페이지 수 누락 입력 모달을 위한 상태값을 추가한다.
@@ -280,22 +320,54 @@ const loadUserBook = async () => {
   }
 };
 
-const loadLogs = async () => {
+/*
+ * [오류 교정 7번 - 완성 코드: 나의 기록 전용 조회]
+ * 역할: 공개 로그 API가 아니라 내 책별 로그 API를 호출하고,
+ * 기존 배열 뒤에 붙이지 않고 현재 페이지 목록으로 교체한다.
+ */
+const loadLogs = async (page = 1) => {
+  if (logsLoading.value) return;
+
+  logsLoading.value = true;
   try {
-    const { data } = await fetchBookLogs(isbn.value);
-    logs.value = Array.isArray(data) ? data : (data?.content ?? []);
+    const { data } = await fetchMyBookLogs(isbn.value, page, logsPageSize);
+
+    logs.value = data?.items ?? [];
+    logsPage.value = data?.page ?? page;
+    logsTotalPages.value = data?.totalPages ?? 0;
   } catch {
     logs.value = [];
+    logsPage.value = 1;
+    logsTotalPages.value = 0;
+  } finally {
+    logsLoading.value = false;
   }
 };
+
+/*
+ * [오류 교정 7번 - 완성 코드: 페이지 번호 목록]
+ * 역할: totalPages만큼 1부터 시작하는 페이지 번호 배열을 만들어 버튼 렌더링에 사용한다.
+ */
+const logPageNumbers = computed(() =>
+  Array.from({ length: logsTotalPages.value }, (_, index) => index + 1)
+);
 
 const loadTopLogs = async () => {
   try {
     // /logs/top 엔드포인트 없음 → 전체 로그 가져와서 좋아요 순 상위 5개
     const { data } = await fetchBookLogs(isbn.value, 1, 100);
     const all = Array.isArray(data) ? data : (data?.content ?? []);
+    /*
+     * [작업 실행 순서 6.3 - 완성 코드: 공개 인기 로그 정렬 필드명 정리]
+     * 역할: 공개 로그 조회 응답의 좋아요 수 기준 필드가 likes로 확정되었으므로
+     * 인기 로그 정렬도 임시 호환 필드 likeCount 없이 likes만 기준으로 계산한다.
+     * 적용 코드:
+     * topLogs.value = [...all]
+     *   .sort((a, b) => (b.likes ?? 0) - (a.likes ?? 0))
+     *   .slice(0, 5);
+     */
     topLogs.value = [...all]
-      .sort((a, b) => (b.likes ?? b.likeCount ?? 0) - (a.likes ?? a.likeCount ?? 0))
+      .sort((a, b) => (b.likes ?? 0) - (a.likes ?? 0))
       .slice(0, 5);
   } catch {
     topLogs.value = [];
@@ -460,10 +532,38 @@ const submitCustomTotalPages = async () => {
   await loadUserBook();
 };
 
+/*
+ * [작업 실행 순서 6.3 - 완성 코드: 로그 카운트 최신화]
+ * 역할: 나의 기록과 인기 로그 TOP5의 좋아요 수·댓글 수는 백엔드 집계값을 다시 조회해야 최신화된다.
+ * 로그 상세 화면에서 좋아요/댓글 작성·삭제 후 책 상세로 돌아오거나 브라우저 포커스가 복귀했을 때
+ * 현재 페이지의 나의 기록과 TOP5 목록을 함께 새로 불러와 두 탭의 카운트를 최신 상태로 맞춘다.
+ * 적용 코드:
+ * import { onBeforeUnmount, onMounted, ref, computed, watch } from 'vue';
+ */
+const refreshLogCounts = () =>
+  Promise.allSettled([
+    loadLogs(logsPage.value),
+    loadTopLogs(),
+  ]);
+
+watch(activeTab, () => {
+  refreshLogCounts();
+});
+
+const handleWindowFocus = () => {
+  refreshLogCounts();
+};
+
 onMounted(async () => {
   await loadBook();
-  await Promise.allSettled([loadUserBook(), loadLogs(), loadTopLogs()]);
+  await Promise.allSettled([loadUserBook(), refreshLogCounts()]);
+  window.addEventListener('focus', handleWindowFocus);
 });
+
+onBeforeUnmount(() => {
+  window.removeEventListener('focus', handleWindowFocus);
+});
+
 </script>
 
 <style scoped>
@@ -594,6 +694,24 @@ onMounted(async () => {
   color: var(--color-text-disabled);
   min-width: 32px;
   flex-shrink: 0;
+}
+
+/*
+ * [오류 교정 7번 - 완성 코드: 나의 기록 페이지 버튼 스타일]
+ * 역할: 백엔드 totalPages 기준으로 생성된 페이지 버튼을 가운데 정렬하고 현재 페이지를 표시한다.
+ */
+.pagination {
+  display: flex;
+  gap: var(--space-sm);
+  justify-content: center;
+  margin-top: var(--space-lg);
+  flex-wrap: wrap;
+}
+
+.pagination .active {
+  background: var(--color-primary);
+  color: white;
+  border-color: var(--color-primary);
 }
 
 /* ── 반응형 ─────────────────────────────────────────────────────── */

@@ -46,6 +46,18 @@
           AND c.is_deleted = false
     </select>
 
+    <!--
+      [작업 실행 순서 6.4 - 완성 코드: 댓글 내용 수정 SQL]
+      역할: 삭제되지 않은 댓글의 content만 수정한다.
+      기능: 현재 pause_log_comments 테이블에는 updated_at 컬럼이 없으므로 수정일 갱신 없이 본문만 변경한다.
+      -->
+    <update id="updateComment">
+        UPDATE pause_log_comments
+        SET content = #{content}
+        WHERE comment_id = #{commentId}
+          AND is_deleted = false
+    </update>
+
     <update id="deleteComment">
         UPDATE pause_log_comments
         SET is_deleted = true

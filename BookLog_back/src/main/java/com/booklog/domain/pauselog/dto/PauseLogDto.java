@@ -13,6 +13,7 @@ import lombok.Setter;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 
 public class PauseLogDto {
 
@@ -91,5 +92,24 @@ public class PauseLogDto {
         private Boolean isLiked;
         private LocalDate logDate;
         private LocalDateTime createdAt;
+    }
+
+    /*
+     * [오류 교정 7번 - 책 상세 나의 기록 페이지 응답]
+     * 역할: 기존 로그 응답(Response)은 그대로 유지하고, 책 상세 화면에서만
+     * 현재 페이지 목록과 전체 페이지 정보를 함께 받을 수 있도록 감싼다.
+     */
+    @Getter
+    @Setter
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Schema(description = "퍼즈 로그 페이지 응답")
+    public static class PageResponse {
+        private List<Response> items;
+        private int page;
+        private int size;
+        private int totalCount;
+        private int totalPages;
     }
 }

@@ -39,6 +39,31 @@ public class CommunityServiceImpl implements CommunityService {
                 .orElseThrow(() -> new IllegalStateException("댓글 작성 후 조회에 실패했습니다."));
     }
 
+    /*
+     * [작업 실행 순서 6.4 - 완성 코드: 댓글 수정 비즈니스 로직]
+     * 역할: 삭제 API와 동일하게 댓글 존재 여부와 작성자 본인 여부를 검증한 뒤 content만 수정한다.
+     * 기능: 빈 댓글을 막고, DB 수정 후 selectCommentResponseById로 최신 댓글 응답을 다시 조회해 반환한다.
+     */
+    @Transactional
+    public CommunityDto.CommentResponse updateComment(Integer commentId, String userId, CommunityDto.CommentRequest request) {
+        CommunityModels.Comment comment = communityDao.selectCommentById(commentId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 댓글입니다."));
+    
+        if (!comment.isOwner(userId)) {
+            throw new IllegalArgumentException("본인이 작성한 댓글만 수정할 수 있습니다.");
+        }
+    
+        String content = request.getContent() == null ? "" : request.getContent().trim();
+        if (content.isBlank()) {
+            throw new IllegalArgumentException("댓글 내용은 필수입니다.");
+        }
+    
+        communityDao.updateComment(commentId, content);
+    
+        return communityDao.selectCommentResponseById(commentId)
+                .orElseThrow(() -> new IllegalStateException("댓글 수정 후 조회에 실패했습니다."));
+    }
+    
     public List<CommunityDto.CommentResponse> getComments(Integer logId) {
         return communityDao.selectCommentsByLogId(logId);
     }

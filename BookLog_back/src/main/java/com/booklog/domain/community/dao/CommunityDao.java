@@ -14,6 +14,14 @@ public interface CommunityDao {
     void insertComment(CommunityModels.Comment comment);
     List<CommunityDto.CommentResponse> selectCommentsByLogId(Integer logId);
     Optional<CommunityModels.Comment> selectCommentById(Integer commentId);
+    
+    /*
+     * [작업 실행 순서 6.4 - 완성 코드: 댓글 내용 수정 DAO]
+     * 역할: 서비스 계층에서 검증이 끝난 댓글의 content만 변경하도록 MyBatis 매퍼와 연결한다.
+     * 기능: commentId와 content를 명시 파라미터로 전달해 pause_log_comments의 단일 댓글을 수정한다.
+     */
+    void updateComment(@Param("commentId") Integer commentId, @Param("content") String content);
+    
     void deleteComment(Integer commentId); // Soft Delete
     // 단건 조회
     Optional<CommunityDto.CommentResponse> selectCommentResponseById(Integer commentId);

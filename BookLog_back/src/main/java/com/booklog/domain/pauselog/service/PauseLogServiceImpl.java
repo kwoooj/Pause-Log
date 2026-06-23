@@ -75,6 +75,29 @@ public class PauseLogServiceImpl implements PauseLogService {
         return pauseLogDao.selectMyLogs(userId, offset, size);
     }
 
+    /*
+     * [오류 교정 7번 - 책 상세 나의 기록 페이지 응답 구성]
+     * 역할: 인증 사용자 ID와 ISBN을 함께 사용해 현재 책에 대한 내 로그만 조회하고,
+     * totalCount를 기준으로 정확한 전체 페이지 수를 계산한다.
+     */
+    public PauseLogDto.PageResponse getMyLogsOfBook(String userId, String isbn, int page, int size) {
+        int offset = (page - 1) * size;
+
+        List<PauseLogDto.Response> items =
+                pauseLogDao.selectMyLogsByIsbn(userId, isbn, offset, size);
+
+        int totalCount = pauseLogDao.countLogsByUserAndIsbn(userId, isbn);
+        int totalPages = totalCount == 0 ? 0 : (totalCount + size - 1) / size;
+
+        return PauseLogDto.PageResponse.builder()
+                .items(items)
+                .page(page)
+                .size(size)
+                .totalCount(totalCount)
+                .totalPages(totalPages)
+                .build();
+    }
+
     /**
      * 5. 퍼즈 로그 수정 (작성자 본인 확인 필수)
      */
