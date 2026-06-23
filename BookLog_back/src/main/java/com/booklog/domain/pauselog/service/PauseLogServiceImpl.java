@@ -6,7 +6,9 @@ import java.util.List;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.util.Objects;
 
+import com.booklog.domain.pauselog.event.PauseLogUpdatedEvent;
 import com.booklog.domain.activity.service.ActivityService;
 import com.booklog.domain.pauselog.dao.PauseLogDao;
 import com.booklog.domain.pauselog.dto.PauseLogDto;
@@ -77,6 +79,10 @@ public class PauseLogServiceImpl implements PauseLogService {
      */
     @Transactional
     public void updateLog(Integer logId, String userId, PauseLogDto.UpdateRequest request) {
+        /*
+         * [오류 교정 6번 - import 추가 예정]
+         * 역할: 수정 전후 값을 null-safe하게 비교하고 수정 이벤트를 발행한다.
+         */
         PauseLog log = pauseLogDao.selectLogById(logId)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 기록입니다."));
 
@@ -98,9 +104,32 @@ public class PauseLogServiceImpl implements PauseLogService {
             throw new IllegalArgumentException("코멘트는 빈 값으로 수정할 수 없습니다.");
         }
         
-        log.updateContent(request.getQuotedText(), request.getComment());
+        // 기존 코드
+//        log.updateContent(request.getQuotedText(), request.getComment());
+//        
+//        pauseLogDao.updateLog(log);
+
+        /*
+         * [오류 교정 6번 - 위 updateContent/updateLog 구간 확장 예정 위치]
+         * 역할:
+         * 1) 인용구와 페이지의 실제 변경 여부를 엔티티 변경 전에 계산한다.
+         * 2) 모든 수정 필드를 한 번에 병합하고 DB에 먼저 저장한다.
+         * 3) 매칭 영향 필드가 바뀐 경우에만 이벤트를 한 번 발행한다.
+         * 코멘트·날짜만 바뀐 요청에는 불필요한 자카드 계산을 실행하지 않는다.
+         */
+        boolean quotedTextChanged = request.getQuotedText() != null
+                && !Objects.equals(log.getQuotedText(), request.getQuotedText());
+        boolean pageNumChanged = request.getPageNum() != null
+                && !Objects.equals(log.getPageNum(), request.getPageNum());
         
+        log.updateDetails(
+                request.getQuotedText(), request.getComment(),
+                request.getPageNum(), request.getLogDate());
         pauseLogDao.updateLog(log);
+        
+        if (quotedTextChanged || pageNumChanged) {
+            eventPublisher.publishEvent(new PauseLogUpdatedEvent(logId));
+        }
     }
 
     /**

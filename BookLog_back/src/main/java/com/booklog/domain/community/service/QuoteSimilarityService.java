@@ -22,8 +22,25 @@ public class QuoteSimilarityService {
     private static final double MATCH_THRESHOLD = 0.6;
 
     private final QuoteNormalizer quoteNormalizer;
-    private final QuoteTokenizer quoteTokenizer;
     private final JaccardSimilarityCalculator similarityCalculator;
+
+    private final QuoteTokenizer quoteTokenizer;
+    
+    /*
+     * [오류 교정 6번 - 토큰 추출 의존성 교체 예정 위치]
+     * 역할: 구체 클래스 QuoteTokenizer 대신 QuoteTokenExtractor 인터페이스에 의존한다.
+     * 이벤트·매칭 갱신·자카드 계산을 변경하지 않고 형태소 분석 구현체를 교체할 수 있다.
+     *
+     * 적용 예정 필드(현재 실행 코드 아님):
+     * private final QuoteTokenExtractor tokenExtractor;
+     *
+     * 적용 예정 호출(현재 실행 코드 아님):
+     * Set<String> sourceTokens = tokenExtractor.extract(normalizedSource);
+     * Set<String> targetTokens = tokenExtractor.extract(normalizedTarget);
+     *
+     * 실제 적용 시 quoteTokenizer 필드와 기존 tokenize 호출을 중복 유지하지 않는다.
+     * 형태소 분석기로 교체하는 배포에서는 기존 pause_log_matches 전체 재계산이 필요하다.
+     */
 
     /**
      * 기준 로그와 후보들의 인용구를 비교해 임계값 이상의 결과를 유사도 내림차순으로 반환한다.

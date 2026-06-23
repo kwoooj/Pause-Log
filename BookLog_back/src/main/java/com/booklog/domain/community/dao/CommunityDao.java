@@ -31,7 +31,13 @@ public interface CommunityDao {
 
     // --- Match (자카드 유사도 기반 매칭) ---
     List<CommunityDto.MatchResponse> selectMatchesByLogId(Integer logId);
-    
+
+    /*
+     * [오류 교정 6번 - 매칭 삭제 메서드 추가 예정 위치]
+     * 역할: 수정된 로그가 log_id_1 또는 log_id_2에 포함된 기존 매칭을 모두 제거한다.
+     * 새 계산 결과가 0건이어도 과거 인용구 기준 매칭이 남지 않게 한다.
+     */
+    void deleteMatchesByLogId(@Param("logId") Integer logId);
     
     /*
      * insertMatch 선언에서 reason 파라미터를 제거하고 다음 선언으로 교체한다.

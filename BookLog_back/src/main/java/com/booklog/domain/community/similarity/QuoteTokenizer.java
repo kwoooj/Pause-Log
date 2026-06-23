@@ -7,8 +7,22 @@ import java.util.Set;
 import org.springframework.stereotype.Component;
 
 @Component
-public class QuoteTokenizer {
+public class QuoteTokenizer implements QuoteTokenExtractor {
 
+    /*
+     * [오류 교정 6번 - 토큰 추출 인터페이스 적용 예정 위치]
+     * 역할: 현재 검증된 공백 분리·조사 제거 로직은 그대로 유지하면서
+     * 향후 형태소 분석 구현체와 동일한 QuoteTokenExtractor 계약을 사용한다.
+     *
+     * 적용 예정 클래스 선언(현재 실행 코드 아님):
+     * public class QuoteTokenizer implements QuoteTokenExtractor
+     */
+    @Override
+    public Set<String> extract(String normalizedText) {
+        return tokenize(normalizedText);
+    }
+
+    
     private static final List<String> PARTICLES = List.of(
             "으로부터", "에게서", "에서는",
             "에게", "에서", "으로", "까지", "부터", "처럼", "보다",

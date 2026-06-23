@@ -106,13 +106,22 @@
         ORDER BY p.created_at DESC
         LIMIT #{limit} OFFSET #{offset}
     </select>
-
+	
+	<!--
+      [오류 교정 6번 - 위 updateLog 확장 예정 위치]
+      역할: 서비스에서 기존 값과 요청값 병합을 완료한 엔티티의
+      인용구·코멘트·페이지·날짜를 하나의 UPDATE로 저장한다.
+      실제 적용 시 기존 updateLog를 추가로 만들지 않고  SET 절을 확장한다.
+	-->
     <update id="updateLog" parameterType="com.booklog.domain.pauselog.model.PauseLog">
         <!-- 인용구 수정도 가능하도록 SET 부분 추가 -->
         UPDATE pause_logs
-        SET quoted_text = #{quotedText},
-            comment = #{comment}
-        WHERE log_id = #{logId} AND is_deleted = false
+      	SET quoted_text = #{quotedText},
+        		comment = #{comment},
+          		page_num = #{pageNum},
+          		log_date = #{logDate}
+      	WHERE log_id = #{logId}
+        	AND is_deleted = false
     </update>
 
     <update id="deleteLog">
