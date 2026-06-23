@@ -9,13 +9,20 @@
     <!-- PENDING -->
     <div v-else-if="report && report.status === 'PENDING'" class="state-box pending">
       <p>⏳ AI가 독서 리포트를 생성하고 있습니다.</p>
-      <p class="sub">잠시 후 다시 확인해 주세요.</p>
+      <p class="sub">잠시 후 자동으로 업데이트됩니다.</p>
+      <div class="loading-bar-track">
+        <div class="loading-bar-fill" />
+      </div>
     </div>
 
     <!-- FAILED -->
     <div v-else-if="report && report.status === 'FAILED'" class="state-box failed">
       <p>⚠️ 리포트 생성에 실패했습니다.</p>
       <button class="btn-primary" @click="handleGenerate">다시 발행하기</button>
+      <template v-if="previousReport">
+        <p class="sub" style="margin-top: 20px;">이전 리포트로 돌아가시겠습니까?</p>
+        <button class="btn-outline" style="margin-top: 8px;" @click="restorePreviousReport">이전 리포트로 돌아가기</button>
+      </template>
     </div>
 
     <!-- 리포트 없음 -->
@@ -37,12 +44,10 @@
 
       <!-- 상단 버튼 바 -->
       <div class="top-actions">
-        <button class="btn-outline" :disabled="generating" @click="handleGenerate">
-          🔄 {{ generating ? '생성 중...' : '리포트 재발행' }}
+        <button class="btn-regenerate" :disabled="generating" @click="handleGenerate">
+          <span class="btn-regenerate-icon">↻</span>
+          {{ generating ? '생성 중...' : '리포트 재발행' }}
         </button>
-        <button class="btn-outline">↗ Share Report</button>
-        <button class="btn-outline">↓ Save as Image</button>
-        <button class="btn-outline">📄 PDF로 내보내기</button>
       </div>
 
       <!-- ① 헤더 카드 -->
@@ -56,13 +61,12 @@
         <div v-else class="cover-placeholder" />
 
         <div class="header-body">
-          <div class="header-title-row">
-            <div>
-              <h1 class="book-title">{{ book ? book.title : report.isbn }}</h1>
-              <p v-if="book" class="book-author">{{ book.author }}</p>
-            </div>
-            <span class="ai-badge">AI가 관련 나에게의 책 소개</span>
-          </div>
+          <!-- 책 제목 · 저자 -->
+          <h1 class="book-title">{{ book ? book.title : report.isbn }}</h1>
+          <p v-if="book" class="book-author">{{ book.author }}</p>
+
+          <!-- 구분선 -->
+          <div class="header-divider" />
 
           <!-- AI 책 소개 -->
           <p v-if="parsedSummary.bookIntroduction" class="book-intro">
@@ -71,110 +75,71 @@
 
           <!-- 독서 통계 -->
           <div class="reading-stats">
-            <span v-if="readStartDate" class="stat">
-              📅 읽기 기간 <strong>{{ readStartDate }} ~ {{ readCompleteDate }}</strong>
-              <em v-if="readDays">({{ readDays }}일)</em>
-            </span>
-            <span class="stat">✏️ 쌓인 기록 <strong>{{ report.logCount }}개</strong></span>
-          </div>
-
-          <!-- AI 키워드 태그 -->
-          <div v-if="parsedSummary.keywords?.length" class="keywords">
-            <span
-              v-for="kw in parsedSummary.keywords"
-              :key="kw"
-              class="keyword-tag"
-            >#{{ kw }}</span>
+            <div v-if="readStartDate" class="stat-meta">
+              <span class="stat-key">읽기 기간</span>
+              <span class="stat-val">{{ readDays ? readDays + '일' : '—' }}</span>
+              <span v-if="readDays" class="stat-range">{{ readStartDate }} ~ {{ readCompleteDate }}</span>
+            </div>
+            <span v-if="readStartDate" class="stat-sep">·</span>
+            <div class="stat-meta">
+              <span class="stat-key">기록</span>
+              <span class="stat-val">{{ report.logCount }}개</span>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- ② 생각의 흐름 변화 (AI flowSegments — 4단계) -->
+      <!-- ② 생각의 흐름 변화 -->
       <section
         v-if="parsedSummary.flowSegments?.length"
         class="report-section"
       >
         <h2 class="section-title">생각의 흐름 변화</h2>
-        <div class="timeline">
-          <div
-            v-for="(seg, idx) in parsedSummary.flowSegments"
-            :key="idx"
-            class="timeline-item"
-          >
-            <div class="timeline-marker">
-              <div class="timeline-dot" />
-              <div v-if="idx < parsedSummary.flowSegments.length - 1" class="timeline-line" />
+
+        <!-- 수평 타임라인 -->
+        <div class="flow-timeline">
+          <!-- 스텝 레일 -->
+          <div class="flow-rail">
+            <!-- 트랙 라인 (뒤에 깔림) -->
+            <div class="flow-track-bg">
+              <div class="flow-track-fill" :style="{ width: flowProgressWidth }" />
             </div>
-            <div class="timeline-content">
-              <span class="flow-tag">{{ seg.tag }}</span>
-              <blockquote class="flow-quote">"{{ seg.mainLog }}"</blockquote>
-              <p class="flow-insight">{{ seg.insight }}</p>
+            <!-- 각 스텝 -->
+            <div
+              v-for="(seg, i) in parsedSummary.flowSegments"
+              :key="'step-' + i"
+              class="flow-step"
+              :class="{ active: i === currentFlowIndex, passed: i < currentFlowIndex }"
+              @click="currentFlowIndex = i"
+            >
+              <span class="flow-step-tag">{{ seg.tag }}</span>
+              <div class="flow-step-dot">{{ i + 1 }}</div>
             </div>
           </div>
+
+          <!-- 선택된 카드 -->
+          <Transition name="flow-fade" mode="out-in">
+            <div class="flow-card" :key="currentFlowIndex">
+              <div class="flow-card-top">
+                <span class="flow-card-tag">{{ parsedSummary.flowSegments[currentFlowIndex].tag }}</span>
+                <span class="flow-card-meta">
+                  <span v-if="parsedSummary.flowSegments[currentFlowIndex].pageNum">p.{{ parsedSummary.flowSegments[currentFlowIndex].pageNum }}</span>
+                  <span v-if="parsedSummary.flowSegments[currentFlowIndex].logDate"> · {{ parsedSummary.flowSegments[currentFlowIndex].logDate }}</span>
+                </span>
+              </div>
+              <blockquote class="flow-quote">"{{ parsedSummary.flowSegments[currentFlowIndex].mainLog }}"</blockquote>
+              <p class="flow-insight">{{ parsedSummary.flowSegments[currentFlowIndex].insight }}</p>
+            </div>
+          </Transition>
         </div>
-      </section>
 
-      <!-- ③ 반복으로 나타난 주제 + 나는 어떤 독자였나 (2열) -->
-      <div
-        v-if="parsedSummary.themes?.length || parsedSummary.readingStyle?.length"
-        class="two-col-section"
-      >
-        <!-- 반복된 주제 -->
-        <section v-if="parsedSummary.themes?.length" class="report-section col-section">
-          <h2 class="section-title">반복으로 나타난 주제</h2>
-          <div class="themes-list">
-            <div
-              v-for="(theme, idx) in parsedSummary.themes"
-              :key="theme.name || idx"
-              class="theme-item"
-            >
-              <div class="theme-header-row">
-                <span class="theme-name">{{ theme.name }}</span>
-                <span class="theme-pct">{{ themePercent(idx) }}%</span>
-              </div>
-              <div class="progress-bar">
-                <div class="progress-fill" :style="{ width: themePercent(idx) + '%' }" />
-              </div>
-              <p v-if="theme.description" class="theme-desc">{{ theme.description }}</p>
-            </div>
+        <!-- AI 흐름 분석 -->
+        <div v-if="parsedSummary.flowAnalysis" class="flow-analysis-wrap">
+          <div class="analysis-header">
+            <span class="analysis-bulb">💡</span>
+            <span class="analysis-title">AI 독서 해설</span>
           </div>
-        </section>
-
-        <!-- 나는 어떤 독자였나 -->
-        <section v-if="parsedSummary.readingStyle?.length" class="report-section col-section">
-          <h2 class="section-title">당신은 이렇게 읽는 사람입니다</h2>
-          <div class="style-list">
-            <div
-              v-for="(s, idx) in parsedSummary.readingStyle"
-              :key="s.type || idx"
-              class="style-card"
-            >
-              <span class="style-icon">{{ styleIcon(idx) }}</span>
-              <div>
-                <p class="style-type">{{ s.type }}</p>
-                <p class="style-desc">{{ s.description }}</p>
-              </div>
-            </div>
-          </div>
-        </section>
-      </div>
-
-      <!-- ④ AI가 발견한 흥미로운 인사이트 -->
-      <section
-        v-if="parsedSummary.insights?.length"
-        class="report-section"
-      >
-        <h2 class="section-title">AI가 발견한 흥미로운 인사이트</h2>
-        <div class="insights-grid">
-          <div
-            v-for="(ins, idx) in parsedSummary.insights"
-            :key="ins.title || idx"
-            class="insight-card"
-          >
-            <div class="insight-icon">{{ insightIcon(idx) }}</div>
-            <h3 class="insight-title">{{ ins.title }}</h3>
-            <p class="insight-desc">{{ ins.description }}</p>
-          </div>
+          <p class="flow-analysis">{{ parsedSummary.flowAnalysis }}</p>
         </div>
       </section>
 
@@ -191,12 +156,14 @@ import { getBookDetail, fetchLibrary } from '../../api/book'
 const route = useRoute()
 const isbn  = route.params.isbn
 
-const report     = ref(null)
-const book       = ref(null)
-const loading    = ref(true)
-const notFound   = ref(false)
-const error      = ref(null)
-const generating = ref(false)
+const report          = ref(null)
+const previousReport  = ref(null)
+const book            = ref(null)
+const loading         = ref(true)
+const notFound        = ref(false)
+const error           = ref(null)
+const generating      = ref(false)
+const currentFlowIndex = ref(0)
 let pollTimer = null
 
 const readStartDate    = ref(null)
@@ -213,22 +180,20 @@ const parsedSummary = computed(() => {
   }
 })
 
-// 주제 프로그레스바 비율 (반복 강도 순 가정)
-function themePercent(idx) {
-  const base = [92, 78, 65, 48, 41]
-  return base[idx] ?? Math.max(20, 41 - (idx - 4) * 10)
-}
+// 타임라인 프로그레스 너비 (0% ~ 100%)
+const flowProgressWidth = computed(() => {
+  const segs = parsedSummary.value?.flowSegments
+  if (!segs || segs.length <= 1) return '0%'
+  return `${(currentFlowIndex.value / (segs.length - 1)) * 100}%`
+})
 
-// 독서 스타일 아이콘
-const STYLE_ICONS = ['💡', '🔍', '🌊']
-function styleIcon(idx) {
-  return STYLE_ICONS[idx % STYLE_ICONS.length]
+// 카드 네비게이션
+function prevFlow() {
+  if (currentFlowIndex.value > 0) currentFlowIndex.value--
 }
-
-// 인사이트 아이콘
-const INSIGHT_ICONS = ['👁', '📈', '💬']
-function insightIcon(idx) {
-  return INSIGHT_ICONS[idx % INSIGHT_ICONS.length]
+function nextFlow() {
+  const max = (parsedSummary.value?.flowSegments?.length ?? 1) - 1
+  if (currentFlowIndex.value < max) currentFlowIndex.value++
 }
 
 // ── API 로드 함수 ──
@@ -286,6 +251,7 @@ function startPolling() {
       const status = res.data?.status
       if (status === 'COMPLETED') {
         report.value = res.data
+        currentFlowIndex.value = 0
         stopPolling()
       } else if (status === 'FAILED') {
         report.value = res.data
@@ -305,16 +271,29 @@ function stopPolling() {
 async function handleGenerate() {
   generating.value = true
   error.value = null
+  // 현재 COMPLETED 리포트가 있으면 저장해 둠 (재발행 실패 시 복원용)
+  if (report.value?.status === 'COMPLETED') {
+    previousReport.value = report.value
+  }
   try {
     await generateReport(isbn)
     report.value  = { status: 'PENDING' }
     notFound.value = false
+    currentFlowIndex.value = 0
     startPolling()
   } catch (e) {
     const msg = e.response?.data?.message || e.response?.data || '리포트 발행에 실패했습니다.'
     error.value = typeof msg === 'string' ? msg : JSON.stringify(msg)
   } finally {
     generating.value = false
+  }
+}
+
+function restorePreviousReport() {
+  if (previousReport.value) {
+    report.value = previousReport.value
+    previousReport.value = null
+    currentFlowIndex.value = 0
   }
 }
 
@@ -333,7 +312,7 @@ onUnmounted(() => {
 
 <style scoped>
 .report-page {
-  max-width: 760px;
+  max-width: 1000px;
   margin: 0 auto;
   padding: 24px 16px 80px;
 }
@@ -347,6 +326,28 @@ onUnmounted(() => {
 .state-box .sub  { font-size: 14px; color: #999; margin-top: 8px; }
 .state-box.pending { color: #7c6ef2; }
 .state-box.failed  { color: #e04e4e; }
+
+/* 로딩바 */
+.loading-bar-track {
+  width: 240px;
+  height: 4px;
+  background: #e0daf8;
+  border-radius: 4px;
+  margin: 24px auto 0;
+  overflow: hidden;
+}
+.loading-bar-fill {
+  height: 100%;
+  width: 40%;
+  background: #7c6ef2;
+  border-radius: 4px;
+  animation: loading-slide 1.4s ease-in-out infinite;
+}
+@keyframes loading-slide {
+  0%   { transform: translateX(-100%); }
+  50%  { transform: translateX(150%); }
+  100% { transform: translateX(150%); }
+}
 
 /* 버튼 */
 .btn-primary {
@@ -364,231 +365,307 @@ onUnmounted(() => {
 /* 상단 액션 바 */
 .top-actions {
   display: flex;
-  gap: 8px;
-  justify-content: center;
-  flex-wrap: wrap;
-  margin-bottom: 28px;
+  justify-content: flex-end;
+  margin-bottom: 24px;
 }
-.btn-outline {
+.btn-regenerate {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 8px 18px;
+  background: #fff;
   border: 1px solid #d0c9f8;
   border-radius: 20px;
-  background: #fff;
-  color: #5a4fcf;
+  color: #7c6ef2;
   font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
 }
-.btn-outline:hover    { background: #f0eeff; }
-.btn-outline:disabled { opacity: 0.6; cursor: not-allowed; }
+.btn-regenerate:hover {
+  background: #f3f0ff;
+  border-color: #b3a8f0;
+  box-shadow: 0 2px 8px rgba(124,110,242,0.12);
+}
+.btn-regenerate:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-regenerate-icon {
+  font-size: 15px;
+  line-height: 1;
+  display: inline-block;
+  transition: transform 0.4s ease;
+}
+.btn-regenerate:not(:disabled):hover .btn-regenerate-icon { transform: rotate(180deg); }
 
 /* ① 헤더 카드 */
 .header-card {
   display: flex;
-  gap: 24px;
+  gap: 28px;
   background: #fff;
   border: 1px solid #eee;
-  border-radius: 16px;
-  padding: 24px;
+  border-radius: 20px;
+  padding: 28px;
   margin-bottom: 40px;
-  box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+  box-shadow: 0 4px 20px rgba(0,0,0,0.07);
 }
 .cover {
-  width: 100px;
-  height: 145px;
+  width: 160px;
+  height: 234px;
   object-fit: cover;
-  border-radius: 8px;
-  box-shadow: 0 3px 10px rgba(0,0,0,0.18);
+  border-radius: 10px;
+  box-shadow: 6px 8px 24px rgba(0,0,0,0.22);
   flex-shrink: 0;
 }
 .cover-placeholder {
-  width: 100px;
-  height: 145px;
-  background: #eee;
-  border-radius: 8px;
+  width: 160px;
+  height: 234px;
+  background: linear-gradient(145deg, #ede9fb, #e0daf8);
+  border-radius: 10px;
   flex-shrink: 0;
 }
-.header-body { flex: 1; min-width: 0; }
-.header-title-row {
+.header-body {
+  flex: 1;
+  min-width: 0;
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-  margin-bottom: 12px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  justify-content: center;
 }
-.book-title  { font-size: 20px; font-weight: 700; margin: 0 0 4px; color: #111; }
-.book-author { font-size: 13px; color: #888; margin: 0; }
-.ai-badge {
-  background: #f0eeff;
-  color: #7c6ef2;
-  font-size: 11px;
-  padding: 4px 10px;
-  border-radius: 12px;
-  white-space: nowrap;
-  flex-shrink: 0;
+.book-title  { font-size: 20px; font-weight: 700; margin: 0 0 5px; color: #111; line-height: 1.3; }
+.book-author { font-size: 13px; color: #999; margin: 0; }
+.header-divider {
+  height: 1px;
+  background: linear-gradient(to right, #e8e3fb, transparent);
+  margin: 16px 0;
 }
 .book-intro {
   font-size: 14px;
-  line-height: 1.85;
-  color: #333;
-  margin: 0 0 14px;
+  line-height: 1.9;
+  color: #444;
+  margin: 0 0 16px;
+  word-break: keep-all;
 }
 .reading-stats {
   display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 14px;
-}
-.stat {
-  font-size: 12px;
-  color: #666;
-  display: flex;
   align-items: center;
-  gap: 4px;
-}
-.stat strong { color: #222; font-weight: 600; }
-.stat em     { font-style: normal; color: #7c6ef2; margin-left: 2px; }
-.keywords {
-  display: flex;
+  gap: 10px;
   flex-wrap: wrap;
-  gap: 6px;
 }
-.keyword-tag {
-  background: #f0eeff;
-  color: #7c6ef2;
-  padding: 3px 11px;
-  border-radius: 20px;
+.stat-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+.stat-key {
   font-size: 12px;
+  color: #bbb;
+}
+.stat-val {
+  font-size: 14px;
+  font-weight: 600;
+  color: #333;
+}
+.stat-range {
+  font-size: 12px;
+  color: #c0bcd4;
+}
+.stat-sep {
+  font-size: 13px;
+  color: #ddd;
+  user-select: none;
 }
 
 /* 공통 섹션 */
 .report-section  { margin-bottom: 44px; }
 .section-title   { font-size: 18px; font-weight: 700; color: #1a1a1a; margin: 0 0 20px; }
 
-/* ② 타임라인 */
-.timeline { display: flex; flex-direction: column; }
-.timeline-item {
+/* ② 생각의 흐름 변화 — 수평 타임라인 */
+.flow-timeline {
   display: flex;
-  gap: 16px;
+  flex-direction: column;
+  gap: 24px;
 }
-.timeline-marker {
+
+/* 스텝 레일 */
+.flow-rail {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  position: relative;
+  padding-bottom: 4px;
+}
+
+/* 배경 트랙 라인 */
+.flow-track-bg {
+  position: absolute;
+  bottom: 20px; /* 도트(40px) 중앙 */
+  left: calc(100% / 8);   /* 첫 번째 열 중앙 */
+  right: calc(100% / 8);  /* 마지막 열 중앙 */
+  height: 2px;
+  background: #e8e4fb;
+  border-radius: 1px;
+  z-index: 0;
+  overflow: hidden;
+}
+.flow-track-fill {
+  height: 100%;
+  background: linear-gradient(to right, #7c6ef2, #a89df0);
+  border-radius: 1px;
+  transition: width 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* 개별 스텝 */
+.flow-step {
   display: flex;
   flex-direction: column;
   align-items: center;
-  flex-shrink: 0;
-  width: 16px;
+  gap: 10px;
+  cursor: pointer;
+  position: relative;
+  z-index: 1;
 }
-.timeline-dot {
-  width: 12px;
-  height: 12px;
+
+.flow-step-tag {
+  font-size: 12px;
+  font-weight: 600;
+  color: #ccc;
+  text-align: center;
+  line-height: 1.35;
+  min-height: 2.7em;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  word-break: keep-all;
+  padding: 0 4px;
+  transition: color 0.2s;
+}
+.flow-step.passed .flow-step-tag { color: #a89df0; }
+.flow-step.active .flow-step-tag { color: #5a4fcf; font-weight: 700; }
+
+.flow-step-dot {
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
-  border: 2px solid #7c6ef2;
+  border: 2px solid #d0c9f8;
   background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: #ccc;
+  transition: all 0.25s ease;
   flex-shrink: 0;
-  margin-top: 4px;
 }
-.timeline-line {
-  width: 2px;
-  flex: 1;
-  background: #e0daf8;
-  min-height: 24px;
-  margin: 4px 0;
-}
-.timeline-content { flex: 1; padding-bottom: 28px; }
-.flow-tag {
-  display: inline-block;
+.flow-step.passed .flow-step-dot {
   background: #7c6ef2;
+  border-color: #7c6ef2;
   color: #fff;
-  font-size: 11px;
-  padding: 2px 10px;
-  border-radius: 12px;
-  margin-bottom: 10px;
 }
+.flow-step.active .flow-step-dot {
+  background: #fff;
+  border-color: #7c6ef2;
+  color: #6b5ce7;
+  box-shadow: 0 0 0 5px rgba(124, 110, 242, 0.16);
+  transform: scale(1.1);
+}
+
+/* 선택된 로그 카드 */
+.flow-card {
+  background: #fff;
+  border: 1px solid #e0daf8;
+  border-radius: 14px;
+  padding: 22px 24px;
+  box-shadow: 0 2px 16px rgba(124, 110, 242, 0.08);
+}
+
+.flow-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.flow-card-tag {
+  font-size: 12px;
+  font-weight: 700;
+  color: #7c6ef2;
+  background: #f3f0ff;
+  border-radius: 20px;
+  padding: 3px 10px;
+}
+.flow-card-meta {
+  font-size: 12px;
+  color: #bbb;
+}
+
 .flow-quote {
-  margin: 0 0 8px;
-  padding: 10px 14px;
-  background: #fafafa;
-  border: 1px solid #ebebeb;
-  border-radius: 8px;
+  margin: 0 0 14px;
+  padding: 12px 16px;
+  background: #faf9ff;
+  border: 1px solid #e8e4fb;
+  border-radius: 10px;
   font-size: 14px;
   color: #333;
   font-style: italic;
-  line-height: 1.75;
+  line-height: 1.8;
 }
 .flow-insight {
   font-size: 13px;
   color: #666;
-  line-height: 1.75;
+  line-height: 1.8;
   margin: 0;
 }
 
-/* ③ 2열 레이아웃 */
-.two-col-section {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 32px;
-  margin-bottom: 44px;
+/* 카드 페이드 트랜지션 */
+.flow-fade-enter-active,
+.flow-fade-leave-active {
+  transition: opacity 0.2s ease, transform 0.2s ease;
 }
-.col-section { margin-bottom: 0; }
+.flow-fade-enter-from { opacity: 0; transform: translateY(6px); }
+.flow-fade-leave-to   { opacity: 0; transform: translateY(-4px); }
 
-/* 반복된 주제 */
-.themes-list { display: flex; flex-direction: column; gap: 16px; }
-.theme-item {}
-.theme-header-row {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 6px;
-}
-.theme-name { font-size: 14px; font-weight: 600; color: #222; }
-.theme-pct  { font-size: 12px; color: #7c6ef2; font-weight: 600; }
-.progress-bar {
-  height: 6px;
-  background: #ebe8fb;
-  border-radius: 4px;
+/* AI 독서 해설 */
+.flow-analysis-wrap {
+  margin-top: 12px;
+  border-radius: 14px;
   overflow: hidden;
-  margin-bottom: 6px;
+  border: 1px solid #ede9fb;
+  box-shadow: 0 2px 12px rgba(124, 110, 242, 0.06);
 }
-.progress-fill {
-  height: 100%;
-  background: #7c6ef2;
-  border-radius: 4px;
-  transition: width 0.5s ease;
-}
-.theme-desc { font-size: 12px; color: #777; line-height: 1.65; margin: 0; }
-
-/* 나는 어떤 독자였나 */
-.style-list { display: flex; flex-direction: column; gap: 14px; }
-.style-card {
+.analysis-header {
   display: flex;
-  gap: 12px;
-  align-items: flex-start;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 20px;
+  background: linear-gradient(135deg, #f5f3ff, #ede9fb);
+  border-bottom: 1px solid #e0daf8;
 }
-.style-icon  { font-size: 20px; flex-shrink: 0; margin-top: 2px; }
-.style-type  { font-size: 14px; font-weight: 700; color: #222; margin: 0 0 4px; }
-.style-desc  { font-size: 13px; color: #666; line-height: 1.7; margin: 0; }
-
-/* ④ 인사이트 3열 */
-.insights-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
+.analysis-bulb {
+  font-size: 20px;
+  display: inline-block;
+  animation: bulb-glow 2.6s ease-in-out infinite;
+  line-height: 1;
 }
-.insight-card {
-  background: #fafafa;
-  border: 1px solid #ebebeb;
-  border-radius: 12px;
-  padding: 18px 16px;
+@keyframes bulb-glow {
+  0%, 100% { filter: drop-shadow(0 0 0 transparent); transform: scale(1); }
+  50%       { filter: drop-shadow(0 0 6px rgba(255, 200, 30, 0.7)); transform: scale(1.15); }
 }
-.insight-icon  { font-size: 22px; margin-bottom: 10px; }
-.insight-title { font-size: 14px; font-weight: 700; color: #222; margin: 0 0 8px; }
-.insight-desc  { font-size: 13px; color: #666; line-height: 1.7; margin: 0; }
+.analysis-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #5a4fcf;
+  letter-spacing: 0.02em;
+}
+.flow-analysis {
+  padding: 18px 20px;
+  background: #faf9ff;
+  font-size: 14px;
+  color: #444;
+  line-height: 1.9;
+  margin: 0;
+  word-break: keep-all;
+}
 
 /* 반응형 */
 @media (max-width: 600px) {
-  .header-card     { flex-direction: column; }
-  .two-col-section { grid-template-columns: 1fr; }
-  .insights-grid   { grid-template-columns: 1fr; }
-  .header-title-row { flex-direction: column; }
+  .header-card            { flex-direction: column; align-items: center; }
+  .cover, .cover-placeholder { width: 130px; height: 190px; }
 }
 </style>

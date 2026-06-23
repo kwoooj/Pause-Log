@@ -9,7 +9,7 @@ INSERT INTO users (user_id, password, email, nickname, profile_image, bio, is_de
 
 INSERT INTO books (isbn, title, author, publisher, cover_url, description, total_pages, is_deleted) VALUES
 ('9788936434120', '소년이 온다', '한강', '창비', 'https://image.aladin.co.kr/product/4086/97/cover/8936434128_1.jpg', '역사의 고통과 기억을 다룬 소설', 216, FALSE),
-('9791192300818', '마흔에 읽는 쇼펜하우어', '강용수', '유노북스', 'https://image.aladin.co.kr/product/32354/22/cover/8954699073_1.jpg', '삶과 마음을 돌아보는 철학 에세이', 280, FALSE),
+('9791192300818', '마흔에 읽는 쇼펜하우어', '강용수', '유노북스', 'https://image.aladin.co.kr/product/32361/59/cover500/k592935565_3.jpg', '삶과 마음을 돌아보는 철학 에세이', 280, FALSE),
 ('9788901260716', '트렌드 코리아 2024', '김난도 외', '미래의창', 'https://image.aladin.co.kr/product/32536/94/cover/8901260719_1.jpg', '소비 트렌드를 전망하는 책', 432, FALSE);
 
 INSERT INTO user_books (user_id, isbn, status, current_page, read_start_date, read_complete_date) VALUES
