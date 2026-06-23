@@ -90,8 +90,9 @@ const submit = async () => {
     await api.post('/auth/find-password', { userId: form.userId, email: form.email });
     sent.value = true;
   } catch (err) {
-    // 서버는 항상 200을 반환하므로 여기엔 네트워크 오류만 도달
-    serverError.value = '요청 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.';
+    serverError.value = err.response?.status === 404
+      ? '일치하는 회원 정보가 없습니다. 아이디와 이메일을 확인해주세요.'
+      : '요청 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.';
   } finally {
     loading.value = false;
   }

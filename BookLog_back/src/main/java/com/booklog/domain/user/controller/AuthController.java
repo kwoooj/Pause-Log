@@ -59,8 +59,10 @@ public class AuthController {
     @Operation(summary = "비밀번호 찾기 — 아이디·이메일 확인 및 재설정 링크 발송")
     @PostMapping("/find-password")
     public ResponseEntity<String> findPassword(@Valid @RequestBody UserDto.FindPasswordRequest request) {
-        // 결과와 무관하게 항상 동일 응답 (계정 존재 여부 노출 방지)
-        userService.verifyUserForPasswordReset(request.getUserId(), request.getEmail());
+        boolean matched = userService.verifyUserForPasswordReset(request.getUserId(), request.getEmail());
+        if (!matched) {
+            return ResponseEntity.status(404).body("일치하는 회원 정보가 없습니다.");
+        }
         return ResponseEntity.ok("이메일을 확인해주세요.");
     }
 
