@@ -94,17 +94,13 @@
         v-if="parsedSummary.flowSegments?.length"
         class="report-section"
       >
-        <h2 class="section-title">생각의 흐름 변화</h2>
-
         <!-- 수평 타임라인 -->
         <div class="flow-timeline">
           <!-- 스텝 레일 -->
           <div class="flow-rail">
-            <!-- 트랙 라인 (뒤에 깔림) -->
             <div class="flow-track-bg">
               <div class="flow-track-fill" :style="{ width: flowProgressWidth }" />
             </div>
-            <!-- 각 스텝 -->
             <div
               v-for="(seg, i) in parsedSummary.flowSegments"
               :key="'step-' + i"
@@ -117,28 +113,39 @@
             </div>
           </div>
 
-          <!-- 선택된 카드 -->
-          <Transition name="flow-fade" mode="out-in">
-            <div class="flow-card" :key="currentFlowIndex">
+          <!-- 전체 로그 카드 (선택된 것만 강조) -->
+          <div class="flow-cards">
+            <div
+              v-for="(seg, i) in parsedSummary.flowSegments"
+              :key="'card-' + i"
+              class="flow-card"
+              :class="{ active: i === currentFlowIndex }"
+              @click="currentFlowIndex = i"
+            >
               <div class="flow-card-top">
-                <span class="flow-card-tag">{{ parsedSummary.flowSegments[currentFlowIndex].tag }}</span>
+                <span class="flow-card-tag">{{ seg.tag }}</span>
                 <span class="flow-card-meta">
-                  <span v-if="parsedSummary.flowSegments[currentFlowIndex].pageNum">p.{{ parsedSummary.flowSegments[currentFlowIndex].pageNum }}</span>
-                  <span v-if="parsedSummary.flowSegments[currentFlowIndex].logDate"> · {{ parsedSummary.flowSegments[currentFlowIndex].logDate }}</span>
+                  <span v-if="seg.pageNum">p.{{ seg.pageNum }}</span>
+                  <span v-if="seg.logDate"> · {{ seg.logDate }}</span>
                 </span>
               </div>
-              <blockquote class="flow-quote">"{{ parsedSummary.flowSegments[currentFlowIndex].mainLog }}"</blockquote>
-              <p class="flow-insight">{{ parsedSummary.flowSegments[currentFlowIndex].insight }}</p>
+              <blockquote class="flow-quote">"{{ seg.mainLog }}"</blockquote>
+              <p class="flow-insight">{{ seg.insight }}</p>
             </div>
-          </Transition>
+          </div>
         </div>
 
-        <!-- AI 흐름 분석 -->
-        <div v-if="parsedSummary.flowAnalysis" class="flow-analysis-wrap">
-          <div class="analysis-header">
+      </section>
+
+      <!-- AI 흐름 분석 — 독립 섹션 -->
+      <section v-if="parsedSummary?.flowAnalysis" class="analysis-section">
+        <div class="analysis-section-divider">
+          <span class="analysis-divider-label">
             <span class="analysis-bulb">💡</span>
-            <span class="analysis-title">AI 독서 해설</span>
-          </div>
+            AI 독서 해설
+          </span>
+        </div>
+        <div class="flow-analysis-wrap">
           <p class="flow-analysis">{{ parsedSummary.flowAnalysis }}</p>
         </div>
       </section>
@@ -297,16 +304,29 @@ function restorePreviousReport() {
   }
 }
 
+function handleKeydown(e) {
+  const segs = parsedSummary.value?.flowSegments
+  if (!segs) return
+  if (e.key === 'ArrowLeft') {
+    e.preventDefault()
+    if (currentFlowIndex.value > 0) currentFlowIndex.value--
+  } else if (e.key === 'ArrowRight') {
+    e.preventDefault()
+    if (currentFlowIndex.value < segs.length - 1) currentFlowIndex.value++
+  }
+}
+
 onMounted(async () => {
   await Promise.all([loadReport(), loadBook(), loadReadingPeriod()])
-  // 마운트 시 이미 PENDING 상태면 폴링 시작
   if (report.value?.status === 'PENDING') {
     startPolling()
   }
+  window.addEventListener('keydown', handleKeydown)
 })
 
 onUnmounted(() => {
   stopPolling()
+  window.removeEventListener('keydown', handleKeydown)
 })
 </script>
 
@@ -567,100 +587,162 @@ onUnmounted(() => {
   transform: scale(1.1);
 }
 
-/* 선택된 로그 카드 */
+/* 전체 카드 목록 */
+.flow-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* 기본(비활성) 카드 */
 .flow-card {
+  background: #fafafa;
+  border: 1px solid #ebebeb;
+  border-radius: 12px;
+  padding: 12px 16px;
+  cursor: pointer;
+  transition: padding 0.25s ease, border-color 0.25s ease,
+              box-shadow 0.25s ease, background 0.25s ease;
+}
+
+/* 활성 카드 */
+.flow-card.active {
   background: #fff;
-  border: 1px solid #e0daf8;
-  border-radius: 14px;
-  padding: 22px 24px;
-  box-shadow: 0 2px 16px rgba(124, 110, 242, 0.08);
+  border-color: #c4baff;
+  box-shadow: 0 3px 16px rgba(124, 110, 242, 0.12);
+  padding: 20px 22px;
 }
 
 .flow-card-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
+  transition: margin-bottom 0.25s ease;
 }
+.flow-card.active .flow-card-top { margin-bottom: 14px; }
+
+/* 태그 배지 */
 .flow-card-tag {
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: 600;
+  color: #ccc;
+  background: #f4f4f4;
+  border-radius: 20px;
+  padding: 2px 9px;
+  transition: color 0.2s, background 0.2s;
+}
+.flow-card.active .flow-card-tag {
   color: #7c6ef2;
   background: #f3f0ff;
-  border-radius: 20px;
-  padding: 3px 10px;
-}
-.flow-card-meta {
-  font-size: 12px;
-  color: #bbb;
 }
 
+/* 메타 */
+.flow-card-meta {
+  font-size: 11px;
+  color: #ddd;
+  transition: color 0.2s;
+}
+.flow-card.active .flow-card-meta { color: #bbb; }
+
+/* 인용구 */
 .flow-quote {
-  margin: 0 0 14px;
-  padding: 12px 16px;
-  background: #faf9ff;
-  border: 1px solid #e8e4fb;
-  border-radius: 10px;
-  font-size: 14px;
-  color: #333;
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  background: #f4f4f4;
+  border: 1px solid #ebebeb;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #ccc;
   font-style: italic;
+  line-height: 1.7;
+  transition: font-size 0.25s ease, color 0.25s ease,
+              background 0.25s ease, border-color 0.25s ease,
+              padding 0.25s ease, margin-bottom 0.25s ease;
+}
+.flow-card.active .flow-quote {
+  background: #faf9ff;
+  border-color: #e0daf8;
+  color: #333;
+  font-size: 14px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
   line-height: 1.8;
 }
+
+/* 감상 */
 .flow-insight {
+  font-size: 12px;
+  color: #ccc;
+  line-height: 1.7;
+  margin: 0;
+  transition: font-size 0.25s ease, color 0.25s ease;
+}
+.flow-card.active .flow-insight {
   font-size: 13px;
   color: #666;
   line-height: 1.8;
-  margin: 0;
 }
 
-/* 카드 페이드 트랜지션 */
-.flow-fade-enter-active,
-.flow-fade-leave-active {
-  transition: opacity 0.2s ease, transform 0.2s ease;
+/* AI 독서 해설 독립 섹션 */
+.analysis-section {
+  margin-top: 48px;
 }
-.flow-fade-enter-from { opacity: 0; transform: translateY(6px); }
-.flow-fade-leave-to   { opacity: 0; transform: translateY(-4px); }
 
-/* AI 독서 해설 */
-.flow-analysis-wrap {
-  margin-top: 12px;
-  border-radius: 14px;
-  overflow: hidden;
-  border: 1px solid #ede9fb;
-  box-shadow: 0 2px 12px rgba(124, 110, 242, 0.06);
-}
-.analysis-header {
+/* 구분선 + 라벨 */
+.analysis-section-divider {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 14px 20px;
-  background: linear-gradient(135deg, #f5f3ff, #ede9fb);
-  border-bottom: 1px solid #e0daf8;
+  gap: 0;
+  margin-bottom: 20px;
+}
+.analysis-section-divider::before,
+.analysis-section-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to right, transparent, #e0daf8);
+}
+.analysis-section-divider::after {
+  background: linear-gradient(to left, transparent, #e0daf8);
+}
+.analysis-divider-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 16px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #a89df0;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
 }
 .analysis-bulb {
-  font-size: 20px;
+  font-size: 14px;
   display: inline-block;
-  animation: bulb-glow 2.6s ease-in-out infinite;
+  animation: bulb-glow 2.8s ease-in-out infinite;
   line-height: 1;
 }
 @keyframes bulb-glow {
   0%, 100% { filter: drop-shadow(0 0 0 transparent); transform: scale(1); }
-  50%       { filter: drop-shadow(0 0 6px rgba(255, 200, 30, 0.7)); transform: scale(1.15); }
+  50%       { filter: drop-shadow(0 0 5px rgba(255, 200, 30, 0.65)); transform: scale(1.2); }
 }
-.analysis-title {
-  font-size: 13px;
-  font-weight: 700;
-  color: #5a4fcf;
-  letter-spacing: 0.02em;
+
+/* 분석 카드 */
+.flow-analysis-wrap {
+  background: #f8f6ff;
+  border: 1px solid #e4dffa;
+  border-radius: 14px;
+  padding: 24px 28px;
+  box-shadow: 0 2px 12px rgba(124, 110, 242, 0.05);
 }
 .flow-analysis {
-  padding: 18px 20px;
-  background: #faf9ff;
-  font-size: 14px;
-  color: #444;
-  line-height: 1.9;
+  font-size: 14.5px;
+  color: #2a2a2a;
+  line-height: 2.05;
   margin: 0;
   word-break: keep-all;
+  letter-spacing: -0.01em;
 }
 
 /* 반응형 */
