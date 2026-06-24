@@ -1,17 +1,13 @@
-<!-- 주간 인기 도서의 로딩, 오류, 빈 결과, 정상 목록을 렌더링하는 제안 코드 -->
-
+<!-- 주간 인기 도서 — 다크 카드 스타일 -->
 <template>
   <section class="popular-section">
     <div class="section-head">
-      <div>
-        <h2 class="section-title">주간 인기 도서</h2>
-        <p class="section-sub muted">최근 일주일 동안 로그가 가장 많이 작성된 도서입니다.</p>
-      </div>
-      <router-link to="/book" class="btn outline">전체 보기</router-link>
+      <h2 class="section-title">이번 주 가장 많이 머문 책</h2>
+      <router-link to="/book" class="see-all">전체 보기 →</router-link>
     </div>
 
-    <p v-if="loading" class="state-message">주간 인기 도서를 불러오는 중입니다.</p>
-    <div v-else-if="error" class="state-message error">
+    <p v-if="loading" class="state-message">인기 도서를 불러오는 중입니다.</p>
+    <div v-else-if="error" class="state-message error-msg">
       <p>{{ error }}</p>
       <button type="button" class="btn outline" @click="emit('retry')">다시 시도</button>
     </div>
@@ -27,17 +23,24 @@
         class="popular-book-card"
         @click="emit('select', book.isbn)"
       >
-        <span class="rank">{{ index + 1 }}</span>
-        <img
-          v-if="book.coverUrl"
-          :src="book.coverUrl"
-          :alt="`${book.title || '도서'} 표지`"
-          class="popular-cover"
-        />
-        <div v-else class="popular-cover cover-placeholder">표지 없음</div>
-        <strong>{{ book.title || '제목 정보 없음' }}</strong>
-        <span>{{ book.author || '저자 미상' }}</span>
-        <span>로그 {{ book.logCount ?? 0 }}개</span>
+        <!-- 표지 -->
+        <div class="cover-wrap">
+          <img
+            v-if="book.coverUrl"
+            :src="book.coverUrl"
+            :alt="`${book.title || '도서'} 표지`"
+            class="popular-cover"
+          />
+          <div v-else class="popular-cover cover-empty" />
+
+          <!-- 로그 수 뱃지 -->
+          <span class="rank-badge">{{ book.logCount ?? 0 }}</span>
+
+          <!-- 책 제목 오버레이 -->
+          <div class="cover-overlay">
+            <span class="book-title-overlay">{{ book.title || '제목 정보 없음' }}</span>
+          </div>
+        </div>
       </button>
     </div>
   </section>
@@ -54,18 +57,141 @@ const emit = defineEmits(['retry', 'select']);
 </script>
 
 <style scoped>
-.popular-section { margin-bottom: var(--space-xl); }
-.section-head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: var(--space-md); }
-.section-title { margin: 0 0 4px; font-size: 20px; font-weight: 600; }
-.section-sub { margin: 0; font-size: 14px; }
-.state-message { padding: var(--space-lg); text-align: center; }
-.state-message.error { color: var(--color-danger); }
-.popular-books { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-md); }
-.popular-book-card { position: relative; display: flex; flex-direction: column; gap: var(--space-xs); padding: var(--space-sm); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); color: inherit; text-align: left; cursor: pointer; }
-.popular-cover { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: var(--radius-sm); }
-.cover-placeholder { display: flex; align-items: center; justify-content: center; background: var(--color-muted); }
-.rank { position: absolute; top: var(--space-sm); left: var(--space-sm); z-index: 1; padding: 2px 7px; border-radius: var(--radius-sm); background: var(--color-primary); color: white; }
-@media (max-width: 960px) { .popular-books { grid-template-columns: repeat(3, 1fr); } }
-@media (max-width: 720px) { .popular-books { grid-template-columns: repeat(2, 1fr); } .section-head { align-items: flex-start; flex-direction: column; gap: var(--space-sm); } }
+/* ── 섹션 레이아웃 ──────────────────────────────────────────────── */
+.popular-section {
+  margin-bottom: var(--space-xl);
+}
+
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--space-md);
+}
+
+.section-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--color-text-main);
+}
+
+.see-all {
+  font-size: 13px;
+  color: var(--color-text-sub);
+  transition: color 0.15s;
+}
+
+.see-all:hover {
+  color: var(--color-text-main);
+}
+
+/* ── 상태 메시지 ────────────────────────────────────────────────── */
+.state-message {
+  padding: var(--space-lg);
+  text-align: center;
+  color: var(--color-text-sub);
+}
+
+.error-msg {
+  color: var(--color-danger);
+}
+
+/* ── 그리드 ─────────────────────────────────────────────────────── */
+.popular-books {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-md);
+}
+
+/* ── 카드 ───────────────────────────────────────────────────────── */
+.popular-book-card {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+
+.cover-wrap {
+  position: relative;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  aspect-ratio: 2 / 3;
+  background: #2A2A2E;
+}
+
+/* ── 표지 이미지 ────────────────────────────────────────────────── */
+.popular-cover {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cover-empty {
+  width: 100%;
+  height: 100%;
+  background: #2A2A2E;
+}
+
+/* ── 로그 수 뱃지 ───────────────────────────────────────────────── */
+.rank-badge {
+  position: absolute;
+  top: var(--space-sm);
+  left: var(--space-sm);
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  backdrop-filter: blur(4px);
+}
+
+/* ── 제목 오버레이 ──────────────────────────────────────────────── */
+.cover-overlay {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: var(--space-md) var(--space-sm) var(--space-sm);
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.72) 0%, transparent 100%);
+}
+
+.book-title-overlay {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #F4F4F5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── 호버 ───────────────────────────────────────────────────────── */
+.popular-book-card:hover .cover-wrap {
+  transform: translateY(-2px);
+  transition: transform 0.2s ease;
+}
+
+/* ── 반응형 ─────────────────────────────────────────────────────── */
+@media (max-width: 960px) {
+  .popular-books {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 720px) {
+  .popular-books {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .section-head {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: var(--space-sm);
+  }
+}
 </style>
 

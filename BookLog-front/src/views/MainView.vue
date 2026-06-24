@@ -1,13 +1,25 @@
 <template>
   <div class="page">
 
-    <!-- ① 히어로 -->
+    <!-- ① 히어로 — 2컬럼 (텍스트 | 이주의 문장 슬라이드) -->
     <section class="hero">
-      <h1 class="hero-heading">같은 구절을 읽은 사람들은<br>어떤 생각을 했을까?</h1>
-      <p class="hero-sub">인상 깊은 구절을 기록하고, 다른 사람들의 생각을 발견해보세요.</p>
-      <div class="hero-actions">
-        <button class="btn primary" @click="handleStart">기록 시작하기</button>
-        <button class="btn outline" @click="scrollToHowItWorks">서비스 소개</button>
+      <div class="hero-left">
+        <span class="hero-tag">DIGITAL SLOW-LIVING</span>
+        <h1 class="hero-heading">멈춰선 문장에<br>생각을 포개다</h1>
+        <p class="hero-sub">인상 깊은 구절을 기록하고, 같은 자리에 머문 사람들의 생각과 교환하세요.</p>
+        <div class="hero-actions">
+          <button class="btn primary" @click="handleStart">기록 시작하기</button>
+          <button class="btn outline" @click="scrollToHowItWorks">서비스 소개</button>
+        </div>
+      </div>
+      <div class="hero-right">
+        <WeeklyQuotesSection
+          :quotes="weeklyQuotes"
+          :loading="weeklyQuotesLoading"
+          :error="weeklyQuotesError"
+          @retry="loadWeeklyQuotes"
+          @select="openQuote"
+        />
       </div>
     </section>
 
@@ -51,14 +63,7 @@
     </section>
     -->
 
-    <!-- ③ 오늘의 문장들 -->
-    <WeeklyQuotesSection
-      :quotes="weeklyQuotes"
-      :loading="weeklyQuotesLoading"
-      :error="weeklyQuotesError"
-      @retry="loadWeeklyQuotes"
-      @select="openQuote"
-    />
+    <!-- ③ 이주의 문장은 히어로 우측으로 이동됨 -->
     
     <!-- 
     <section v-if="quotes.length" class="quotes-section">
@@ -203,32 +208,54 @@ const scrollToHowItWorks = () => {
  * 현재 단계에서는 기존 실행 스타일을 유지하기 위해 이동이나 삭제를 수행하지 않는다.
  * 정적 로직 검사 결과: 신규 컴포넌트의 scoped 스타일에 동일 계열 선택자가 정의되어 스타일 책임이 분리된다.
  */
-/* ── 히어로 ──────────────────────────────────────────────────────── */
+/* ── 히어로 — 2컬럼 ─────────────────────────────────────────────── */
 .hero {
-  text-align: center;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-xl);
+  align-items: center;
   padding: var(--space-2xl) 0 var(--space-xl);
 }
 
+.hero-left {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.hero-tag {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--color-text-sub);
+  text-transform: uppercase;
+}
+
 .hero-heading {
-  font-size: 36px;
-  font-weight: 700;
-  line-height: 1.3;
+  font-size: 44px;
+  font-weight: 800;
+  line-height: 1.2;
   color: var(--color-text-main);
-  max-width: 560px;
-  margin: 0 auto var(--space-md);
+  margin: 0;
+  word-break: keep-all;
 }
 
 .hero-sub {
-  font-size: 16px;
+  font-size: 15px;
   color: var(--color-text-sub);
-  margin: 0 0 var(--space-lg);
+  line-height: 1.7;
+  margin: 0;
+  max-width: 360px;
 }
 
 .hero-actions {
   display: flex;
   gap: var(--space-sm);
-  justify-content: center;
   flex-wrap: wrap;
+}
+
+.hero-right {
+  width: 100%;
 }
 
 /* ── How It Works ───────────────────────────────────────────────── */
@@ -295,6 +322,20 @@ const scrollToHowItWorks = () => {
 }
 
 /* ── 반응형 ─────────────────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .hero {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-heading {
+    font-size: 34px;
+  }
+
+  .hero-right {
+    max-width: 520px;
+  }
+}
+
 @media (max-width: 720px) {
   .hero-heading {
     font-size: 28px;
