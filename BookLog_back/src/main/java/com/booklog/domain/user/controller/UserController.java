@@ -26,6 +26,39 @@ public class UserController {
 
     private final UserService userService;
 
+    @Operation(summary = "아이디 중복 확인", description = "사용 가능하면 200, 중복이면 409 반환")
+    @GetMapping("/check-id")
+    public ResponseEntity<Void> checkUserId(@RequestParam String userId) {
+        if (userService.isUserIdTaken(userId)) {
+            return ResponseEntity.status(409).build();
+        }
+        return ResponseEntity.ok().build();
+    }
+
+    @Operation(summary = "닉네임 중복 확인",
+               description = "사용 가능하면 200, 중복이면 409. excludeUserId 전달 시 해당 유저 제외(프로필 수정용)")
+    @GetMapping("/check-nickname")
+    public ResponseEntity<Void> checkNickname(
+            @RequestParam String nickname,
+            @RequestParam(required = false) String excludeUserId) {
+        if (userService.isNicknameTaken(nickname, excludeUserId)) {
+            return ResponseEntity.status(409).build();
+        }
+        return ResponseEntity.ok().build();
+    }
+
+    @Operation(summary = "이메일 중복 확인",
+               description = "사용 가능하면 200, 중복이면 409. excludeUserId 전달 시 해당 유저 제외(프로필 수정용)")
+    @GetMapping("/check-email")
+    public ResponseEntity<Void> checkEmail(
+            @RequestParam String email,
+            @RequestParam(required = false) String excludeUserId) {
+        if (userService.isEmailTaken(email, excludeUserId)) {
+            return ResponseEntity.status(409).build();
+        }
+        return ResponseEntity.ok().build();
+    }
+
     @Operation(summary = "내 정보 조회")
     @GetMapping("/me")
     public ResponseEntity<UserDto.Response> getMyInfo(@AuthenticationPrincipal String currentUserId) {

@@ -56,6 +56,23 @@ public class AuthController {
         return ResponseEntity.ok(new AuthDto.TokenResponse(newAccessToken));
     }
 
+    @Operation(summary = "비밀번호 찾기 — 아이디·이메일 확인 및 재설정 링크 발송")
+    @PostMapping("/find-password")
+    public ResponseEntity<String> findPassword(@Valid @RequestBody UserDto.FindPasswordRequest request) {
+        boolean matched = userService.verifyUserForPasswordReset(request.getUserId(), request.getEmail());
+        if (!matched) {
+            return ResponseEntity.status(404).body("일치하는 회원 정보가 없습니다.");
+        }
+        return ResponseEntity.ok("이메일을 확인해주세요.");
+    }
+
+    @Operation(summary = "비밀번호 재설정 — 토큰 검증 후 비밀번호 변경")
+    @PostMapping("/reset-password")
+    public ResponseEntity<String> resetPassword(@Valid @RequestBody UserDto.ResetPasswordRequest request) {
+        userService.resetPassword(request.getToken(), request.getNewPassword());
+        return ResponseEntity.ok("비밀번호가 변경되었습니다.");
+    }
+
     @Operation(summary = "로그아웃")
     @PostMapping("/logout")
     public ResponseEntity<String> logout(

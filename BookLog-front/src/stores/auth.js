@@ -65,6 +65,20 @@ export const useAuthStore = defineStore('auth', () => {
   // - 복구 성공 시 user와 accessToken이 모두 존재해 기존 isLoggedIn 계산식이 true가 된다.
   // - 복구 실패 시 로컬 상태를 정리하고 false를 반환하므로 라우터 가드가 로그인 화면으로 이동할 수 있다.
 
+  /** 소셜 로그인: OAuthCallbackView 에서 서버 콜백 응답을 받아 세션 설정 */
+  const socialLogin = (loginResponse) => {
+    accessToken.value = loginResponse.accessToken;
+    authInitialized.value = true;
+    user.value = {
+      userId:       loginResponse.userId,
+      nickname:     loginResponse.nickname,
+      profileImage: loginResponse.profileImage,
+      bio:          loginResponse.bio,
+      provider:     loginResponse.provider ?? 'LOCAL',
+    };
+    sessionStorage.setItem(USER_KEY, JSON.stringify(user.value));
+  };
+
   const login = async ({ userId, password }) => {
     const { data } = await api.post('/auth/login', { userId, password });
     accessToken.value = data.accessToken;
@@ -72,10 +86,11 @@ export const useAuthStore = defineStore('auth', () => {
     // 실제 적용 시 정상 로그인을 초기화 완료 상태로 표시한다.
     authInitialized.value = true;
     user.value = {
-      userId: data.userId,
-      nickname: data.nickname,
+      userId:       data.userId,
+      nickname:     data.nickname,
       profileImage: data.profileImage,
-      bio: data.bio,
+      bio:          data.bio,
+      provider:     data.provider ?? 'LOCAL',
     };
     sessionStorage.setItem(USER_KEY, JSON.stringify(user.value));
     return data;
@@ -114,15 +129,16 @@ export const useAuthStore = defineStore('auth', () => {
   // authInitialized, restoreSession, clearSession,
   // [정적 로직 검사 결과] 라우터와 Axios 인터셉터가 store 내부 상태를 직접 수정하지 않고 공개 action을 사용한다.
   // [검증 결과] 주석 추가 후 `npm.cmd run build`가 성공했으며 Refresh 응답과 /users/me 백엔드 경로가 존재함을 확인했다.
-  return { 
-    accessToken, 
-    user, 
-    isLoggedIn, 
-    login, 
-    signup, 
-    setAccessToken, 
-    setUser, 
-    logout, 
+  return {
+    accessToken,
+    user,
+    isLoggedIn,
+    login,
+    socialLogin,
+    signup,
+    setAccessToken,
+    setUser,
+    logout,
     authInitialized,
     restoreSession,
     clearSession, };

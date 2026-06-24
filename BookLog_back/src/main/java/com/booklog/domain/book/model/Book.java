@@ -22,7 +22,9 @@ public class Book {
     private String coverUrl;      // 도서 표지 이미지 URL
     private String description;   // 도서 소개 및 줄거리
     private int totalPages;       // 총 페이지 수 (독서 진행률 계산의 핵심 기준점)
-    private boolean isDeleted; // [추가] 판권 만료 등 Soft Delete용 플래그
+    private boolean isDeleted;    // [추가] 판권 만료 등 Soft Delete용 플래그
+    private String shortSummary;  // AI 생성 요약 소개글
+    private String keyword;       // AI 생성 핵심 키워드 (쉼표 구분, 최대 3개)
 
     /**
      * 비즈니스 로직: 도서 정보 업데이트가 필요한 경우를 대비한 메서드
@@ -47,5 +49,11 @@ public class Book {
     // [추가] 판권 만료 처리 (Soft Delete)
     public void expireCopyright() {
         this.isDeleted = true;
+    }
+
+    // AI 생성 요약 소개글 + 키워드 업데이트 (기존 도서 on-demand 보완용)
+    public void updateSummary(String shortSummary, String keyword) {
+        this.shortSummary = shortSummary;
+        this.keyword = keyword;
     }
 }

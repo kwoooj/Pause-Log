@@ -38,20 +38,43 @@
             id="nickname"
             v-model="profile.nickname"
             class="input"
-            placeholder="닉네임"
+            :class="{ 'is-error': nicknameError }"
+            placeholder="2~20자"
+            maxlength="20"
+            @input="nicknameAvailable = false; nicknameError = '';"
+            @blur="validateNickname"
           />
+          <p v-if="nicknameError" class="error-msg">{{ nicknameError }}</p>
+          <p v-else-if="nicknameAvailable" class="success-msg">사용 가능한 닉네임입니다.</p>
         </div>
 
         <!-- 이메일 -->
         <div class="form-field">
-          <label for="email">이메일</label>
-          <input
-            id="email"
-            v-model="profile.email"
-            class="input"
-            type="email"
-            placeholder="이메일"
-          />
+          <label>이메일</label>
+          <!-- 소셜 회원: 읽기 전용 -->
+          <template v-if="isSocial">
+            <input
+              class="input input-readonly"
+              :value="profile.email || '이메일 정보 없음'"
+              readonly
+              disabled
+            />
+            <p class="field-hint">
+              {{ providerLabel }} 계정 이메일은 변경할 수 없습니다.
+              이메일을 바꾸려면 {{ providerLabel }} 앱에서 직접 수정해 주세요.
+            </p>
+          </template>
+          <!-- 일반 회원: 수정 가능 -->
+          <template v-else>
+            <EmailInput
+              v-model="profile.email"
+              :has-error="!!emailError"
+              @blur="validateEmail"
+              @update:model-value="() => { emailAvailable = false; emailError = ''; }"
+            />
+            <p v-if="emailError" class="error-msg">{{ emailError }}</p>
+            <p v-else-if="emailAvailable" class="success-msg">사용 가능한 이메일입니다.</p>
+          </template>
         </div>
 
         <!-- bio -->
@@ -81,14 +104,26 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import api from '../../api/index';
 import { fetchMyInfo } from '../../api/mypage';
 import { useAuthStore } from '../../stores/auth';
+import EmailInput from '../../components/common/EmailInput.vue';
 
-const router = useRouter();
+const router    = useRouter();
 const authStore = useAuthStore();
+
+// 소셜 로그인 여부 — 이메일 필드 잠금·저장 시 이메일 제외에 사용
+const isSocial = computed(() =>
+  authStore.user?.provider && authStore.user.provider !== 'LOCAL'
+);
+const providerLabel = computed(() => {
+  const p = authStore.user?.provider;
+  if (p === 'KAKAO') return '카카오';
+  if (p === 'NAVER') return '네이버';
+  return p ?? '';
+});
 
 const profile = reactive({
   nickname:     authStore.user?.nickname     ?? '',
@@ -102,6 +137,64 @@ const profileSuccess   = ref('');
 const imagePreview     = ref('');
 const imageUploadError = ref('');
 const pendingImageFile = ref(null);
+const emailError        = ref('');
+const emailAvailable    = ref(false);
+const nicknameError     = ref('');
+const nicknameAvailable = ref(false);
+
+// @ 뒤 도메인이 실제 형식(TLD 2자 이상)인지 검증하는 정규식
+const EMAIL_RE = /^[^@\s]+@[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?)*\.[a-zA-Z]{2,}$/;
+
+const validateNickname = async () => {
+  nicknameAvailable.value = false;
+  if (!profile.nickname) {
+    // 닉네임 비어있으면 검증 패스 (선택적으로 처리)
+    nicknameError.value = '';
+    return;
+  }
+  if (profile.nickname.length < 2) { nicknameError.value = '2자 이상 입력해주세요.'; return; }
+  if (profile.nickname.length > 20) { nicknameError.value = '20자 이하로 입력해주세요.'; return; }
+  try {
+    await api.get('/users/check-nickname', {
+      params: { nickname: profile.nickname, excludeUserId: authStore.user?.userId },
+    });
+    nicknameError.value = '';
+    nicknameAvailable.value = true;
+  } catch (err) {
+    if (err.response?.status === 409) {
+      nicknameError.value = '이미 사용 중인 닉네임입니다.';
+    } else {
+      nicknameError.value = '닉네임 확인 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.';
+    }
+  }
+};
+
+const validateEmail = async () => {
+  emailAvailable.value = false;
+  if (!profile.email) {
+    // 이메일은 선택 항목 — 비어 있으면 검증 패스
+    emailError.value = '';
+    return;
+  }
+  if (!EMAIL_RE.test(profile.email)) {
+    emailError.value = '유효한 이메일을 입력해주세요. (예: user@gmail.com)';
+    return;
+  }
+  // 형식 통과 → 서버 중복 확인 (본인 userId 제외)
+  try {
+    await api.get('/users/check-email', {
+      params: { email: profile.email, excludeUserId: authStore.user?.userId },
+    });
+    emailError.value = '';
+    emailAvailable.value = true;
+  } catch (err) {
+    if (err.response?.status === 409) {
+      emailError.value = '이미 사용 중인 이메일입니다.';
+    } else {
+      emailError.value = '이메일 확인 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.';
+    }
+  }
+};
 
 const onFileChange = (e) => {
   const file = e.target.files?.[0];
@@ -124,6 +217,14 @@ onMounted(async () => {
 });
 
 const saveProfile = async () => {
+  // 저장 전 최종 검증 (소셜 회원은 이메일 검증 skip)
+  await validateNickname();
+  if (nicknameError.value) return;
+  if (!isSocial.value) {
+    await validateEmail();
+    if (emailError.value) return;
+  }
+
   profileError.value   = '';
   profileSuccess.value = '';
   profileLoading.value = true;
@@ -137,12 +238,17 @@ const saveProfile = async () => {
       profile.profileImage = uploadRes.profileImageUrl;
     }
 
-    await api.put('/users/me', {
+    // 소셜 회원은 email 필드를 payload에서 제외 (백엔드도 동일하게 차단)
+    const payload = {
       nickname:     profile.nickname,
-      email:        profile.email,
       profileImage: profile.profileImage,
       bio:          profile.bio,
-    });
+    };
+    if (!isSocial.value) {
+      payload.email = profile.email;
+    }
+
+    await api.put('/users/me', payload);
     authStore.setUser({
       ...authStore.user,
       nickname:     profile.nickname,
@@ -280,6 +386,21 @@ const saveProfile = async () => {
   color: var(--color-primary);
   font-weight: 600;
   margin: 0 0 var(--space-sm);
+}
+
+/* ── 소셜 회원 읽기 전용 필드 ───────────────────────────────────── */
+.input-readonly {
+  background: var(--color-surface-alt, #f5f5f5);
+  color: var(--color-text-sub);
+  cursor: not-allowed;
+  opacity: 0.75;
+}
+
+.field-hint {
+  font-size: 12px;
+  color: var(--color-text-sub);
+  margin: 4px 0 0;
+  line-height: 1.5;
 }
 
 /* ── 비밀번호 <details> ──────────────────────────────────────────── */

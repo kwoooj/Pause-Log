@@ -35,6 +35,8 @@ public class BookDto {
         private String description;
         private int totalPages;
         private boolean isDeleted;
+        private String shortSummary;
+        private String keyword;
 
         public Book toEntity() {
             return Book.builder()
@@ -46,6 +48,8 @@ public class BookDto {
                     .description(description)
                     .totalPages(totalPages)
                     .isDeleted(isDeleted)
+                    .shortSummary(shortSummary)
+                    .keyword(keyword)
                     .build();
         }
     }
@@ -73,6 +77,8 @@ public class BookDto {
         private String coverUrl;
         private String description;
         private int totalPages;
+        private String shortSummary;
+        private String keyword;
 
         public static Response fromEntity(Book book) {
             return Response.builder()
@@ -83,6 +89,8 @@ public class BookDto {
                     .coverUrl(book.getCoverUrl())
                     .description(book.getDescription())
                     .totalPages(book.getTotalPages())
+                    .shortSummary(book.getShortSummary())
+                    .keyword(book.getKeyword())
                     .build();
         }
     }
