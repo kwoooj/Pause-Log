@@ -26,4 +26,7 @@ public interface CommunityService {
 	 * 역할: 홈 API가 최근 7일 좋아요 Top 5 문장 목록을 조회할 수 있도록 계약을 제공한다.
 	 */
 	List<CommunityDto.WeeklyQuoteResponse> getWeeklyQuotes();
+
+	List<CommunityDto.MyCommentResponse> getMyComments(String userId, int page, int size);
+	List<CommunityDto.MyLikeResponse> getMyLikes(String userId, int page, int size);
 }

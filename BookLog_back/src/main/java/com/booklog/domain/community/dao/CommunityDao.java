@@ -26,6 +26,10 @@ public interface CommunityDao {
     // 단건 조회
     Optional<CommunityDto.CommentResponse> selectCommentResponseById(Integer commentId);
 
+    // --- 내 히스토리 ---
+    List<CommunityDto.MyCommentResponse> selectMyComments(@Param("userId") String userId, @Param("offset") int offset, @Param("limit") int limit);
+    List<CommunityDto.MyLikeResponse> selectMyLikes(@Param("userId") String userId, @Param("offset") int offset, @Param("limit") int limit);
+
     // --- Like (좋아요) ---
     int checkLikeExists(@Param("logId") Integer logId, @Param("userId") String userId);
     void insertLike(@Param("logId") Integer logId, @Param("userId") String userId);

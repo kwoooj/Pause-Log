@@ -143,6 +143,13 @@ public class LibraryServiceImpl implements LibraryService {
         userBookDao.deleteUserBook(userBookId);
     }
 
+    @Override
+    public List<LibraryDto.StatusHistoryResponse> getMyStatusHistory(String userId, int page, int size) {
+        validateAuthenticatedUser(userId);
+        int offset = (page - 1) * size;
+        return userBookDao.selectStatusHistory(userId, offset, size);
+    }
+
     private void validateAuthenticatedUser(String userId) {
         if (userId == null || userId.isBlank()) {
             throw new IllegalArgumentException("인증된 사용자 정보가 없습니다.");

@@ -12,6 +12,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 public class LibraryDto {
 
@@ -89,5 +90,19 @@ public class LibraryDto {
         private Integer progressRate;
         private LocalDate readStartDate;
         private LocalDate readCompleteDate;
+    }
+
+    @Getter
+    @Setter
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Schema(description = "책 상태 히스토리 응답")
+    public static class StatusHistoryResponse {
+        private Integer userBookId;
+        private String isbn;
+        private String title;
+        private ReadingStatus status;
+        private LocalDateTime changedAt;
     }
 }

@@ -1,10 +1,15 @@
 package com.booklog.domain.user.controller;
 
+import com.booklog.domain.community.dto.CommunityDto;
+import com.booklog.domain.community.service.CommunityService;
+import com.booklog.domain.library.dto.LibraryDto;
+import com.booklog.domain.library.service.LibraryService;
 import com.booklog.domain.user.dto.UserDto;
 import com.booklog.domain.user.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -18,6 +23,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
+
 @Tag(name = "User API", description = "회원 관리 API")
 @RestController
 @RequestMapping("/api/v1/users")
@@ -25,6 +32,8 @@ import org.springframework.web.multipart.MultipartFile;
 public class UserController {
 
     private final UserService userService;
+    private final CommunityService communityService;
+    private final LibraryService libraryService;
 
     @Operation(summary = "아이디 중복 확인", description = "사용 가능하면 200, 중복이면 409 반환")
     @GetMapping("/check-id")
@@ -89,5 +98,32 @@ public class UserController {
             @RequestParam("file") MultipartFile file) {
         String imageUrl = userService.uploadProfileImage(currentUserId, file);
         return ResponseEntity.ok(java.util.Map.of("profileImageUrl", imageUrl));
+    }
+
+    @Operation(summary = "내 댓글 히스토리 조회", description = "내가 작성한 댓글 목록을 최신순으로 조회합니다.")
+    @GetMapping("/me/comments")
+    public ResponseEntity<List<CommunityDto.MyCommentResponse>> getMyComments(
+            @AuthenticationPrincipal String currentUserId,
+            @RequestParam(name = "page", defaultValue = "1") @Min(1) int page,
+            @RequestParam(name = "size", defaultValue = "20") @Min(1) int size) {
+        return ResponseEntity.ok(communityService.getMyComments(currentUserId, page, size));
+    }
+
+    @Operation(summary = "내 좋아요 히스토리 조회", description = "내가 좋아요한 로그 목록을 최신순으로 조회합니다.")
+    @GetMapping("/me/likes")
+    public ResponseEntity<List<CommunityDto.MyLikeResponse>> getMyLikes(
+            @AuthenticationPrincipal String currentUserId,
+            @RequestParam(name = "page", defaultValue = "1") @Min(1) int page,
+            @RequestParam(name = "size", defaultValue = "20") @Min(1) int size) {
+        return ResponseEntity.ok(communityService.getMyLikes(currentUserId, page, size));
+    }
+
+    @Operation(summary = "책 상태 히스토리 조회", description = "내 서재 도서의 상태 목록을 등록 최신순으로 조회합니다.")
+    @GetMapping("/me/library/history")
+    public ResponseEntity<List<LibraryDto.StatusHistoryResponse>> getMyLibraryHistory(
+            @AuthenticationPrincipal String currentUserId,
+            @RequestParam(name = "page", defaultValue = "1") @Min(1) int page,
+            @RequestParam(name = "size", defaultValue = "20") @Min(1) int size) {
+        return ResponseEntity.ok(libraryService.getMyStatusHistory(currentUserId, page, size));
     }
 }

@@ -12,11 +12,11 @@ INSERT INTO books (isbn, title, author, publisher, cover_url, description, total
 ('9791192300818', '마흔에 읽는 쇼펜하우어', '강용수', '유노북스', 'https://image.aladin.co.kr/product/32361/59/cover500/k592935565_3.jpg', '삶과 마음을 돌아보는 철학 에세이', 280, FALSE),
 ('9788901260716', '트렌드 코리아 2024', '김난도 외', '미래의창', 'https://image.aladin.co.kr/product/32536/94/cover/8901260719_1.jpg', '소비 트렌드를 전망하는 책', 432, FALSE);
 
-INSERT INTO user_books (user_id, isbn, status, current_page, read_start_date, read_complete_date) VALUES
-('readerkim', '9788936434120', 'COMPLETED', 216, '2025-05-01', '2025-05-15'),
-('readerkim', '9791192300818', 'READING', 120, '2025-05-16', NULL),
-('booklover', '9788936434120', 'READING', 50, '2025-05-10', NULL),
-('pageturner', '9788901260716', 'WISH', 0, NULL, NULL);
+INSERT INTO user_books (user_id, isbn, status, current_page, read_start_date, read_complete_date, updated_at) VALUES
+('readerkim',  '9788936434120', 'COMPLETED', 216, '2025-05-01', '2025-05-15', '2025-05-15 00:00:00'),
+('readerkim',  '9791192300818', 'READING',   120, '2025-05-16', NULL,          '2025-05-16 00:00:00'),
+('booklover',  '9788936434120', 'READING',    50, '2025-05-10', NULL,          '2025-05-10 00:00:00'),
+('pageturner', '9788901260716', 'WISH',         0, NULL,        NULL,          '2025-03-01 11:30:00');
 
 INSERT INTO pause_logs (user_id, isbn, page_num, quoted_text, comment, is_deleted, log_date, created_at) VALUES
 ('readerkim', '9788936434120', 45, '당신이 죽은 뒤 장례식을 치르지 못해 내 삶이 장례식이 되었습니다.', '문장을 읽고 오래 멈췄다. 기억의 무게가 깊게 남았다.', FALSE, '2025-05-05', '2025-05-05 21:00:00'),

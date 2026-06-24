@@ -9,6 +9,40 @@
         VALUES (#{logId}, #{userId}, #{content}, false)
     </insert>
 
+    <select id="selectMyComments" resultType="com.booklog.domain.community.dto.CommunityDto$MyCommentResponse">
+        SELECT c.comment_id AS commentId,
+               c.log_id     AS logId,
+               p.isbn,
+               b.title      AS bookTitle,
+               p.page_num   AS pageNum,
+               c.content,
+               c.created_at AS createdAt
+        FROM pause_log_comments c
+        JOIN pause_logs p ON c.log_id = p.log_id
+        LEFT JOIN books b ON p.isbn = b.isbn
+        WHERE c.user_id = #{userId}
+          AND c.is_deleted = false
+          AND p.is_deleted = false
+        ORDER BY c.created_at DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="selectMyLikes" resultType="com.booklog.domain.community.dto.CommunityDto$MyLikeResponse">
+        SELECT l.log_id AS logId,
+               p.isbn,
+               b.title AS bookTitle,
+               p.page_num AS pageNum,
+               p.quoted_text AS quotedText,
+               l.created_at AS createdAt
+        FROM pause_log_likes l
+        JOIN pause_logs p ON l.log_id = p.log_id
+        LEFT JOIN books b ON p.isbn = b.isbn
+        WHERE l.user_id = #{userId}
+          AND p.is_deleted = false
+        ORDER BY l.created_at DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
     <select id="selectCommentsByLogId" resultType="com.booklog.domain.community.dto.CommunityDto$CommentResponse">
         SELECT c.comment_id AS commentId,
                c.user_id AS userId,

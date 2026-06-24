@@ -2,46 +2,49 @@
   <section class="page">
     <p v-if="error" class="error">{{ error }}</p>
 
-    <!-- ① 프로필 섹션 -->
-    <div class="profile-section">
-      <!-- 아바타 -->
-      <img
-        v-if="profile?.profileImage"
-        :src="profile.profileImage"
-        class="avatar"
-        alt="프로필 이미지"
-      />
-      <div v-else class="avatar avatar-placeholder" />
+    <!-- ① 상단: 프로필 + 최근 활동 좌우 배치 -->
+    <div class="top-row">
+      <div class="profile-section" ref="profileSectionRef">
+        <!-- 상단: 아바타 + 닉네임/bio -->
+        <div class="profile-top">
+          <img
+            v-if="profile?.profileImage"
+            :src="profile.profileImage"
+            class="avatar"
+            alt="프로필 이미지"
+          />
+          <div v-else class="avatar avatar-placeholder" />
 
-      <!-- 텍스트 정보 -->
-      <div class="profile-content">
-        <div class="profile-header">
-          <div>
+          <div class="profile-info">
             <div class="profile-name-row">
               <h2 class="profile-name">{{ profile?.nickname ?? authStore.user?.nickname }}</h2>
-              <!-- 소셜 연동 뱃지 -->
               <span v-if="providerBadge" :class="['provider-badge', `provider-badge--${providerBadge.key}`]">
                 {{ providerBadge.label }}
               </span>
             </div>
             <p v-if="profile?.bio" class="profile-bio">{{ profile.bio }}</p>
           </div>
-          <div class="profile-actions">
-            <router-link to="/my/edit" class="btn outline small">프로필 수정</router-link>
-            <router-link to="/my/settings" class="btn-settings" title="회원정보 수정">
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="3"/>
-                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-              </svg>
-            </router-link>
+        </div>
+
+        <!-- 설정 아이콘 (우상단 절대 배치) -->
+        <div class="settings-menu" ref="settingsMenuRef">
+          <button class="btn-settings" @click="settingsOpen = !settingsOpen" title="설정">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+          </button>
+          <div v-if="settingsOpen" class="settings-dropdown">
+            <router-link to="/my/edit" class="dropdown-item" @click="settingsOpen = false">프로필 수정</router-link>
+            <router-link to="/my/settings" class="dropdown-item" @click="settingsOpen = false">회원정보 수정</router-link>
           </div>
         </div>
 
-        <!-- 통계 행 -->
+        <!-- 하단: 통계 행 -->
         <div class="stats-row">
           <div class="stat-item">
             <span class="number">{{ streak?.currentStreak ?? 0 }}</span>
-            <span class="label muted">연속 스트릭</span>
+            <span class="label muted">Day Streak</span>
           </div>
           <div class="stat-item">
             <span class="number">{{ booksRead }}</span>
@@ -53,6 +56,49 @@
           </div>
         </div>
       </div>
+
+      <!-- 최근 활동 섹션 -->
+      <section class="activity-card recent-activity-card" ref="recentCardRef">
+        <div class="recent-header">
+          <h2 class="section-title" style="margin:0">최근 활동</h2>
+          <div class="activity-tabs">
+            <button
+              v-for="tab in activityTabs"
+              :key="tab.value"
+              :class="['activity-tab', { 'activity-tab--active': activityFilter === tab.value }]"
+              @click="activityFilter = tab.value"
+            >{{ tab.label }}</button>
+          </div>
+        </div>
+
+        <div class="timeline-scroll">
+          <p v-if="filteredRecentActivities.length === 0" class="recent-empty muted">활동 내역이 없습니다.</p>
+          <ul v-else class="timeline-list">
+            <li
+              v-for="(item, idx) in filteredRecentActivities"
+              :key="item.key"
+              class="timeline-item"
+              @click="item.link && router.push(item.link)"
+              :style="item.link ? 'cursor:pointer' : ''"
+            >
+              <!-- 타임라인 좌측: 선 + 점 -->
+              <div class="timeline-left">
+                <div class="tl-dot" :class="`dot-${item.type}`" />
+                <div v-if="idx < filteredRecentActivities.length - 1" class="tl-line" />
+              </div>
+              <!-- 날짜 + 내용 -->
+              <div class="timeline-body">
+                <span class="tl-date muted">{{ item.date }}</span>
+                <div class="tl-content">
+                  <span :class="['recent-badge', `badge-${item.type}`]">{{ item.typeLabel }}</span>
+                  <span class="tl-desc">{{ item.desc }}</span>
+                </div>
+                <p v-if="item.sub" class="tl-sub muted">{{ item.sub }}</p>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </section>
     </div>
 
     <!-- ② Reading Activity (히트맵) -->
@@ -120,10 +166,14 @@
           class="search-input"
           placeholder="구절 또는 코멘트 검색..."
         />
-        <select v-model="sortOrder" class="filter-select">
-          <option value="desc">최신순</option>
-          <option value="asc">오래된순</option>
-        </select>
+        <div class="activity-tabs">
+          <button
+            v-for="tab in sortTabs"
+            :key="tab.value"
+            :class="['activity-tab', { 'activity-tab--active': sortOrder === tab.value }]"
+            @click="sortOrder = tab.value"
+          >{{ tab.label }}</button>
+        </div>
       </div>
 
       <div v-if="filteredActivity.length === 0" class="empty-state" style="padding:var(--space-lg) 0">
@@ -148,12 +198,18 @@
 
       <!-- 페이지 버튼 -->
       <div v-if="totalPages > 1" class="pagination-row">
+        <button class="page-nav" :disabled="currentPage === 1" @click="currentPage--" aria-label="이전">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
         <button
-          v-for="p in totalPages"
+          v-for="p in visiblePages"
           :key="p"
           :class="['page-btn', { active: p === currentPage }]"
           @click="currentPage = p"
         >{{ p }}</button>
+        <button class="page-nav" :disabled="currentPage === totalPages" @click="currentPage++" aria-label="다음">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
       </div>
     </section>
 
@@ -161,7 +217,7 @@
 </template>
 
 <script setup>
-import { onMounted, ref, computed, watch } from 'vue';
+import { onMounted, onUnmounted, nextTick, ref, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '../../stores/auth';
 import { fetchMyInfo, fetchMyStreak, fetchMyHeatmap } from '../../api/mypage';
@@ -173,7 +229,6 @@ const router = useRouter();
 const authStore = useAuthStore();
 const profile = ref(null);
 
-// 소셜 연동 뱃지 정보 — provider 값이 있고 LOCAL이 아닐 때만 표시
 const providerBadge = computed(() => {
   const p = profile.value?.provider ?? authStore.user?.provider;
   if (!p || p === 'LOCAL') return null;
@@ -181,33 +236,138 @@ const providerBadge = computed(() => {
   if (p === 'NAVER') return { key: 'naver', label: '네이버' };
   return { key: 'social', label: p };
 });
+
+// 높이 동기화
+const profileSectionRef = ref(null);
+const recentCardRef = ref(null);
+let profileResizeObserver = null;
+
+const syncRecentCardHeight = () => {
+  if (!profileSectionRef.value || !recentCardRef.value) return;
+  recentCardRef.value.style.height = profileSectionRef.value.offsetHeight + 'px';
+};
+
+// 설정 드롭다운
+const settingsOpen = ref(false);
+const settingsMenuRef = ref(null);
+const handleOutsideClick = (e) => {
+  if (settingsMenuRef.value && !settingsMenuRef.value.contains(e.target)) {
+    settingsOpen.value = false;
+  }
+};
+
 const streak = ref(null);
 const booksRead = ref(0);
 const logsWritten = ref(0);
 const allLogs = ref([]);
 const searchQuery = ref('');
 const sortOrder = ref('desc');
+const sortTabs = [
+  { value: 'desc', label: '최신순' },
+  { value: 'asc',  label: '오래된순' },
+];
 const currentPage = ref(1);
 const PAGE_SIZE = 5;
 const error = ref('');
 
-// ── 책장 (watch·filteredActivity보다 먼저 선언해야 TDZ 오류 방지) ──
+// ── 최근 활동 (통합 타임라인) ─────────────────────────────────────
+const recentActivities = ref([]);
+const activityFilter = ref('all');
+const activityTabs = [
+  { value: 'all',     label: '전체' },
+  { value: 'log',     label: '로그' },
+  { value: 'status',  label: '책 상태' },
+  { value: 'comment', label: '댓글' },
+  { value: 'like',    label: '좋아요' },
+];
+const filteredRecentActivities = computed(() =>
+  activityFilter.value === 'all'
+    ? recentActivities.value
+    : recentActivities.value.filter(a => a.type === activityFilter.value),
+);
+
+const loadRecentActivities = async () => {
+  const all = [];
+
+  // 로그
+  try {
+    const { data } = await fetchMyLogs(1, 20);
+    const logs = Array.isArray(data) ? data : (data?.content ?? []);
+    logs.forEach(log => all.push({
+      key:       `log-${log.logId}`,
+      type:      'log',
+      typeLabel: '로그',
+      desc:      `${log.bookTitle ?? log.isbn} p.${log.pageNum}`,
+      sub:       null,
+      date:      log.logDate ?? log.createdAt?.slice(0, 10) ?? '',
+      link:      `/pauselog/${log.logId}`,
+    }));
+  } catch { /* ignore */ }
+
+  // 책 상태 변경
+  try {
+    const { data } = await api.get('/users/me/library/history', { params: { page: 1, size: 20 } });
+    const list = Array.isArray(data) ? data : (data?.content ?? []);
+    const statusMap = { WISH: '읽고 싶어요', READING: '읽는 중', COMPLETED: '다 읽었어요', STOPPED: '중단' };
+    list.forEach(item => all.push({
+      key:       `status-${item.userBookId}-${item.status}`,
+      type:      'status',
+      typeLabel: '상태',
+      desc:      `${item.title ?? item.bookTitle ?? ''} · ${statusMap[item.status] ?? item.status ?? ''}`,
+      sub:       null,
+      date:      item.changedAt?.slice(0, 10) ?? '',
+      link:      item.isbn ? `/book/${item.isbn}` : null,
+    }));
+  } catch { /* ignore */ }
+
+  // 댓글
+  try {
+    const { data } = await api.get('/users/me/comments', { params: { page: 1, size: 20 } });
+    const list = Array.isArray(data) ? data : (data?.content ?? []);
+    list.forEach(c => all.push({
+      key:       `comment-${c.commentId}`,
+      type:      'comment',
+      typeLabel: '댓글',
+      desc:      `${c.bookTitle ?? c.isbn ?? ''} p.${c.pageNum ?? ''}`,
+      sub:       null,
+      date:      c.createdAt?.slice(0, 10) ?? '',
+      link:      c.logId ? `/pauselog/${c.logId}` : null,
+    }));
+  } catch { /* ignore */ }
+
+  // 좋아요
+  try {
+    const { data } = await api.get('/users/me/likes', { params: { page: 1, size: 20 } });
+    const list = Array.isArray(data) ? data : (data?.content ?? []);
+    list.forEach(l => all.push({
+      key:       `like-${l.logId}`,
+      type:      'like',
+      typeLabel: '좋아요',
+      desc:      `${l.bookTitle ?? ''} p.${l.pageNum ?? ''}`,
+      sub:       null,
+      date:      l.createdAt?.slice(0, 10) ?? '',
+      link:      l.logId ? `/pauselog/${l.logId}` : null,
+    }));
+  } catch { /* ignore */ }
+
+  // 날짜 내림차순 정렬
+  all.sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
+  recentActivities.value = all;
+};
+
+// ── 책장 ──────────────────────────────────────────────────────────
 const shelfBooks   = ref([]);
 const shelfLoading = ref(false);
 const selectedIsbn = ref('');
 
-// 검색·정렬·책 선택 변경 시 1페이지로 초기화
 watch([searchQuery, sortOrder, selectedIsbn], () => { currentPage.value = 1; });
 
 const filteredActivity = computed(() => {
   let list = [...allLogs.value];
-
-  // 책장에서 책 선택 시 해당 책 로그만 표시
   if (selectedIsbn.value) {
     const book = shelfBooks.value.find(b => b.isbn === selectedIsbn.value);
     if (book) list = list.filter(item => item.bookTitle === book.title);
   }
-
   const q = searchQuery.value.trim().toLowerCase();
   if (q) {
     list = list.filter(item =>
@@ -216,21 +376,31 @@ const filteredActivity = computed(() => {
       (item.description ?? '').toLowerCase().includes(q),
     );
   }
-  list.sort((a, b) =>
-    sortOrder.value === 'desc'
-      ? (b.date ?? '').localeCompare(a.date ?? '')
-      : (a.date ?? '').localeCompare(b.date ?? ''),
-  );
+  if (sortOrder.value === 'page') {
+    list.sort((a, b) => (a.pageNum ?? 0) - (b.pageNum ?? 0));
+  } else if (sortOrder.value === 'asc') {
+    list.sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''));
+  } else {
+    list.sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
+  }
   return list;
 });
 
 const totalPages = computed(() => Math.ceil(filteredActivity.value.length / PAGE_SIZE));
+
+const visiblePages = computed(() => {
+  const total = totalPages.value;
+  const cur = currentPage.value;
+  const delta = 2;
+  const start = Math.max(1, Math.min(cur - delta, total - delta * 2));
+  const end   = Math.min(total, Math.max(cur + delta, delta * 2 + 1));
+  return Array.from({ length: end - start + 1 }, (_, i) => start + i);
+});
 const pagedActivity = computed(() => {
   const start = (currentPage.value - 1) * PAGE_SIZE;
   return filteredActivity.value.slice(start, start + PAGE_SIZE);
 });
 
-// ── 책장 나머지 ───────────────────────────────────────────────────
 const selectedShelfBook = computed(() =>
   shelfBooks.value.find(b => b.isbn === selectedIsbn.value) ?? null,
 );
@@ -247,7 +417,6 @@ const loadShelf = async () => {
   }
 };
 
-// 같은 책 재클릭 시 토글
 const handleBookSelect = (isbn) => {
   selectedIsbn.value = selectedIsbn.value === isbn ? '' : isbn;
 };
@@ -257,19 +426,16 @@ const SPINE_PALETTE = [
   '#A8C5DA', '#B5CADA', '#C4B5D4', '#D4B5B5',
   '#B5D4C4', '#D4CDB5', '#C9B5D4', '#B5D4D4',
 ];
-
 const spineColor = (isbn) => {
   const seed = parseInt((isbn ?? '00').slice(-2), 10);
   return SPINE_PALETTE[seed % SPINE_PALETTE.length];
 };
-
 const spineWidth = (book) => {
   const pages = (book.effectiveTotalPages > 0)
     ? book.effectiveTotalPages
     : (book.totalPages ?? 0);
   return Math.min(56, Math.max(18, Math.round(pages / 8)));
 };
-
 const spineStyle = (book) => ({
   width: `${spineWidth(book)}px`,
   background: spineColor(book.isbn),
@@ -293,8 +459,7 @@ const visibleMonths = computed(() => {
   return result;
 });
 
-const monthsData = ref({}); // { "YYYY-MM": { "YYYY-MM-DD": count } }
-
+const monthsData = ref({});
 const daysInMonth = (year, month) => new Date(year, month, 0).getDate();
 
 const cellsForMonth = (year, month) => {
@@ -351,6 +516,7 @@ const loadAllHeatmaps = async () => {
   );
 };
 
+// ── 데이터 로드 ───────────────────────────────────────────────────
 const loadProfile = async () => {
   const { data } = await fetchMyInfo();
   profile.value = data;
@@ -359,7 +525,7 @@ const loadProfile = async () => {
     nickname:     data.nickname,
     profileImage: data.profileImage,
     bio:          data.bio,
-    provider:     data.provider,  // 소셜 연동 뱃지 표시에 사용
+    provider:     data.provider,
   });
 };
 
@@ -375,7 +541,6 @@ const loadBooksRead = async () => {
 
 const loadLogsWritten = async () => {
   const { data } = await fetchMyLogs(1, 1);
-  // 페이지네이션 응답이면 totalElements, 아니면 배열 길이
   logsWritten.value = data?.totalElements ?? (Array.isArray(data) ? data.length : 0);
 };
 
@@ -383,16 +548,18 @@ const loadActivity = async () => {
   const { data } = await fetchMyLogs(1, 100);
   const logs = Array.isArray(data) ? data : (data?.content ?? []);
   allLogs.value = logs.map((log) => ({
-    id: log.logId,
-    bookTitle: log.bookTitle ?? log.isbn,
-    description: `${log.bookTitle ?? log.isbn} p.${log.pageNum} 기록`,
-    date: log.logDate ?? log.createdAt?.slice(0, 10) ?? '',
-    quotedText: log.quotedText ?? '',
-    comment: log.comment ?? '',
+    id:          log.logId,
+    bookTitle:   log.bookTitle ?? log.isbn,
+    description: `${log.bookTitle ?? log.isbn} p.${log.pageNum}`,
+    pageNum:     log.pageNum ?? 0,
+    date:        log.logDate ?? log.createdAt?.slice(0, 10) ?? '',
+    quotedText:  log.quotedText ?? '',
+    comment:     log.comment ?? '',
   }));
 };
 
 onMounted(async () => {
+  document.addEventListener('click', handleOutsideClick);
   error.value = '';
   const results = await Promise.allSettled([
     loadProfile(),
@@ -402,6 +569,7 @@ onMounted(async () => {
     loadActivity(),
     loadAllHeatmaps(),
     loadShelf(),
+    loadRecentActivities(),
   ]);
   const firstFail = results.find(
     (r) => r.status === 'rejected' && r.reason?.response?.status >= 500,
@@ -409,50 +577,108 @@ onMounted(async () => {
   if (firstFail) {
     error.value = '일부 정보를 불러오지 못했습니다.';
   }
+
+  await nextTick();
+  syncRecentCardHeight();
+  if (profileSectionRef.value) {
+    profileResizeObserver = new ResizeObserver(syncRecentCardHeight);
+    profileResizeObserver.observe(profileSectionRef.value);
+  }
+});
+
+onUnmounted(() => {
+  document.removeEventListener('click', handleOutsideClick);
+  if (profileResizeObserver) profileResizeObserver.disconnect();
 });
 </script>
 
 <style scoped>
+/* ── 상단 2열 레이아웃 ───────────────────────────────────────────── */
+.top-row {
+  display: flex;
+  gap: var(--space-lg);
+  align-items: flex-start;
+  margin-bottom: var(--space-lg);
+}
+
 /* ── 프로필 섹션 ─────────────────────────────────────────────────── */
 .profile-section {
+  position: relative;
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: var(--space-lg);
   padding: var(--space-xl);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
-  margin-bottom: var(--space-lg);
+  flex: 0 0 380px;
+  margin-bottom: 0;
+}
+
+.recent-activity-card {
+  flex: 1;
+  margin-bottom: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.profile-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-lg);
+}
+
+.settings-menu {
+  position: absolute;
+  top: var(--space-md);
+  right: var(--space-md);
 }
 
 .btn-settings {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-border);
-  background: var(--color-bg);
+  border: none;
+  background: none;
   color: var(--color-text-sub);
   cursor: pointer;
-  text-decoration: none;
-  flex-shrink: 0;
-  transition: border-color 0.15s, color 0.15s, background 0.15s;
+  padding: 0;
+  transition: color 0.15s;
 }
 
 .btn-settings:hover {
-  border-color: var(--color-primary);
   color: var(--color-primary);
-  background: color-mix(in srgb, var(--color-primary) 8%, transparent);
 }
 
-.profile-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  flex-shrink: 0;
+.settings-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  min-width: 120px;
+  z-index: 100;
+  overflow: hidden;
+}
+
+.dropdown-item {
+  display: block;
+  padding: 9px 14px;
+  font-size: 13px;
+  color: var(--color-text-main);
+  text-decoration: none;
+  transition: background 0.12s;
+}
+
+.dropdown-item:hover {
+  background: var(--color-muted);
+  color: var(--color-primary);
 }
 
 .avatar {
@@ -467,17 +693,9 @@ onMounted(async () => {
   background: var(--color-muted);
 }
 
-.profile-content {
+.profile-info {
   flex: 1;
   min-width: 0;
-}
-
-.profile-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: var(--space-sm);
-  margin-bottom: var(--space-md);
 }
 
 .profile-name-row {
@@ -494,7 +712,6 @@ onMounted(async () => {
   margin: 0;
 }
 
-/* 소셜 연동 뱃지 */
 .provider-badge {
   display: inline-flex;
   align-items: center;
@@ -505,21 +722,9 @@ onMounted(async () => {
   letter-spacing: 0.3px;
   flex-shrink: 0;
 }
-
-.provider-badge--kakao {
-  background: #FEE500;
-  color: #3C1E1E;
-}
-
-.provider-badge--naver {
-  background: #03C75A;
-  color: #fff;
-}
-
-.provider-badge--social {
-  background: var(--color-muted);
-  color: var(--color-text-sub);
-}
+.provider-badge--kakao { background: #FEE500; color: #3C1E1E; }
+.provider-badge--naver { background: #03C75A; color: #fff; }
+.provider-badge--social { background: var(--color-muted); color: var(--color-text-sub); }
 
 .profile-bio {
   font-size: 14px;
@@ -531,13 +736,16 @@ onMounted(async () => {
 .stats-row {
   display: flex;
   gap: var(--space-xl);
+  align-items: stretch;
 }
 
 .stat-item {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  justify-content: flex-start;
+  gap: 8px;
+  min-width: 64px;
 }
 
 .stat-item .number {
@@ -549,6 +757,155 @@ onMounted(async () => {
 
 .stat-item .label {
   font-size: 12px;
+}
+
+/* ── 최근 활동 헤더 ──────────────────────────────────────────────── */
+.recent-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-md);
+}
+
+.activity-tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.activity-tab {
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-sub);
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+  white-space: nowrap;
+}
+
+.activity-tab:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.activity-tab--active {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #fff;
+}
+
+/* ── 타임라인 ────────────────────────────────────────────────────── */
+.timeline-scroll {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+}
+
+.timeline-scroll::-webkit-scrollbar { width: 4px; }
+.timeline-scroll::-webkit-scrollbar-thumb { background: var(--color-border); border-radius: 2px; }
+
+.timeline-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.timeline-item {
+  display: flex;
+  gap: 12px;
+  position: relative;
+}
+
+.timeline-left {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+  width: 12px;
+}
+
+.tl-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+.dot-log     { background: var(--color-primary); }
+.dot-status  { background: #4CAF50; }
+.dot-comment { background: #FF9800; }
+.dot-like    { background: #E91E63; }
+
+.tl-line {
+  width: 2px;
+  flex: 1;
+  background: var(--color-border);
+  margin: 4px 0;
+  min-height: 16px;
+}
+
+.timeline-body {
+  flex: 1;
+  min-width: 0;
+  padding-bottom: 18px;
+  min-height: 62px;
+}
+
+.tl-date {
+  font-size: 11px;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.tl-content {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.recent-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.badge-log     { background: color-mix(in srgb, var(--color-primary) 15%, transparent); color: var(--color-primary); }
+.badge-status  { background: color-mix(in srgb, #4CAF50 15%, transparent); color: #2e7d32; }
+.badge-comment { background: color-mix(in srgb, #FF9800 15%, transparent); color: #e65100; }
+.badge-like    { background: color-mix(in srgb, #E91E63 15%, transparent); color: #c2185b; }
+
+.tl-desc {
+  font-size: 13px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+}
+
+.tl-sub {
+  font-size: 12px;
+  margin: 3px 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recent-empty {
+  font-size: 13px;
+  padding: var(--space-md) 0;
+  text-align: center;
 }
 
 /* ── 섹션 카드 ───────────────────────────────────────────────────── */
@@ -659,12 +1016,7 @@ onMounted(async () => {
   gap: 3px;
 }
 
-.heat-cell {
-  width: 8px;
-  height: 8px;
-  border-radius: 1px;
-}
-
+.heat-cell { width: 8px; height: 8px; border-radius: 1px; }
 .heat-0 { background: var(--color-muted); }
 .heat-1 { background: #C4BFFF; }
 .heat-2 { background: #9D96F5; }
@@ -685,33 +1037,22 @@ onMounted(async () => {
 }
 
 /* ── 책장 ────────────────────────────────────────────────────────── */
-.shelf-loading {
-  font-size: 13px;
-  margin-bottom: var(--space-md);
-}
+.shelf-loading { font-size: 13px; margin-bottom: var(--space-md); }
+.shelf-wrap { margin-bottom: var(--space-md); }
 
-.shelf-wrap {
-  margin-bottom: var(--space-md);
-}
-
-/* 가로 스크롤 컨테이너 — 세로 overflow 차단으로 페이지 세로 스크롤 방지 */
 .shelf-books {
   display: flex;
   align-items: flex-end;
   gap: 3px;
-  /* hover 최대 translateY(-12px)를 흡수하는 padding-top */
   padding: 14px 4px 0;
   overflow-x: auto;
-  overflow-y: hidden;   /* ← 세로 스크롤 완전 차단 */
+  overflow-y: hidden;
   scrollbar-width: thin;
   scrollbar-color: var(--color-border) transparent;
 }
 
 .shelf-books::-webkit-scrollbar { height: 4px; }
-.shelf-books::-webkit-scrollbar-thumb {
-  background: var(--color-border);
-  border-radius: 2px;
-}
+.shelf-books::-webkit-scrollbar-thumb { background: var(--color-border); border-radius: 2px; }
 
 .spine {
   height: 140px;
@@ -727,32 +1068,16 @@ onMounted(async () => {
   justify-content: center;
   transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
-
-.spine:hover {
-  transform: translateY(-7px);
-  box-shadow: 2px -2px 10px rgba(0, 0, 0, 0.2);
-  z-index: 1;
-}
-
-.spine.selected {
-  transform: translateY(-12px);
-  box-shadow: 2px -4px 14px rgba(0, 0, 0, 0.28);
-  outline: 2px solid var(--color-primary);
-  outline-offset: 1px;
-  z-index: 2;
-}
-
-/* writing-mode로 세로 텍스트 — 위→아래 방향, spine 안에 클립 */
+.spine:hover { transform: translateY(-7px); box-shadow: 2px -2px 10px rgba(0,0,0,0.2); z-index: 1; }
+.spine.selected { transform: translateY(-12px); box-shadow: 2px -4px 14px rgba(0,0,0,0.28); outline: 2px solid var(--color-primary); outline-offset: 1px; z-index: 2; }
 .spine::after {
   content: attr(data-title);
-  writing-mode: vertical-rl;         /* 세로 텍스트 흐름 */
-  transform: none;                    /* 위→아래 (기본 방향) */
+  writing-mode: vertical-rl;
   font-size: 10px;
   font-weight: 500;
   color: var(--color-text-main);
-  text-shadow: none;
   pointer-events: none;
-  max-height: 126px;                  /* spine 높이 - 상하 여백 */
+  max-height: 126px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -761,14 +1086,9 @@ onMounted(async () => {
 
 .shelf-line {
   height: 9px;
-  background: linear-gradient(
-    to bottom,
-    #bbb 0%,
-    #d0d0d0 55%,
-    transparent 100%
-  );
+  background: linear-gradient(to bottom, #bbb 0%, #d0d0d0 55%, transparent 100%);
   border-radius: 0 0 3px 3px;
-  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.09);
+  box-shadow: 0 3px 6px rgba(0,0,0,0.09);
 }
 
 /* ── 선택된 책 배지 ───────────────────────────────────────────────── */
@@ -782,7 +1102,6 @@ onMounted(async () => {
   border-radius: 20px;
   margin-bottom: var(--space-sm);
 }
-
 .badge-title {
   font-size: 13px;
   font-weight: 500;
@@ -792,7 +1111,6 @@ onMounted(async () => {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
 .badge-close {
   background: none;
   border: none;
@@ -804,7 +1122,6 @@ onMounted(async () => {
   opacity: 0.7;
   transition: opacity 0.15s;
 }
-
 .badge-close:hover { opacity: 1; }
 
 /* ── 검색·필터 ───────────────────────────────────────────────────── */
@@ -814,7 +1131,6 @@ onMounted(async () => {
   margin-bottom: var(--space-md);
   flex-wrap: wrap;
 }
-
 .search-input {
   flex: 1;
   min-width: 160px;
@@ -827,26 +1143,7 @@ onMounted(async () => {
   outline: none;
   transition: border-color 0.15s;
 }
-
-.search-input:focus {
-  border-color: var(--color-primary);
-}
-
-.filter-select {
-  padding: 7px 10px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  font-size: 13px;
-  background: var(--color-bg);
-  color: var(--color-text-main);
-  cursor: pointer;
-  outline: none;
-  transition: border-color 0.15s;
-}
-
-.filter-select:focus {
-  border-color: var(--color-primary);
-}
+.search-input:focus { border-color: var(--color-primary); }
 
 /* ── 페이지 버튼 ──────────────────────────────────────────────────── */
 .pagination-row {
@@ -856,7 +1153,6 @@ onMounted(async () => {
   margin-top: var(--space-md);
   flex-wrap: wrap;
 }
-
 .page-btn {
   min-width: 32px;
   height: 32px;
@@ -869,26 +1165,26 @@ onMounted(async () => {
   cursor: pointer;
   transition: border-color 0.15s, color 0.15s, background 0.15s;
 }
+.page-btn:hover:not(:disabled) { border-color: var(--color-primary); color: var(--color-primary); }
+.page-btn.active { background: var(--color-primary); border-color: var(--color-primary); color: #fff; font-weight: 600; }
+.page-btn:disabled { opacity: 0.35; cursor: default; }
 
-.page-btn:hover {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
+.page-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  padding: 0 4px;
+  color: var(--color-text-sub);
+  cursor: pointer;
+  transition: color 0.15s;
 }
-
-.page-btn.active {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: #fff;
-  font-weight: 600;
-}
+.page-nav:hover:not(:disabled) { color: var(--color-primary); }
+.page-nav:disabled { opacity: 0.35; cursor: default; }
 
 /* ── 활동 타임라인 ───────────────────────────────────────────────── */
-.activity-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
+.activity-list { list-style: none; margin: 0; padding: 0; }
 .activity-item {
   display: flex;
   align-items: flex-start;
@@ -899,37 +1195,11 @@ onMounted(async () => {
   border-radius: var(--radius-md);
   transition: background 0.12s;
 }
-
-.activity-item:hover {
-  background: var(--color-muted);
-}
-
-.activity-item:last-child {
-  border-bottom: none;
-}
-
-.activity-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--color-primary);
-  margin-top: 6px;
-  flex-shrink: 0;
-}
-
-.activity-content {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  flex: 1;
-  min-width: 0;
-}
-
-.activity-desc {
-  font-size: 14px;
-  font-weight: 500;
-}
-
+.activity-item:hover { background: var(--color-muted); }
+.activity-item:last-child { border-bottom: none; }
+.activity-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--color-primary); margin-top: 6px; flex-shrink: 0; }
+.activity-content { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+.activity-desc { font-size: 14px; font-weight: 500; }
 .activity-quote {
   font-size: 13px;
   color: var(--color-primary);
@@ -941,7 +1211,6 @@ onMounted(async () => {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-
 .activity-comment {
   font-size: 13px;
   margin: 0;
@@ -950,34 +1219,16 @@ onMounted(async () => {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-
-.activity-date {
-  font-size: 12px;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
+.activity-date { font-size: 12px; white-space: nowrap; flex-shrink: 0; }
 
 /* ── 작은 버튼 ───────────────────────────────────────────────────── */
-.btn.small {
-  padding: 6px 14px;
-  font-size: 13px;
-}
+.btn.small { padding: 6px 14px; font-size: 13px; }
 
 /* ── 반응형 ─────────────────────────────────────────────────────── */
-@media (max-width: 600px) {
-  .profile-section {
-    flex-direction: column;
-    align-items: flex-start;
-    padding: var(--space-lg);
-  }
-
-  .profile-header {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .stats-row {
-    gap: var(--space-lg);
-  }
+@media (max-width: 768px) {
+  .top-row { flex-direction: column; }
+  .profile-section { flex: none; padding: var(--space-lg); }
+  .profile-top { flex-wrap: wrap; }
+  .stats-row { gap: var(--space-lg); }
 }
 </style>

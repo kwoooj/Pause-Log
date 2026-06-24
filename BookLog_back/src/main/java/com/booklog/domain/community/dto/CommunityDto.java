@@ -68,6 +68,37 @@ public class CommunityDto {
         private Boolean isLiked;
     }
 
+    @Getter
+    @Setter
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Schema(description = "내 댓글 히스토리 응답")
+    public static class MyCommentResponse {
+        private Integer commentId;
+        private Integer logId;
+        private String isbn;
+        private String bookTitle;
+        private Integer pageNum;
+        private String content;
+        private LocalDateTime createdAt;
+    }
+
+    @Getter
+    @Setter
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Schema(description = "내 좋아요 히스토리 응답")
+    public static class MyLikeResponse {
+        private Integer logId;
+        private String isbn;
+        private String bookTitle;
+        private Integer pageNum;
+        private String quotedText;
+        private LocalDateTime createdAt;
+    }
+
     /*
      * 역할: 최근 7일 좋아요 수 Top 5 문장에 필요한 도서·작성자·인용구 정보를 한 번에 전달한다.
      */
