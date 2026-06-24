@@ -51,7 +51,7 @@ public class CommunityDto {
     @Builder
     @NoArgsConstructor
     @AllArgsConstructor
-    @Schema(description = "자카드 유사 기록 매칭 응답")
+    @Schema(description = "포함 유사도 기반 유사 기록 매칭 응답")
     public static class MatchResponse {
         private Integer matchId;
         private Integer matchedLogId;

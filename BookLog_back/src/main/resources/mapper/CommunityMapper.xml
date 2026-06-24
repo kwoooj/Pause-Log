@@ -161,12 +161,18 @@
                    ELSE false
                END AS isLiked
         FROM pause_log_matches m
+        <!-- 기준 로그의 페이지 번호를 가져와 같은 페이지 매칭을 먼저 정렬한다. -->
+        JOIN pause_logs source_log
+          ON source_log.log_id = #{logId}
         JOIN pause_logs p
           ON p.log_id = CASE WHEN m.log_id_1 = #{logId} THEN m.log_id_2 ELSE m.log_id_1 END
         LEFT JOIN users u ON p.user_id = u.user_id
         WHERE (m.log_id_1 = #{logId} OR m.log_id_2 = #{logId})
           AND p.is_deleted = false
-        ORDER BY m.similarity_score DESC
+        <!-- 같은 페이지 매칭을 먼저 보여주고, 같은 그룹 안에서는 유사도 높은 순으로 보여준다. -->
+        ORDER BY
+          CASE WHEN p.page_num = source_log.page_num THEN 0 ELSE 1 END,
+          m.similarity_score DESC
     </select>
 
     <!--
