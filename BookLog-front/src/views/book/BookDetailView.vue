@@ -35,7 +35,7 @@
             <p class="book-author muted">{{ book.author }}</p>
             <p class="book-publisher muted">{{ book.publisher }}</p>
 
-            <!-- 별점 -->
+            <!-- 별점: 내 별점 기준으로 별을 채우고, 오른쪽에 내 별점/평균 별점(참여자 수)을 함께 표시한다. -->
             <div class="book-rating-control">
               <div
                 class="rating-picker"
@@ -56,7 +56,7 @@
                   ★★★★★
                 </span>
               </div>
-              <span class="rating-score">{{ ratingText(userBook?.rating) }}</span>
+              <span class="rating-score">{{ combinedRatingText }}</span>
             </div>
           </div>
 
@@ -65,7 +65,7 @@
             <button
               v-for="s in statuses"
               :key="s.value"
-              :class="['status-btn', { active: userBook?.status === s.value }]"
+              :class="['status-btn', statusClass(s.value), { active: userBook?.status === s.value }]"
               :disabled="statusSaving"
               @click="setStatus(s.value)"
             >
@@ -91,10 +91,10 @@
         <!-- ── 오른쪽 메인 콘텐츠 ────────────────────────────────── -->
         <div class="book-main">
 
-          <!-- AI 책소개 (sticky) -->
+          <!-- AI 책소개 -->
           <div
             v-if="book.shortSummary || book.keyword"
-            class="ai-summary-sticky"
+            class="ai-summary-panel"
           >
             <p v-if="book.shortSummary" class="book-short-summary">{{ book.shortSummary }}</p>
             <div v-if="book.keyword" class="book-tags">
@@ -145,6 +145,9 @@
 
             <!-- 나의 기록 -->
             <div v-if="activeTab === 'myLogs'">
+              <div class="my-log-count-row">
+                <strong>나의 기록 {{ logsTotalCount }}개</strong>
+              </div>
               <p v-if="logsLoading" class="muted">기록을 불러오는 중입니다...</p>
               <div v-else-if="logs.length === 0" class="empty-state">
                 <p>아직 작성한 기록이 없습니다.</p>
@@ -154,7 +157,7 @@
                 v-for="log in logs"
                 :key="log.logId"
                 class="log-card"
-                @click="router.push(`/pauselog/${log.logId}`)"
+                @click="openLogDetail(log.logId)"
               >
                 <div class="log-card-meta">
                   <span>p.{{ log.pageNum }}</span>
@@ -170,12 +173,16 @@
               </article>
               <div v-if="logsTotalPages > 1" class="pagination">
                 <button
-                  v-for="pageNumber in logPageNumbers"
-                  :key="pageNumber"
-                  :class="['btn', 'outline', { active: logsPage === pageNumber }]"
-                  :disabled="logsLoading || logsPage === pageNumber"
-                  @click="loadLogs(pageNumber)"
-                >{{ pageNumber }}</button>
+                  class="btn outline"
+                  :disabled="logsLoading || logsPage <= 1"
+                  @click="loadLogs(logsPage - 1)"
+                >이전</button>
+                <span class="page-indicator">{{ logsPage }} / {{ logsTotalPages }}</span>
+                <button
+                  class="btn outline"
+                  :disabled="logsLoading || logsPage >= logsTotalPages"
+                  @click="loadLogs(logsPage + 1)"
+                >다음</button>
               </div>
             </div>
 
@@ -188,7 +195,7 @@
                 v-for="(log, i) in topLogs"
                 :key="log.logId"
                 class="log-card top-log"
-                @click="router.push(`/pauselog/${log.logId}`)"
+                @click="openLogDetail(log.logId)"
               >
                 <div class="log-card-meta">
                   <span class="top-log-number">{{ String(i + 1).padStart(2, '0') }}</span>
@@ -288,7 +295,9 @@ const normalizeTab = (tab) => (
 const activeTab = ref(normalizeTab(route.query.tab));
 const logs = ref([]);
 const topLogs = ref([]);
-const logsPage = ref(1);
+const initialLogsPage = Number(route.query.page);
+const logsPage = ref(Number.isInteger(initialLogsPage) && initialLogsPage > 0 ? initialLogsPage : 1);
+const logsTotalCount = ref(0);
 const logsTotalPages = ref(0);
 const logsLoading = ref(false);
 const logsPageSize = 10;
@@ -388,6 +397,15 @@ const statuses = [
   { value: 'COMPLETED', label: '다 읽었어요' },
 ];
 
+/*
+ * 상태 버튼과 진행률 색상을 같은 기준으로 맞추기 위한 class 계산 함수다.
+ */
+const statusClass = (status) => ({
+  WISH: 'status-wish',
+  READING: 'status-reading',
+  COMPLETED: 'status-completed',
+}[status] ?? 'status-wish');
+
 const formatDate = (dateStr) => {
   if (!dateStr) return '';
   return new Date(dateStr).toLocaleDateString('ko-KR', {
@@ -428,20 +446,18 @@ const loadLogs = async (page = 1) => {
     if (requestSeq !== logsRequestSeq.value) return;
     logs.value = data?.items ?? [];
     logsPage.value = data?.page ?? page;
+    logsTotalCount.value = data?.totalCount ?? logs.value.length;
     logsTotalPages.value = data?.totalPages ?? 0;
   } catch {
     if (requestSeq !== logsRequestSeq.value) return;
     logs.value = [];
     logsPage.value = 1;
+    logsTotalCount.value = 0;
     logsTotalPages.value = 0;
   } finally {
     if (requestSeq === logsRequestSeq.value) logsLoading.value = false;
   }
 };
-
-const logPageNumbers = computed(() =>
-  Array.from({ length: logsTotalPages.value }, (_, i) => i + 1)
-);
 
 const setActiveTab = (tab) => {
   const nextTab = normalizeTab(tab);
@@ -469,7 +485,39 @@ const ratingFillWidth = (rating) => (rating ?? 0) * 10;
 
 const ratingText = (rating) => {
   if (!rating) return '미평가';
-  return `${(rating / 2).toFixed(1)}점`;
+  return `${(rating / 2).toFixed(1)}`;
+};
+
+const averageRatingValueText = computed(() => {
+  const count = book.value?.ratingCount ?? 0;
+  const average = book.value?.averageRating;
+  if (!count || average == null) return '아직 없음';
+  return `${Number(average).toFixed(1)}(${count})`;
+});
+
+/*
+ * 별 오른쪽에는 내 별점/평균 별점(평가 인원) 형식으로 요약한다.
+ * 예: 4.5/4.5(1)
+ */
+const combinedRatingText = computed(() => {
+  const myRating = userBook.value?.rating ? ratingText(userBook.value.rating) : '미평가';
+  return `${myRating}/${averageRatingValueText.value}`;
+});
+
+/*
+ * 로그 상세에서 뒤로가기를 눌렀을 때 현재 탭, 정렬, 페이지 상태로 돌아올 수 있도록 query를 함께 남긴다.
+ */
+const openLogDetail = (logId) => {
+  router.push({
+    name: 'pauseLogDetail',
+    params: { logId },
+    query: {
+      from: 'book',
+      tab: activeTab.value,
+      sort: myLogsSort.value,
+      page: String(logsPage.value),
+    },
+  });
 };
 
 const saveRating = async (rating) => {
@@ -623,6 +671,7 @@ onBeforeUnmount(() => {
   grid-template-columns: 240px 1fr;
   gap: var(--space-xl);
   align-items: start;
+  min-height: calc(100vh - 140px);
 }
 
 /* ── 왼쪽 사이드바 (sticky) ────────────────────────────────────── */
@@ -632,6 +681,8 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
+  max-height: calc(100vh - 108px);
+  overflow-y: auto;
 }
 
 /* ── 책 카드 ─────────────────────────────────────────────────────  */
@@ -776,10 +827,23 @@ onBeforeUnmount(() => {
 }
 
 .status-btn.active {
-  border-color: var(--color-primary);
-  background: var(--color-primary);
   color: #fff;
   font-weight: 600;
+}
+
+.status-btn.status-wish.active {
+  border-color: #71717A;
+  background: #71717A;
+}
+
+.status-btn.status-reading.active {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+}
+
+.status-btn.status-completed.active {
+  border-color: var(--color-success);
+  background: var(--color-success);
 }
 
 .status-btn:disabled {
@@ -805,13 +869,11 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: var(--space-lg);
   min-width: 0;
+  overflow: visible;
 }
 
-/* ── AI 요약 (sticky) ────────────────────────────────────────────  */
-.ai-summary-sticky {
-  position: sticky;
-  top: 88px;
-  z-index: 10;
+/* ── AI 요약 ─────────────────────────────────────────────────────  */
+.ai-summary-panel {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -849,16 +911,33 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
+  max-height: calc(100vh - 260px);
+  min-height: 360px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.my-log-count-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-sm);
+  color: var(--color-text-main);
+  font-size: 14px;
 }
 
 /* ── 탭 + 필터 행 ────────────────────────────────────────────────  */
 .tab-filter-row {
+  position: sticky;
+  top: 0;
+  z-index: 5;
   display: flex;
   align-items: center;
   justify-content: space-between;
   border-bottom: 1px solid var(--color-border);
   padding-bottom: 0;
   gap: var(--space-md);
+  background: var(--color-background);
 }
 
 .tab-bar-inline {
@@ -1028,14 +1107,17 @@ onBeforeUnmount(() => {
   display: flex;
   gap: var(--space-sm);
   justify-content: center;
+  align-items: center;
   margin-top: var(--space-lg);
   flex-wrap: wrap;
 }
 
-.pagination .active {
-  background: var(--color-primary);
-  color: white;
-  border-color: var(--color-primary);
+.page-indicator {
+  min-width: 56px;
+  color: var(--color-text-sub);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
 }
 
 /* ── 모달 ────────────────────────────────────────────────────────  */
@@ -1085,14 +1167,18 @@ onBeforeUnmount(() => {
 
   .book-sidebar {
     position: static;
-  }
-
-  .ai-summary-sticky {
-    position: static;
+    max-height: none;
+    overflow: visible;
   }
 
   .log-card-body {
     grid-template-columns: 1fr;
+  }
+
+  .log-section {
+    max-height: none;
+    min-height: 0;
+    overflow: visible;
   }
 }
 </style>

@@ -122,18 +122,20 @@
                 <div class="comment-header">
                   <strong class="comment-author">{{ item.nickname ?? item.userId }}</strong>
                   <span class="muted comment-date">{{ formatDate(item.createdAt) }}</span>
-                  <div v-if="isMyComment(item)" class="comment-actions">
+                  <div
+                    v-if="isMyComment(item) && editingCommentId !== item.commentId"
+                    class="comment-menu-wrap"
+                  >
                     <button
-                      v-if="editingCommentId !== item.commentId"
-                      class="btn outline small"
+                      class="comment-menu-btn"
                       type="button"
-                      @click="startEditCommentItem(item)"
-                    >수정</button>
-                    <button
-                      class="btn outline small danger"
-                      type="button"
-                      @click="removeComment(item.commentId)"
-                    >삭제</button>
+                      aria-label="댓글 메뉴"
+                      @click.stop="toggleCommentMenu(item.commentId)"
+                    >···</button>
+                    <div v-if="openCommentMenuId === item.commentId" class="comment-menu">
+                      <button class="comment-menu-item" type="button" @click="startEditCommentFromMenu(item)">수정</button>
+                      <button class="comment-menu-item danger" type="button" @click="removeCommentFromMenu(item.commentId)">삭제</button>
+                    </div>
                   </div>
                 </div>
                 <div v-if="editingCommentId === item.commentId" class="edit-box comment-edit-box">
@@ -205,6 +207,7 @@ const newComment = ref('');
 const editingCommentId = ref(null);
 const editedCommentContent = ref('');
 const savingCommentId = ref(null);
+const openCommentMenuId = ref(null);
 
 const likeCount = ref(0);
 const isLiked = ref(false);
@@ -242,6 +245,9 @@ const handleClickOutsideSettings = (e) => {
   if (settingsRef.value && !settingsRef.value.contains(e.target)) {
     settingsOpen.value = false;
   }
+  if (!e.target.closest?.('.comment-menu-wrap')) {
+    openCommentMenuId.value = null;
+  }
 };
 
 let detailRequestId = 0;
@@ -268,6 +274,7 @@ const resetRouteUiState = () => {
   bookRequestId += 1;
   liking.value = false;
   editingCommentId.value = null;
+  openCommentMenuId.value = null;
   editedCommentContent.value = '';
   savingCommentId.value = null;
   editingLog.value = false;
@@ -381,6 +388,7 @@ const submitComment = async () => {
 };
 
 const startEditCommentItem = (comment) => {
+  openCommentMenuId.value = null;
   editingCommentId.value = comment.commentId;
   editedCommentContent.value = comment.content ?? '';
 };
@@ -388,6 +396,24 @@ const startEditCommentItem = (comment) => {
 const cancelEditCommentItem = () => {
   editingCommentId.value = null;
   editedCommentContent.value = '';
+};
+
+/*
+ * 본인 댓글의 수정/삭제 액션은 항상 노출하지 않고 ··· 메뉴로 접는다.
+ * 하나의 댓글 메뉴만 열리도록 commentId를 저장하고, 액션 실행 시 즉시 닫는다.
+ */
+const toggleCommentMenu = (commentId) => {
+  openCommentMenuId.value = openCommentMenuId.value === commentId ? null : commentId;
+};
+
+const startEditCommentFromMenu = (comment) => {
+  openCommentMenuId.value = null;
+  startEditCommentItem(comment);
+};
+
+const removeCommentFromMenu = (commentId) => {
+  openCommentMenuId.value = null;
+  removeComment(commentId);
 };
 
 const saveEditedComment = async (commentId) => {
@@ -491,10 +517,18 @@ const writeAnotherLog = () => {
 const deleteCurrentLog = async () => {
   if (!isOwner.value || deletingLog.value) return;
   if (!window.confirm('이 로그를 삭제할까요? 삭제 후 목록에서 보이지 않습니다.')) return;
+  const deletedLogIsbn = log.value?.isbn;
   deletingLog.value = true;
   try {
     await deleteLog(logId());
-    router.push('/pauselog');
+    /*
+     * 삭제된 로그가 있던 도서 상세의 나의 기록 탭으로 복귀해, 사용자가 삭제 결과를 바로 확인할 수 있게 한다.
+     */
+    if (deletedLogIsbn) {
+      router.push({ name: 'bookDetail', params: { isbn: deletedLogIsbn }, query: { tab: 'myLogs' } });
+    } else {
+      router.push({ name: 'bookMain' });
+    }
   } catch (err) {
     alert(err.response?.data?.message || '로그 삭제에 실패했습니다.');
   } finally {
@@ -961,7 +995,59 @@ onBeforeUnmount(() => {
 .comment-author { font-size: 14px; font-weight: 600; }
 .comment-date { font-size: 12px; }
 
-.comment-actions { display: flex; gap: 4px; margin-left: auto; }
+.comment-menu-wrap {
+  position: relative;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.comment-menu-btn {
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-sub);
+  font-size: 16px;
+  letter-spacing: 2px;
+  display: grid;
+  place-items: center;
+}
+
+.comment-menu-btn:hover {
+  background: var(--color-muted);
+}
+
+.comment-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 40;
+  min-width: 88px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.comment-menu-item {
+  width: 100%;
+  padding: 8px 12px;
+  border: none;
+  background: transparent;
+  color: var(--color-text-main);
+  font-size: 13px;
+  text-align: left;
+}
+
+.comment-menu-item:hover {
+  background: var(--color-muted);
+}
+
+.comment-menu-item.danger {
+  color: var(--color-danger);
+}
 
 .comment-content {
   font-size: 14px;

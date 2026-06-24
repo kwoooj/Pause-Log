@@ -71,6 +71,13 @@
                COALESCE(ub.custom_total_pages, b.total_pages) AS effectiveTotalPages,
                ub.rating,
                ub.custom_title AS customTitle,
+               (
+                   SELECT COUNT(*)
+                   FROM pause_logs p
+                   WHERE p.user_id = ub.user_id
+                     AND p.isbn = ub.isbn
+                     AND p.is_deleted = false
+               ) AS myLogCount,
               
                CASE
                    <!-- 추가 사항 -->

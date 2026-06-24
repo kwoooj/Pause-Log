@@ -15,7 +15,7 @@
       <button
         v-for="tab in tabs"
         :key="tab.value"
-        :class="['tab-item', { active: filter === tab.value }]"
+        :class="['tab-item', tabClass(tab.value), { active: filter === tab.value }]"
         @click="setFilter(tab.value)"
       >
         {{ tab.label }}
@@ -45,13 +45,16 @@
           >
             ✕
           </button>
+          <div class="log-count-overlay">
+            내가 작성한 로그 {{ item.myLogCount ?? 0 }}개
+          </div>
         </div>
 
         <!-- 진행률 바 (커버 바로 아래) -->
         <div class="progress-row">
           <div class="progress-bar-track">
             <div
-              class="progress-bar-fill"
+              :class="['progress-bar-fill', statusClass(item.status)]"
               :style="{ width: `${progressPercent(item)}%` }"
             />
           </div>
@@ -63,10 +66,14 @@
           <strong class="card-title">{{ displayBookTitle(item) }}</strong>
           <p class="card-author muted">{{ item.author }}</p>
           <div class="card-rating" :aria-label="ratingText(item.rating)">
-            <span class="stars-base">★★★★★</span>
-            <span class="stars-fill" :style="{ width: `${ratingFillWidth(item.rating)}%` }">
-              ★★★★★
+            <span class="rating-stars" aria-hidden="true">
+              <span
+                v-for="starIndex in 5"
+                :key="starIndex"
+                :class="starClass(item.rating, starIndex)"
+              >★</span>
             </span>
+            <span v-if="item.rating" class="rating-value">{{ ratingText(item.rating) }}</span>
           </div>
         </div>
       </article>
@@ -158,14 +165,38 @@ const progressPercent = (item) => {
 };
 
 /*
- * [내서재 고도화 6단계 - 완성 코드: 내서재 별점 표시 계산]
- * 역할: 백엔드의 1~10 정수 별점 값을 카드의 별 채움 너비와 접근성 문구로 변환한다.
+ * 독서 상태별 진행바 색상을 한 곳에서 결정한다.
+ * 카드의 상태 문구와 진행률 색이 어긋나지 않도록 동일한 status 값을 기준으로 class를 만든다.
  */
-const ratingFillWidth = (rating) => (rating ?? 0) * 10;
+const statusClass = (status) => ({
+  WISH: 'status-wish',
+  READING: 'status-reading',
+  COMPLETED: 'status-completed',
+}[status] ?? 'status-wish');
+
+/*
+ * 서재 상태 탭의 활성 밑줄도 카드 진행바와 같은 색 체계를 사용한다.
+ * 전체 탭은 특정 독서 상태가 아니므로 기본 primary 색을 유지한다.
+ */
+const tabClass = (status) => (status ? statusClass(status) : 'status-all');
 
 const ratingText = (rating) => {
-  if (!rating) return '미평가';
-  return `${(rating / 2).toFixed(1)}점`;
+  if (!rating) return '';
+  return `${(rating / 2).toFixed(1)}`;
+};
+
+/*
+ * 백엔드의 1~10 별점 스케일을 5개의 별 모양으로 변환한다.
+ * 절반 단위는 half class로 표시하고, 점수 텍스트는 별 오른쪽에 따로 둬 별끼리 겹치지 않게 한다.
+ */
+const starClass = (rating, starIndex) => {
+  const value = rating ?? 0;
+  const fullThreshold = starIndex * 2;
+  const halfThreshold = fullThreshold - 1;
+
+  if (value >= fullThreshold) return 'star full';
+  if (value >= halfThreshold) return 'star half';
+  return 'star empty';
 };
 
 /*
@@ -277,6 +308,27 @@ onMounted(load);
   opacity: 1;
 }
 
+.library-card:hover .log-count-overlay {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.tab-item.status-wish.active::after {
+  background: #A1A1AA;
+}
+
+.tab-item.status-all.active::after {
+  background: var(--color-text-main);
+}
+
+.tab-item.status-reading.active::after {
+  background: var(--color-primary);
+}
+
+.tab-item.status-completed.active::after {
+  background: var(--color-success);
+}
+
 /* ── 커버 ────────────────────────────────────────────────────────── */
 .cover-wrap {
   position: relative;
@@ -311,6 +363,24 @@ onMounted(load);
   cursor: pointer;
 }
 
+.log-count-overlay {
+  position: absolute;
+  left: var(--space-sm);
+  right: var(--space-sm);
+  bottom: var(--space-sm);
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.15s, transform 0.15s;
+  border-radius: var(--radius-sm);
+  background: rgba(24, 24, 27, 0.72);
+  color: #fff;
+  padding: 7px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  pointer-events: none;
+}
+
 /* ── 진행률 행 ───────────────────────────────────────────────────── */
 .progress-row {
   display: flex;
@@ -329,9 +399,20 @@ onMounted(load);
 
 .progress-bar-fill {
   height: 100%;
-  background: var(--color-primary);
   border-radius: 2px;
   transition: width 0.3s;
+}
+
+.progress-bar-fill.status-wish {
+  background: #A1A1AA;
+}
+
+.progress-bar-fill.status-reading {
+  background: var(--color-primary);
+}
+
+.progress-bar-fill.status-completed {
+  background: var(--color-success);
 }
 
 .progress-pct {
@@ -367,27 +448,42 @@ onMounted(load);
 }
 
 .card-rating {
-  position: relative;
-  display: inline-block;
-  width: max-content;
-  line-height: 1;
-  font-size: 13px;
-  letter-spacing: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   margin-top: auto;
   padding-top: 4px;
 }
 
-.stars-base {
+.rating-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  min-width: 70px;
+  line-height: 1;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+.star {
   color: #d1d5db;
 }
 
-.stars-fill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  overflow: hidden;
-  white-space: nowrap;
+.star.full {
   color: #f5b301;
-  pointer-events: none;
+}
+
+.star.half {
+  color: #f5b301;
+  opacity: 0.55;
+}
+
+.rating-value {
+  color: var(--color-text-sub);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 

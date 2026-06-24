@@ -79,6 +79,12 @@ public class BookDto {
         private int totalPages;
         private String shortSummary;
         private String keyword;
+        /*
+         * 역할: 도서 상세에서 전체 사용자의 평균 별점과 참여 인원을 함께 보여주기 위한 읽기 전용 값이다.
+         * DB에는 별도 캐시 컬럼을 두지 않고, BookMapper에서 user_books.rating을 실시간 집계해 채운다.
+         */
+        private Double averageRating;
+        private Integer ratingCount;
 
         public static Response fromEntity(Book book) {
             return Response.builder()
@@ -91,6 +97,8 @@ public class BookDto {
                     .totalPages(book.getTotalPages())
                     .shortSummary(book.getShortSummary())
                     .keyword(book.getKeyword())
+                    .averageRating(book.getAverageRating())
+                    .ratingCount(book.getRatingCount())
                     .build();
         }
     }

@@ -11,29 +11,30 @@
     <!-- Step 1 -->
     <div v-if="step === 1" class="log-write-card">
       <div class="log-card-top-row">
-        <span class="page-input-wrap">
-          📖
+        <span class="meta-input-wrap">
+          <span class="meta-label">p.</span>
           <input
             v-model.number="form.pageNum"
             type="number"
             min="1"
-            placeholder="Page (e.g. 32)"
+            placeholder="페이지"
             class="page-input"
           />
         </span>
-        <span style="display:flex;align-items:center;gap:6px;flex-shrink:0;font-size:14px;">
-            📅
-            <input
-              v-model="form.logDate"
-              type="date"
-              :max="today"
-              style="border:none;outline:none;font-size:14px;color:var(--color-text-sub);background:transparent;cursor:pointer;"
-            />
-          </span>
+        <span class="meta-input-wrap">
+          <input
+            v-model="form.logDate"
+            type="date"
+            :max="today"
+            class="date-input"
+          />
+        </span>
       </div>
+      <p v-if="errors.pageNum" class="error">{{ errors.pageNum }}</p>
 
       <textarea
         v-model="form.quotedText"
+        class="quote-textarea"
         maxlength="500"
         placeholder="새로운 문장을 수집하세요..."
         @input="errors.quotedText = ''"
@@ -142,7 +143,8 @@ const submit = async () => {
   try {
     const { data: logId } = await createLog({ ...form, logDate: form.logDate });
     /*
-     * 작성 완료 화면에서 책 정보 카드와 같은 책 새 로그 작성 버튼을 보여주기 위해 query를 함께 전달한다.
+     * 작성 완료 후 방금 저장한 로그 상세로 이동한다.
+     * isbn query는 상세 화면에서 책 카드와 새 로그 작성 버튼을 안정적으로 보여주기 위한 보조 정보다.
      */
     router.push({
       path: `/pauselog/${logId}`,
@@ -211,19 +213,44 @@ const submit = async () => {
   font-size: 14px;
 }
 
-.page-input-wrap {
+.meta-input-wrap {
   display: flex;
   align-items: center;
   gap: 6px;
+  min-height: 30px;
+}
+
+.meta-label {
+  color: var(--color-text-sub);
+  font-size: 14px;
+}
+
+.page-input,
+.date-input {
+  border: none;
+  border-bottom: 1px solid var(--color-border);
+  outline: none;
+  font-size: 14px;
+  color: var(--color-text-sub);
+  background: transparent;
+  padding: 2px 4px;
+  transition: border-color 0.15s, color 0.15s;
 }
 
 .page-input {
-  border: none;
-  outline: none;
-  font-size: 14px;
-  width: 140px;
+  width: 74px;
   color: var(--color-text-main);
-  background: transparent;
+}
+
+.date-input {
+  width: 134px;
+  cursor: pointer;
+}
+
+.page-input:focus,
+.date-input:focus {
+  border-bottom-color: var(--color-primary);
+  color: var(--color-text-main);
 }
 
 .page-input::placeholder {
@@ -241,6 +268,15 @@ const submit = async () => {
   color: var(--color-text-main);
   min-height: 200px;
   background: transparent;
+}
+
+.log-write-card .quote-textarea {
+  min-height: 220px;
+  padding: var(--space-md) var(--space-lg);
+  border-left: 3px solid var(--color-primary);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  background: var(--color-primary-soft);
+  font-weight: 600;
 }
 
 .log-write-card textarea::placeholder {

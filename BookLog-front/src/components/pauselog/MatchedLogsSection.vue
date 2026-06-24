@@ -1,7 +1,7 @@
 <!-- 매칭 목록의 로딩, 오류, 빈 결과, 카드 상호작용 UI를 담당한다. -->
 <template>
   <section class="match-section">
-    <h2 class="match-section-title">같은 문장을 읽은 독자들의 생각</h2>
+    <h2 class="match-section-title">같은 문장을 읽은 독자들의 생각 {{ matches.length }}개</h2>
 
     <p v-if="loading" class="state-message">연결된 기록을 불러오는 중입니다.</p>
     <div v-else-if="error" class="state-message error">

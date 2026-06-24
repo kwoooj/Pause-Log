@@ -10,19 +10,35 @@
     </insert>
 
     <select id="selectBookByIsbn" resultType="com.booklog.domain.book.model.Book">
-        SELECT isbn,
-               title,
-               author,
-               publisher,
-               cover_url    AS coverUrl,
-               description,
-               total_pages  AS totalPages,
-               is_deleted   AS isDeleted,
-               short_summary AS shortSummary,
-               keyword
-        FROM books
-        WHERE isbn = #{isbn}
-          AND is_deleted = false
+        <!--
+          역할: 도서 기본 정보와 전체 평균 별점을 함께 조회한다.
+          평균 별점은 books 테이블에 저장하지 않고 user_books.rating을 조회 시점에 5점 만점으로 변환해 집계한다.
+        -->
+        SELECT b.isbn,
+               b.title,
+               b.author,
+               b.publisher,
+               b.cover_url    AS coverUrl,
+               b.description,
+               b.total_pages  AS totalPages,
+               b.is_deleted   AS isDeleted,
+               b.short_summary AS shortSummary,
+               b.keyword,
+               (
+                   SELECT ROUND(AVG(ub.rating) / 2, 1)
+                   FROM user_books ub
+                   WHERE ub.isbn = b.isbn
+                     AND ub.rating IS NOT NULL
+               ) AS averageRating,
+               (
+                   SELECT COUNT(ub.rating)
+                   FROM user_books ub
+                   WHERE ub.isbn = b.isbn
+                     AND ub.rating IS NOT NULL
+               ) AS ratingCount
+        FROM books b
+        WHERE b.isbn = #{isbn}
+          AND b.is_deleted = false
     </select>
 
     <select id="searchBooksByKeyword" resultType="com.booklog.domain.book.model.Book">
