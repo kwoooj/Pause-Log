@@ -4,250 +4,191 @@
     <p v-if="error" class="error">{{ error }}</p>
 
     <template v-if="log">
-      <!-- 로그 상세 화면에서 현재 기록이 속한 책 정보를 항상 같은 형식으로 보여준다. -->
-      <section class="book-summary-section">
-        <button type="button" class="book-summary-card" @click="goBookDetail">
-          <img
-            v-if="book?.coverUrl"
-            :src="book.coverUrl"
-            alt=""
-            class="book-summary-cover"
-          />
-          <div v-else class="book-summary-cover empty-cover">
-            표지
-          </div>
-          <div class="book-summary-info">
-            <span class="editable-label">기록한 책</span>
-            <strong>{{ book?.title ?? log.bookTitle ?? '제목 정보 없음' }}</strong>
-            <span class="muted">{{ book?.author ?? log.author ?? '저자 정보 없음' }}</span>
-            <span v-if="book?.publisher" class="muted">{{ book.publisher }}</span>
-          </div>
-        </button>
-      </section>
+      <div class="detail-layout">
 
-      <!-- ① 메인 로그 카드 -->
-      <div class="log-main-card">
-        <div class="log-main-head">
-          <div class="log-meta">
-            <span class="log-nickname">{{ log.nickname ?? log.userId }}</span>
-            <span class="meta-sep">·</span>
-            <span class="muted">p.{{ log.pageNum }}</span>
-            <span class="meta-sep">·</span>
-            <span class="muted">{{ formatDate(log.logDate ?? log.createdAt) }}</span>
-          </div>
-          <button
-            :class="['btn-like', { liked: isLiked }]"
-            :disabled="liking"
-            @click="likeLog"
-          >
-            {{ isLiked ? '♥' : '♡' }} {{ likeCount }}
+        <!-- ── 왼쪽: 책 사이드바 (sticky) ─────────────────────────── -->
+        <aside class="book-sidebar">
+          <button type="button" class="book-card" @click="goBookDetail">
+            <span class="book-label">기록한 책</span>
+            <img
+              v-if="book?.coverUrl"
+              :src="book.coverUrl"
+              alt=""
+              class="book-cover"
+            />
+            <div v-else class="book-cover empty-cover">표지</div>
+            <strong class="book-title-text">{{ book?.title ?? log.bookTitle ?? '제목 정보 없음' }}</strong>
+            <span class="muted book-meta-text">{{ book?.author ?? log.author ?? '저자 정보 없음' }}</span>
+            <span v-if="book?.publisher" class="muted book-meta-text">{{ book.publisher }}</span>
           </button>
-          <!-- 삭제 버튼 추가 -->
-          <button
-            v-if="isOwner && !editingLog"
-            class="btn outline small"
-            type="button"
-            @click="startEditLog"
-          >
-            수정
+          <button type="button" class="btn primary write-btn" @click="writeAnotherLog">
+            ✏ 새 로그 작성
           </button>
-          <button
-            v-if="isOwner"
-            class="btn outline small danger"
-            type="button"
-            :disabled="deletingLog"
-            @click="deleteCurrentLog"
-          >
-            삭제
-          </button>
-          
-        </div>
+        </aside>
 
-        <div v-if="!editingLog" class="log-display">
-          <div class="editable-section">
-            <span class="editable-label">인용구</span>
-            <blockquote class="log-quote">{{ log.quotedText }}</blockquote>
-          </div>
+        <!-- ── 오른쪽: 로그 + 독자 섹션 ──────────────────────────── -->
+        <div class="right-col">
 
-          <div class="editable-section">
-            <span class="editable-label">코멘트</span>
-            <p class="log-comment">{{ log.comment }}</p>
-          </div>
-        </div>
+          <!-- 로그 카드 (sticky) -->
+          <div class="log-main-card">
 
-        <form v-else class="edit-box log-edit-form" @submit.prevent="saveLog">
-          <div class="edit-grid">
-            <label class="edit-field">
-              <span class="editable-label">페이지</span>
-              <input
-                v-model.number="editForm.pageNum"
-                class="input"
-                type="number"
-                min="1"
+            <!-- 헤더: 메타 + ··· 메뉴 (보기 모드에서만) -->
+            <div v-if="!editingLog" class="log-main-head">
+              <div class="log-meta">
+                <span class="log-nickname">{{ log.nickname ?? log.userId }}</span>
+                <div class="log-meta-sub">
+                  <span class="muted">p.{{ log.pageNum }}</span>
+                  <span class="meta-sep">·</span>
+                  <span class="muted">{{ formatDate(log.logDate ?? log.createdAt) }}</span>
+                </div>
+              </div>
+              <div v-if="isOwner" ref="settingsRef" class="settings-wrap">
+                <button class="settings-btn" @click="settingsOpen = !settingsOpen">···</button>
+                <div v-if="settingsOpen" class="settings-menu">
+                  <button class="settings-item" @click="startEditAndClose">수정</button>
+                  <button class="settings-item danger" :disabled="deletingLog" @click="deleteAndClose">삭제</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 로그 표시 모드 -->
+            <div v-if="!editingLog" class="log-display">
+              <blockquote class="log-quote">"{{ log.quotedText }}"</blockquote>
+              <p class="log-comment">{{ log.comment }}</p>
+            </div>
+
+            <!-- 로그 편집 폼 -->
+            <form v-else class="log-edit-form" @submit.prevent="saveLog">
+              <!-- 페이지 · 날짜: 메타 행과 동일한 톤으로 -->
+              <div class="edit-meta-row">
+                <span class="edit-meta-label">p.</span>
+                <input v-model.number="editForm.pageNum" class="edit-meta-input" type="number" min="1" placeholder="페이지" />
+                <span class="meta-sep">·</span>
+                <input v-model="editForm.logDate" class="edit-meta-input edit-meta-date" type="date" />
+              </div>
+              <!-- 인용구: 보기 모드 blockquote 스타일 유지 -->
+              <textarea
+                v-model="editForm.quotedText"
+                class="edit-quote-textarea"
+                rows="4"
+                placeholder="인용구"
               />
-            </label>
-            <label class="edit-field">
-              <span class="editable-label">날짜</span>
-              <input
-                v-model="editForm.logDate"
-                class="input"
-                type="date"
+              <!-- 코멘트: 보기 모드 log-comment 스타일 유지 -->
+              <textarea
+                v-model="editForm.comment"
+                class="edit-comment-textarea"
+                rows="4"
+                placeholder="코멘트"
               />
-            </label>
-          </div>
+              <p v-if="logEditError" class="error">{{ logEditError }}</p>
+              <div class="edit-actions">
+                <button class="btn outline small" type="button" @click="cancelEditLog">취소</button>
+                <button class="btn primary small" type="submit" :disabled="savingLog">
+                  {{ savingLog ? '저장 중...' : '저장' }}
+                </button>
+              </div>
+            </form>
 
-          <label class="edit-field">
-            <span class="editable-label">인용구</span>
-            <textarea v-model="editForm.quotedText" class="input edit-textarea" rows="4" />
-          </label>
-
-          <label class="edit-field">
-            <span class="editable-label">코멘트</span>
-            <textarea v-model="editForm.comment" class="input edit-textarea" rows="5" />
-          </label>
-
-          <p v-if="logEditError" class="error">{{ logEditError }}</p>
-          <div class="edit-actions">
-            <button class="btn outline small" type="button" @click="cancelEditLog">취소</button>
-            <button
-              class="btn primary small"
-              type="submit"
-              :disabled="savingLog"
-            >
-              {{ savingLog ? '저장 중...' : '저장' }}
-            </button>
-          </div>
-        </form>
-      </div>
-
-      <div class="new-log-actions">
-        <button type="button" class="btn primary" @click="writeAnotherLog">
-          새 로그 작성
-        </button>
-      </div>
-
-      <!-- ② 댓글 토글 버튼 -->
-      <div class="comment-toggle-wrap">
-        <button class="btn outline" @click="showComments = !showComments">
-          💬 댓글 {{ commentCount }}개 {{ showComments ? '접기' : '보기' }}
-        </button>
-      </div>
-
-      <!-- ③ 댓글 섹션 -->
-      <div v-show="showComments" class="comment-section">
-        <form class="comment-form" @submit.prevent="submitComment">
-          <input
-            v-model="newComment"
-            class="input"
-            placeholder="댓글을 입력하세요"
-          />
-          <button class="btn primary" type="submit">등록</button>
-        </form>
-
-        <div v-if="comments.length === 0" class="empty-state" style="padding:var(--space-md) 0">
-          <p>아직 댓글이 없습니다.</p>
-        </div>
-        <div
-          v-for="item in comments"
-          :key="item.commentId"
-          class="comment-item"
-        >
- 
-          <!--
-            [작업 실행 순서 6.5 - 완성 코드: 내 댓글 수정/삭제 UI]
-            역할: 댓글 작성자 본인에게만 수정, 삭제 버튼을 보여주고 댓글 ID 기준으로 편집 입력창을 연다.
-            기능: 수정 중인 댓글은 textarea와 저장/취소 버튼으로 바꾸고, 저장 중에는 중복 클릭을 막는다.
-            적용 코드:
-          -->
-          <div class="comment-header">
-            <strong class="comment-author">{{ item.nickname ?? item.userId }}</strong>
-            <span class="muted comment-date">{{ formatDate(item.createdAt) }}</span>
-            <div v-if="isMyComment(item)" class="comment-actions">
-              <button
-                v-if="editingCommentId !== item.commentId"
-                class="btn outline small"
-                type="button"
-                @click="startEditCommentItem(item)"
-              >
-                수정
+            <!-- 푸터: 좋아요 + 댓글 -->
+            <div v-if="!editingLog" class="log-card-footer">
+              <button :class="['icon-btn like-btn', { liked: isLiked }]" :disabled="liking" @click="likeLog">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" :fill="isLiked ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                </svg>
+                <span>{{ likeCount }}</span>
               </button>
-              <button
-                class="btn outline small danger"
-                type="button"
-                @click="removeComment(item.commentId)"
-              >
-                삭제
+              <button :class="['icon-btn comment-btn', { active: showComments }]" @click="showComments = !showComments">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" :fill="showComments ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                </svg>
+                <span>{{ commentCount }}</span>
               </button>
             </div>
           </div>
-          <div v-if="editingCommentId === item.commentId" class="edit-box comment-edit-box">
-            <textarea v-model="editedCommentContent" class="input edit-textarea" rows="3" />
-            <div class="edit-actions">
-              <button class="btn outline small" type="button" @click="cancelEditCommentItem">취소</button>
-              <button
-                class="btn primary small"
-                type="button"
-                :disabled="savingCommentId === item.commentId"
-                @click="saveEditedComment(item.commentId)"
-              >
-                저장
-              </button>
+
+          <!-- 스크롤 영역: 댓글 + 독자 생각 -->
+          <div class="right-scroll">
+
+            <!-- 댓글 섹션 -->
+            <div v-show="showComments" class="comment-section">
+              <form class="comment-form" @submit.prevent="submitComment">
+                <input v-model="newComment" class="input" placeholder="댓글을 입력하세요" />
+                <button class="btn primary" type="submit">등록</button>
+              </form>
+              <div v-if="comments.length === 0" class="empty-state" style="padding: var(--space-md) 0">
+                <p>아직 댓글이 없습니다.</p>
+              </div>
+              <div v-for="item in comments" :key="item.commentId" class="comment-item">
+                <div class="comment-header">
+                  <strong class="comment-author">{{ item.nickname ?? item.userId }}</strong>
+                  <span class="muted comment-date">{{ formatDate(item.createdAt) }}</span>
+                  <div v-if="isMyComment(item)" class="comment-actions">
+                    <button
+                      v-if="editingCommentId !== item.commentId"
+                      class="btn outline small"
+                      type="button"
+                      @click="startEditCommentItem(item)"
+                    >수정</button>
+                    <button
+                      class="btn outline small danger"
+                      type="button"
+                      @click="removeComment(item.commentId)"
+                    >삭제</button>
+                  </div>
+                </div>
+                <div v-if="editingCommentId === item.commentId" class="edit-box comment-edit-box">
+                  <textarea v-model="editedCommentContent" class="input edit-textarea" rows="3" />
+                  <div class="edit-actions">
+                    <button class="btn outline small" type="button" @click="cancelEditCommentItem">취소</button>
+                    <button
+                      class="btn primary small"
+                      type="button"
+                      :disabled="savingCommentId === item.commentId"
+                      @click="saveEditedComment(item.commentId)"
+                    >저장</button>
+                  </div>
+                </div>
+                <p v-else class="comment-content">{{ item.content }}</p>
+              </div>
             </div>
-          </div>
-          <p v-else class="comment-content">{{ item.content }}</p>
-        </div>
-      </div>
 
-      <!-- 기존 ai-section을 제거하고 다음 컴포넌트 호출로 교체한다. -->
-      <!-- ④ 유사 로그 기록 섹션 -->
-      <MatchedLogsSection
-        v-if="isOwner"
-        :matches="matches"
-        :loading="matchesLoading"
-        :error="matchesError"
-        @retry="loadMatches"
-        @select="(matchedLogId) => router.push(`/pauselog/${matchedLogId}`)"
-      />
+            <!-- 같은 문장을 읽은 독자들의 생각 -->
+            <MatchedLogsSection
+              v-if="isOwner"
+              :matches="matches"
+              :loading="matchesLoading"
+              :error="matchesError"
+              @retry="loadMatches"
+              @select="(matchedLogId) => router.push(`/pauselog/${matchedLogId}`)"
+            />
 
+          </div><!-- /right-scroll -->
+        </div><!-- /right-col -->
+      </div><!-- /detail-layout -->
     </template>
   </section>
 </template>
 
 <script setup>
-// import에서 onMounted를 제거하고 watch를 추가한다.
-import { computed, reactive, ref, watch } from 'vue';
-
+import { computed, onMounted, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-
 import { getBookDetail } from '../../api/book';
-import { addComment, deleteComment as deleteCommentApi, deleteLog, fetchAiMatches, fetchComments, fetchLogDetail, toggleLogLike, updateComment, updateLog } from '../../api/pauselog';
-/*
- * [작업 실행 순서 6.5 - 완성 코드: 댓글 수정/삭제 API import]
- * 역할: 로그 상세 화면에서 댓글 수정 PUT API와 기존 댓글 삭제 DELETE API를 사용할 수 있게 가져온다.
- * 기능: deleteLog와 이름이 겹치지 않도록 댓글 삭제 함수는 deleteCommentApi 별칭으로 구분한다.
- * 적용 코드:
- * import {
- *   addComment,
- *   deleteComment as deleteCommentApi,
- *   deleteLog,
- *   fetchAiMatches,
- *   fetchComments,
- *   fetchLogDetail,
- *   toggleLogLike,
- *   updateComment,
- *   updateLog,
- * } from '../../api/pauselog';
- */
-
+import {
+  addComment,
+  deleteComment as deleteCommentApi,
+  deleteLog,
+  fetchAiMatches,
+  fetchComments,
+  fetchLogDetail,
+  toggleLogLike,
+  updateComment,
+  updateLog,
+} from '../../api/pauselog';
 import { useAuthStore } from '../../stores/auth';
-
-// 실제 적용 시 매칭 렌더링 책임을 분리하기 위해 아래 import를 추가한다.
 import MatchedLogsSection from '../../components/pauselog/MatchedLogsSection.vue';
 
 const route = useRoute();
-
 const router = useRouter();
-
 const authStore = useAuthStore();
 
 const logId = () => route.params.logId;
@@ -257,35 +198,22 @@ const comments = ref([]);
 const matches = ref([]);
 const book = ref(null);
 
-// 기존 matches 목록은 유지하고 매칭 전용 로딩·오류 상태를 추가한다.
 const matchesLoading = ref(false);
 const matchesError = ref('');
 
 const newComment = ref('');
-/*
- * [작업 실행 순서 6.5 - 완성 코드: 댓글 수정 상태]
- * 역할: 로그 본문 코멘트 수정 상태와 분리해, 댓글 ID 기준으로 현재 수정 중인 댓글을 관리한다.
- * 기능: editedCommentContent는 입력값, savingCommentId는 저장 중인 댓글 ID를 담아 중복 저장을 막는다.
- */
 const editingCommentId = ref(null);
 const editedCommentContent = ref('');
 const savingCommentId = ref(null);
 
 const likeCount = ref(0);
 const isLiked = ref(false);
-/*
- * 좋아요 요청 진행 여부를 저장해 같은 버튼을 빠르게 여러 번 눌러도 중복 요청이 나가지 않게 한다.
- */
 const liking = ref(false);
 const loading = ref(false);
 const error = ref('');
 const showComments = ref(false);
-
 const deletingLog = ref(false);
 
-/*
- * 인용구, 코멘트, 페이지, 날짜를 한 번에 수정하기 위한 통합 편집 상태다.
- */
 const editingLog = ref(false);
 const savingLog = ref(false);
 const logEditError = ref('');
@@ -296,7 +224,26 @@ const editForm = reactive({
   logDate: '',
 });
 
-// 로그 상세 요청 경쟁 방지
+/* ── ··· 설정 드롭다운 ── */
+const settingsOpen = ref(false);
+const settingsRef = ref(null);
+
+const startEditAndClose = () => {
+  settingsOpen.value = false;
+  startEditLog();
+};
+
+const deleteAndClose = () => {
+  settingsOpen.value = false;
+  deleteCurrentLog();
+};
+
+const handleClickOutsideSettings = (e) => {
+  if (settingsRef.value && !settingsRef.value.contains(e.target)) {
+    settingsOpen.value = false;
+  }
+};
+
 let detailRequestId = 0;
 let matchesRequestId = 0;
 let bookRequestId = 0;
@@ -304,15 +251,9 @@ let bookRequestId = 0;
 const isCurrentLog = (requestedLogId) =>
   String(route.params.logId) === String(requestedLogId);
 
-/*
- * 백엔드 boolean isLiked 필드는 JSON 변환 방식에 따라 isLiked 또는 liked로 내려올 수 있어 둘 다 읽는다.
- */
 const resolveLikedState = (source, fallback = false) =>
   source?.isLiked ?? source?.liked ?? fallback;
 
-/*
- * 유사 기록 상태를 비워 타인의 로그나 다른 로그로 이동할 때 이전 매칭 결과가 남지 않게 한다.
- */
 const resetMatchesState = () => {
   matchesRequestId += 1;
   matches.value = [];
@@ -325,20 +266,10 @@ const resetRouteUiState = () => {
   showComments.value = false;
   book.value = null;
   bookRequestId += 1;
-  /*
-   * 다른 로그로 이동할 때 이전 로그의 좋아요 요청 상태가 버튼에 남지 않도록 초기화한다.
-   */
   liking.value = false;
-
-  /*
-   * [작업 실행 순서 6.5 - 완성 코드: 라우트 변경 시 댓글 수정 상태 초기화]
-   * 역할: 다른 로그 상세로 이동했을 때 이전 댓글의 편집 상태가 남지 않도록 비운다.
-   * 기능: 수정 대상 댓글 ID, 입력값, 저장 중 상태를 모두 초기화한다.
-   */
   editingCommentId.value = null;
   editedCommentContent.value = '';
   savingCommentId.value = null;
-  
   editingLog.value = false;
   savingLog.value = false;
   logEditError.value = '';
@@ -346,26 +277,16 @@ const resetRouteUiState = () => {
   editForm.comment = '';
   editForm.pageNum = null;
   editForm.logDate = '';
-
+  settingsOpen.value = false;
   resetMatchesState();
 };
 
 const commentCount = computed(() => comments.value.length);
-/*
- * 작성자 본인일 경우에만 수정 버튼 노룰을 위한 확인
- */
 const isOwner = computed(() => log.value?.userId === authStore.user?.userId);
-/*
- * [작업 실행 순서 6.5 - 완성 코드: 내 댓글 판별]
- * 역할: 댓글 작성자 본인에게만 수정, 삭제 버튼을 노출하기 위한 기준 함수다.
- * 기능: 댓글 응답의 userId와 로그인 사용자 ID가 같을 때 true를 반환한다.
- */
-const isMyComment = (comment) =>
-  comment.userId === authStore.user?.userId;
+const isMyComment = (comment) => comment.userId === authStore.user?.userId;
 
 const formatDate = (dateStr) => {
   if (!dateStr) return '';
-  // "2026-06-05" 형태(LocalDate)는 UTC로 파싱되면 시간대 차이로 날짜가 밀릴 수 있어 로컬 시간으로 강제
   const d = String(dateStr).includes('T')
     ? new Date(dateStr)
     : new Date(dateStr + 'T00:00:00');
@@ -377,14 +298,9 @@ const toDateInputValue = (dateStr) => {
   return String(dateStr).split('T')[0];
 };
 
-/*
- * 작성 완료 화면의 책 정보 카드는 로그 ISBN으로 상세 정보를 조회하되 실패 시 로그 응답의 책 제목/저자를 그대로 사용한다.
- */
 const loadBook = async (isbn, requestedLogId) => {
   if (!isbn) return;
-
   const requestId = ++bookRequestId;
-
   try {
     const { data } = await getBookDetail(isbn);
     if (requestId !== bookRequestId || !isCurrentLog(requestedLogId)) return;
@@ -395,11 +311,8 @@ const loadBook = async (isbn, requestedLogId) => {
   }
 };
 
-// [3단계 적용 위치: 기존 loadAll 함수 전체]
-// 실제 적용 시 기존 loadAll에서 fetchAiMatches와 matchesRes 처리를 제거하고 아래 코드로 교체한다.
 const loadAll = async (requestedLogId) => {
   const requestId = ++detailRequestId;
-
   loading.value = true;
   error.value = '';
   log.value = null;
@@ -410,9 +323,7 @@ const loadAll = async (requestedLogId) => {
     fetchComments(requestedLogId),
   ]);
 
-  if (requestId !== detailRequestId || !isCurrentLog(requestedLogId)) {
-    return;
-  }
+  if (requestId !== detailRequestId || !isCurrentLog(requestedLogId)) return;
 
   if (logRes.status === 'fulfilled') {
     log.value = logRes.value.data;
@@ -420,9 +331,7 @@ const loadAll = async (requestedLogId) => {
     isLiked.value = resolveLikedState(log.value, false);
     loadBook(log.value.isbn, requestedLogId);
   } else {
-    error.value =
-      logRes.reason?.response?.data?.message ||
-      '기록을 불러오지 못했습니다.';
+    error.value = logRes.reason?.response?.data?.message || '기록을 불러오지 못했습니다.';
   }
 
   if (commentsRes.status === 'fulfilled') {
@@ -435,90 +344,42 @@ const loadAll = async (requestedLogId) => {
 };
 
 const loadMatches = async (requestedLogId = logId()) => {
-  /*
-   * [오류 교정 6번 - 수정 완료 후 재사용할 기존 함수]
-   * 역할: 백엔드에서 재계산 및 저장이 끝난 최신 매칭 목록을 조회한다.
-   * 이 함수의 현재 실행 코드는 변경하지 않고, 인용구/페이지 수정 성공 후 다시 호출할 예정이다.
-   */
-  if (!isOwner.value) {
-    /*
-     * 본인 로그가 아닌 경우 매칭 API를 호출하지 않고 섹션 상태만 비워 403 오류 노출을 피한다.
-     */
-    resetMatchesState();
-    return;
-  }
+  if (!isOwner.value) { resetMatchesState(); return; }
 
   const requestId = ++matchesRequestId;
-
   matchesLoading.value = true;
   matchesError.value = '';
 
   try {
     const { data } = await fetchAiMatches(requestedLogId);
-
-    if (
-      requestId !== matchesRequestId ||
-      !isCurrentLog(requestedLogId)
-    ) {
-      return;
-    }
-
+    if (requestId !== matchesRequestId || !isCurrentLog(requestedLogId)) return;
     matches.value = Array.isArray(data) ? data : [];
   } catch (requestError) {
-    if (
-      requestId !== matchesRequestId ||
-      !isCurrentLog(requestedLogId)
-    ) {
-      return;
-    }
-
+    if (requestId !== matchesRequestId || !isCurrentLog(requestedLogId)) return;
     matches.value = [];
-    matchesError.value =
-      requestError.response?.data?.message ||
-      '연결된 기록을 불러오지 못했습니다.';
+    matchesError.value = requestError.response?.data?.message || '연결된 기록을 불러오지 못했습니다.';
   } finally {
-    if (
-      requestId === matchesRequestId &&
-      isCurrentLog(requestedLogId)
-    ) {
+    if (requestId === matchesRequestId && isCurrentLog(requestedLogId)) {
       matchesLoading.value = false;
     }
   }
 };
 
-// 댓글 등록 (중간에 로그를 옮겨도 수행 중이던 작업이 기존에 요청한 부분으로 넘어가도록)
 const submitComment = async () => {
   const content = newComment.value.trim();
   if (!content) return;
-
   const targetLogId = logId();
-
   try {
     const { data } = await addComment(targetLogId, content);
-
     if (!isCurrentLog(targetLogId)) return;
-
     comments.value.push(data);
-
-    // 요청 이후 사용자가 새 내용을 입력했다면 지우지 않는다.
-    if (newComment.value.trim() === content) {
-      newComment.value = '';
-    }
-  } catch (error) {
+    if (newComment.value.trim() === content) newComment.value = '';
+  } catch (err) {
     if (!isCurrentLog(targetLogId)) return;
-
-    alert(
-      error.response?.data?.message ||
-      '댓글 등록에 실패했습니다.',
-    );
+    alert(err.response?.data?.message || '댓글 등록에 실패했습니다.');
   }
 };
 
-/*
- * [작업 실행 순서 6.5 - 완성 코드: 댓글 수정/삭제 핸들러]
- * 역할: 내 댓글을 수정 모드로 전환하고, 저장 성공 시 해당 댓글만 응답 데이터로 교체한다.
- * 기능: 댓글 수정은 comments 배열 길이를 바꾸지 않고 content만 갱신하며, 삭제는 배열에서 제거해 commentCount computed가 즉시 줄어들게 한다.
- */
 const startEditCommentItem = (comment) => {
   editingCommentId.value = comment.commentId;
   editedCommentContent.value = comment.content ?? '';
@@ -531,65 +392,38 @@ const cancelEditCommentItem = () => {
 
 const saveEditedComment = async (commentId) => {
   const content = editedCommentContent.value.trim();
-  if (!content) {
-    alert('댓글 내용은 비워둘 수 없습니다.');
-    return;
-  }
-
+  if (!content) { alert('댓글 내용은 비워둘 수 없습니다.'); return; }
   const targetLogId = logId();
   savingCommentId.value = commentId;
-
   try {
     const { data } = await updateComment(targetLogId, commentId, content);
-
     if (!isCurrentLog(targetLogId)) return;
-
     comments.value = comments.value.map((item) =>
       item.commentId === data.commentId ? data : item
     );
     cancelEditCommentItem();
-  } catch (error) {
+  } catch (err) {
     if (!isCurrentLog(targetLogId)) return;
-
-    alert(
-      error.response?.data?.message ||
-      '댓글 수정에 실패했습니다.',
-    );
+    alert(err.response?.data?.message || '댓글 수정에 실패했습니다.');
   } finally {
-    if (isCurrentLog(targetLogId)) {
-      savingCommentId.value = null;
-    }
+    if (isCurrentLog(targetLogId)) savingCommentId.value = null;
   }
 };
 
 const removeComment = async (commentId) => {
-  const confirmed = window.confirm('이 댓글을 삭제할까요?');
-  if (!confirmed) return;
-
+  if (!window.confirm('이 댓글을 삭제할까요?')) return;
   const targetLogId = logId();
-
   try {
     await deleteCommentApi(targetLogId, commentId);
-
     if (!isCurrentLog(targetLogId)) return;
-
     comments.value = comments.value.filter((item) => item.commentId !== commentId);
-    if (editingCommentId.value === commentId) {
-      cancelEditCommentItem();
-    }
-  } catch (error) {
+    if (editingCommentId.value === commentId) cancelEditCommentItem();
+  } catch (err) {
     if (!isCurrentLog(targetLogId)) return;
-
-    alert(
-      error.response?.data?.message ||
-      '댓글 삭제에 실패했습니다.',
-    );
+    alert(err.response?.data?.message || '댓글 삭제에 실패했습니다.');
   }
 };
 
-/*
- * 통합 수정 시작 시 현재 로그 값을 편집 폼에 복사한다.
- */
 const startEditLog = () => {
   editForm.quotedText = log.value?.quotedText ?? '';
   editForm.comment = log.value?.comment ?? '';
@@ -605,9 +439,6 @@ const cancelEditLog = () => {
   logEditError.value = '';
 };
 
-/*
- * 인용구·코멘트·페이지·날짜를 한 번의 PUT 요청으로 저장하고 서버의 최종 상태를 다시 조회한다.
- */
 const saveLog = async () => {
   if (savingLog.value) return;
 
@@ -616,27 +447,14 @@ const saveLog = async () => {
   const nextPageNum = Number(editForm.pageNum);
   const nextLogDate = editForm.logDate;
 
-  if (!nextQuotedText) {
-    logEditError.value = '인용구는 빈 값으로 수정할 수 없습니다.';
-    return;
-  }
-  if (!nextComment) {
-    logEditError.value = '코멘트는 빈 값으로 수정할 수 없습니다.';
-    return;
-  }
-  if (!Number.isInteger(nextPageNum) || nextPageNum < 1) {
-    logEditError.value = '페이지 번호는 1 이상이어야 합니다.';
-    return;
-  }
-  if (!nextLogDate) {
-    logEditError.value = '날짜를 선택해주세요.';
-    return;
-  }
+  if (!nextQuotedText) { logEditError.value = '인용구는 빈 값으로 수정할 수 없습니다.'; return; }
+  if (!nextComment) { logEditError.value = '코멘트는 빈 값으로 수정할 수 없습니다.'; return; }
+  if (!Number.isInteger(nextPageNum) || nextPageNum < 1) { logEditError.value = '페이지 번호는 1 이상이어야 합니다.'; return; }
+  if (!nextLogDate) { logEditError.value = '날짜를 선택해주세요.'; return; }
 
   const targetLogId = logId();
   const shouldRefreshMatches =
-    nextQuotedText !== (log.value?.quotedText ?? '') ||
-    nextPageNum !== log.value?.pageNum;
+    nextQuotedText !== (log.value?.quotedText ?? '') || nextPageNum !== log.value?.pageNum;
 
   savingLog.value = true;
   logEditError.value = '';
@@ -648,31 +466,18 @@ const saveLog = async () => {
       pageNum: nextPageNum,
       logDate: nextLogDate,
     });
-
     if (!isCurrentLog(targetLogId)) return;
-
     await loadAll(targetLogId);
-    if (shouldRefreshMatches && isOwner.value) {
-      await loadMatches(targetLogId);
-    }
-
+    if (shouldRefreshMatches && isOwner.value) await loadMatches(targetLogId);
     editingLog.value = false;
-  } catch (error) {
+  } catch (err) {
     if (!isCurrentLog(targetLogId)) return;
-
-    logEditError.value =
-      error.response?.data?.message ||
-      '로그 수정에 실패했습니다.';
+    logEditError.value = err.response?.data?.message || '로그 수정에 실패했습니다.';
   } finally {
-    if (isCurrentLog(targetLogId)) {
-      savingLog.value = false;
-    }
+    if (isCurrentLog(targetLogId)) savingLog.value = false;
   }
 };
 
-/*
- * 작성 완료 화면에서 책 상세로 이동하거나 같은 ISBN으로 새 로그 작성을 이어간다.
- */
 const goBookDetail = () => {
   if (!log.value?.isbn) return;
   router.push({ path: `/book/${log.value.isbn}` });
@@ -683,15 +488,9 @@ const writeAnotherLog = () => {
   router.push({ path: '/logs/new', query: { isbn: log.value.isbn } });
 };
 
-/*
- * 로그 삭제 핸들러
- */
 const deleteCurrentLog = async () => {
   if (!isOwner.value || deletingLog.value) return;
-
-  const confirmed = window.confirm('이 로그를 삭제할까요? 삭제 후 목록에서 보이지 않습니다.');
-  if (!confirmed) return;
-
+  if (!window.confirm('이 로그를 삭제할까요? 삭제 후 목록에서 보이지 않습니다.')) return;
   deletingLog.value = true;
   try {
     await deleteLog(logId());
@@ -703,277 +502,382 @@ const deleteCurrentLog = async () => {
   }
 };
 
-// 좋아요 부분 (중간에 로그를 옮겨도 수행 중이던 작업이 기존에 요청한 부분으로 넘어가도록)
 const likeLog = async () => {
   if (liking.value) return;
-
   const targetLogId = logId();
   liking.value = true;
-
   try {
     const { data } = await toggleLogLike(targetLogId);
-
     if (!isCurrentLog(targetLogId)) return;
-
-    likeCount.value =
-      data.totalCount ?? likeCount.value;
-
-    // 단순 반전 대신 백엔드가 반환한 최종 상태를 사용한다.
-    isLiked.value =
-      resolveLikedState(data, isLiked.value);
-  } catch (error) {
+    likeCount.value = data.totalCount ?? likeCount.value;
+    isLiked.value = resolveLikedState(data, isLiked.value);
+  } catch (err) {
     if (!isCurrentLog(targetLogId)) return;
-
-    alert(
-      error.response?.data?.message ||
-      '좋아요 처리에 실패했습니다.',
-    );
+    alert(err.response?.data?.message || '좋아요 처리에 실패했습니다.');
   } finally {
-    if (isCurrentLog(targetLogId)) {
-      liking.value = false;
-    }
+    if (isCurrentLog(targetLogId)) liking.value = false;
   }
 };
 
-// watch를 활성화하고 기존 onMounted(loadAll)은 제거
 watch(
   () => route.params.logId,
   async (requestedLogId) => {
     resetRouteUiState();
     await loadAll(requestedLogId);
-
     if (!isCurrentLog(requestedLogId)) return;
-
-    /*
-     * 로그 상세 조회로 작성자 여부가 확정된 뒤, 내 로그일 때만 유사 기록을 조회한다.
-     */
-    if (isOwner.value) {
-      await loadMatches(requestedLogId);
-    } else {
-      resetMatchesState();
-    }
+    if (isOwner.value) await loadMatches(requestedLogId);
+    else resetMatchesState();
   },
   { immediate: true },
 );
 
+onMounted(() => {
+  document.addEventListener('click', handleClickOutsideSettings);
+});
+
+onBeforeUnmount(() => {
+  document.removeEventListener('click', handleClickOutsideSettings);
+});
 </script>
 
 <style scoped>
 .detail-page {
-  max-width: 720px;
+  /* 전체 너비 사용 */
 }
 
-.book-summary-section {
+/* ── 2단 레이아웃 ──────────────────────────────────────────────── */
+.detail-layout {
   display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: var(--space-xl);
+  align-items: start;
+}
+
+/* ── 왼쪽 사이드바 (sticky) ────────────────────────────────────── */
+.book-sidebar {
+  position: sticky;
+  top: 88px;
+  display: flex;
+  flex-direction: column;
   gap: var(--space-sm);
-  margin-bottom: var(--space-md);
 }
 
-.book-summary-card {
-  display: grid;
-  grid-template-columns: 72px 1fr;
-  gap: var(--space-md);
+.book-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   width: 100%;
   padding: var(--space-md);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
   color: inherit;
   text-align: left;
   cursor: pointer;
-  box-shadow: var(--shadow-card);
+  transition: border-color 0.15s;
 }
 
-.book-summary-card:hover {
+.book-card:hover {
   border-color: var(--color-primary);
 }
 
-.book-summary-cover {
-  width: 72px;
+.book-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-sub);
+  margin-bottom: 4px;
+}
+
+.book-cover {
+  width: 100%;
   aspect-ratio: 2 / 3;
   object-fit: cover;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--color-primary-soft);
+  display: block;
 }
 
 .empty-cover {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--radius-md);
+  background: var(--color-muted);
   display: grid;
   place-items: center;
   color: var(--color-text-sub);
   font-size: 12px;
 }
 
-.book-summary-info {
-  display: grid;
-  align-content: center;
-  gap: 4px;
-  min-width: 0;
-}
-
-.book-summary-info strong,
-.book-summary-info span {
-  min-width: 0;
+.book-title-text {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+  margin-top: 6px;
   overflow-wrap: anywhere;
 }
 
-.new-log-actions {
-  display: flex;
-  justify-content: flex-end;
-  margin: calc(var(--space-md) * -0.25) 0 var(--space-md);
+.book-meta-text {
+  font-size: 12px;
+  overflow-wrap: anywhere;
 }
 
-/* ── ① 메인 로그 카드 ──────────────────────────────────────────────── */
+.write-btn {
+  width: 100%;
+  justify-content: center;
+}
+
+/* ── 오른쪽 컬럼 ───────────────────────────────────────────────── */
+.right-col {
+  position: sticky;
+  top: 88px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  max-height: calc(100vh - 108px);
+  overflow: hidden;
+}
+
+/* ── 로그 메인 카드 ─────────────────────────────────────────────── */
 .log-main-card {
+  flex-shrink: 0;
+  max-height: 62%;
+  overflow-y: auto;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
-  padding: var(--space-xl);
-  margin-bottom: var(--space-md);
+  padding: var(--space-lg) var(--space-xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
 }
 
+/* ── 로그 헤더 ──────────────────────────────────────────────────── */
 .log-main-head {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-sm);
-  flex-wrap: wrap;
-  margin-bottom: var(--space-lg);
+  margin-bottom: 4px;
 }
 
 .log-meta {
   display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  font-size: 14px;
+}
+
+.log-meta-sub {
+  display: flex;
   align-items: center;
   gap: var(--space-xs);
-  flex-wrap: wrap;
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .log-nickname {
   font-weight: 600;
-  color: var(--color-text-main);
+  color: var(--color-primary);
 }
 
 .meta-sep {
   color: var(--color-text-disabled);
 }
 
-.btn-like {
-  background: none;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-pill);
-  padding: 6px 16px;
-  font-size: 14px;
-  cursor: pointer;
+/* ── ··· 설정 드롭다운 ──────────────────────────────────────────── */
+.settings-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.settings-btn {
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: transparent;
   color: var(--color-text-sub);
-  transition: color 0.15s, border-color 0.15s;
-  white-space: nowrap;
+  font-size: 18px;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s;
+  letter-spacing: 2px;
 }
 
-.btn-like:hover {
-  color: #E53935;
-  border-color: #E53935;
+.settings-btn:hover {
+  background: var(--color-muted);
 }
 
-/*
- * 내가 좋아요를 누른 상태는 빨간 배경으로 채워 한눈에 구분되게 한다.
- */
-.btn-like.liked {
-  color: #FFFFFF;
-  border-color: #E53935;
-  background: #E53935;
+.settings-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  z-index: 50;
+  min-width: 96px;
+  overflow: hidden;
 }
 
-/*
- * 좋아요 요청 중에는 버튼이 잠긴 상태임을 시각적으로 보여준다.
- */
-.btn-like:disabled {
-  cursor: wait;
-  opacity: 0.65;
+.settings-item {
+  display: block;
+  width: 100%;
+  padding: 9px 14px;
+  text-align: left;
+  background: transparent;
+  border: none;
+  font-size: 13px;
+  color: var(--color-text-main);
+  cursor: pointer;
+  transition: background 0.1s;
 }
 
-/*
- * 삭제 버튼
- */
-
-.danger {
-  color: #C62828;
-  border-color: #F0B8B8;
+.settings-item:hover {
+  background: var(--color-muted);
 }
 
-.danger:hover:not(:disabled) {
-  color: #9F1D1D;
-  border-color: #C62828;
-  background: #FFF3F3;
+.settings-item.danger {
+  color: var(--color-danger);
+}
+
+/* ── 로그 표시 ──────────────────────────────────────────────────── */
+.log-display {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.editable-section {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.editable-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-text-sub);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 .log-quote {
-  margin: 0 0 var(--space-lg);
+  margin: 0;
   padding: var(--space-md) var(--space-lg);
   border-left: 3px solid var(--color-primary);
   background: var(--color-primary-soft);
   border-radius: 0 var(--radius-md) var(--radius-md) 0;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   line-height: 1.7;
   color: var(--color-text-main);
 }
 
 .log-comment {
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.8;
   color: var(--color-text-main);
   margin: 0;
   white-space: pre-wrap;
 }
 
-/*
- * PauseLog 업데이트 편집기
- */
-.editable-section {
-  display: grid;
-  gap: var(--space-sm);
-  margin-bottom: var(--space-lg);
-}
-
-.editable-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-sm);
-}
-
-.editable-label {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--color-text-sub);
-}
-
+/* ── 편집 폼 ────────────────────────────────────────────────────── */
 .edit-box {
   display: grid;
   gap: var(--space-sm);
 }
 
 .log-edit-form {
+  display: flex;
+  flex-direction: column;
   gap: var(--space-md);
 }
 
-.edit-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-sm);
-}
-
-.edit-field {
-  display: grid;
-  gap: var(--space-xs);
-}
-
-.edit-textarea {
+/* 인용구 텍스트에리어: blockquote 스타일 */
+.edit-quote-textarea {
   width: 100%;
-  min-height: 120px;
+  min-height: 100px;
   resize: vertical;
-  line-height: 1.6;
+  padding: var(--space-md) var(--space-lg);
+  border: none;
+  border-left: 3px solid var(--color-primary);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  background: var(--color-primary-soft);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.7;
+  color: var(--color-text-main);
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 0.15s;
+}
+
+.edit-quote-textarea:focus {
+  border-left-color: var(--color-primary-dark);
+}
+
+/* 코멘트 텍스트에리어: log-comment 스타일 */
+.edit-comment-textarea {
+  width: 100%;
+  min-height: 100px;
+  resize: vertical;
+  padding: 0;
+  border: none;
+  border-bottom: 1px solid var(--color-border);
+  border-radius: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.8;
+  color: var(--color-text-main);
+  outline: none;
+  box-sizing: border-box;
+}
+
+.edit-comment-textarea:focus {
+  border-bottom-color: var(--color-primary);
+}
+
+/* 페이지·날짜 메타 행 */
+.edit-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--color-text-sub);
+  padding-top: var(--space-xs);
+}
+
+.edit-meta-label {
+  font-size: 14px;
+  color: var(--color-text-sub);
+}
+
+.edit-meta-input {
+  border: none;
+  border-bottom: 1px solid var(--color-border);
+  border-radius: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  color: var(--color-text-sub);
+  outline: none;
+  padding: 2px 4px;
+  width: 60px;
+  transition: border-color 0.15s;
+}
+
+.edit-meta-input:focus {
+  border-bottom-color: var(--color-primary);
+  color: var(--color-text-main);
+}
+
+.edit-meta-date {
+  width: 130px;
 }
 
 .edit-actions {
@@ -982,25 +886,64 @@ watch(
   gap: var(--space-sm);
 }
 
-/* ── ② 댓글 토글 버튼 ─────────────────────────────────────────────── */
-.comment-toggle-wrap {
-  margin-bottom: var(--space-md);
+/* ── 로그 카드 푸터 ─────────────────────────────────────────────── */
+.log-card-footer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--color-border);
+  margin-top: auto;
 }
 
-/* ── ③ 댓글 섹션 ──────────────────────────────────────────────────── */
+.icon-btn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  color: var(--color-text-disabled);
+  font-size: 13px;
+  transition: color 0.15s;
+}
+
+.icon-btn span {
+  line-height: 1;
+}
+
+.like-btn:hover { color: #E53935; }
+.like-btn.liked { color: #E53935; }
+.like-btn:disabled { cursor: wait; opacity: 0.55; }
+
+.comment-btn:hover { color: var(--color-primary); }
+.comment-btn.active { color: var(--color-primary); }
+
+/* ── 스크롤 영역 ─────────────────────────────────────────────────── */
+.right-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding-right: 2px;
+}
+
+/* ── 댓글 섹션 ──────────────────────────────────────────────────── */
 .comment-section {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  padding: var(--space-lg) var(--space-xl);
-  margin-bottom: var(--space-lg);
+  padding: var(--space-lg);
 }
 
 .comment-form {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: var(--space-sm);
-  margin-bottom: var(--space-lg);
+  margin-bottom: var(--space-md);
 }
 
 .comment-item {
@@ -1015,14 +958,10 @@ watch(
   margin-bottom: 4px;
 }
 
-.comment-author {
-  font-size: 14px;
-  font-weight: 600;
-}
+.comment-author { font-size: 14px; font-weight: 600; }
+.comment-date { font-size: 12px; }
 
-.comment-date {
-  font-size: 12px;
-}
+.comment-actions { display: flex; gap: 4px; margin-left: auto; }
 
 .comment-content {
   font-size: 14px;
@@ -1031,44 +970,48 @@ watch(
   color: var(--color-text-main);
 }
 
-/*
- * [3단계 적용 위치: 기존 AI 유사기록 전용 스타일]
- * 실제 적용 시 아래 .ai-section, .ai-section-title, .match-* 스타일을 신규 MatchedLogsSection으로 이동한다.
- * 현재 단계에서는 기존 실행 스타일을 유지하기 위해 삭제하지 않는다.
- * 정적 로직 검사 결과: 신규 컴포넌트의 scoped 스타일이 매칭 UI 책임을 독립적으로 담당한다.
- */
+.comment-edit-box { margin-top: var(--space-sm); }
+
+/* ── 공통 small 버튼 ────────────────────────────────────────────── */
+.btn.small, .btn.outline.small {
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+.danger {
+  color: var(--color-danger);
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+.danger:hover:not(:disabled) {
+  border-color: var(--color-danger);
+}
 
 /* ── 반응형 ──────────────────────────────────────────────────────── */
-@media (max-width: 480px) {
-  .book-summary-card {
-    grid-template-columns: 56px 1fr;
-  }
-
-  .book-summary-cover {
-    width: 56px;
-  }
-
-  .new-log-actions .btn {
-    width: 100%;
-    justify-content: center;
-  }
-
-  .log-main-card,
-  .comment-section {
-    padding: var(--space-lg);
-  }
-
-  .comment-form {
+@media (max-width: 720px) {
+  .detail-layout {
     grid-template-columns: 1fr;
+  }
+
+  .book-sidebar,
+  .right-col {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .log-main-card {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .right-scroll {
+    overflow: visible;
   }
 
   .edit-grid {
     grid-template-columns: 1fr;
-  }
-
-  .log-main-head {
-    align-items: flex-start;
-    gap: var(--space-sm);
   }
 }
 </style>

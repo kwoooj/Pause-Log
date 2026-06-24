@@ -64,7 +64,7 @@
 
       <div v-if="!withdrawOpen" class="withdraw-idle">
         <p class="withdraw-desc">탈퇴 시 모든 로그, 서재, 활동 기록이 삭제되며 복구할 수 없습니다.</p>
-        <button class="btn outline" @click="withdrawOpen = true">탈퇴하기</button>
+        <button class="btn danger" @click="withdrawOpen = true">탈퇴하기</button>
       </div>
 
       <div v-else>
@@ -100,7 +100,7 @@
           <!-- 일반 회원: 비밀번호 확인 후 탈퇴 -->
           <button
             v-if="!isSocial"
-            class="btn outline"
+            class="btn danger"
             :disabled="withdrawLoading"
             @click="deleteAccount"
           >
@@ -109,7 +109,7 @@
           <!-- 소셜 회원: 재인증 페이지로 이동 -->
           <button
             v-else
-            class="btn outline"
+            class="btn danger"
             :disabled="withdrawLoading"
             @click="startSocialReauthWithdraw"
           >
@@ -279,6 +279,7 @@ const startSocialReauthWithdraw = async () => {
   display: flex;
   gap: var(--space-sm);
   margin-top: var(--space-md);
+  justify-content: flex-end;
 }
 
 /* ── 메시지 ──────────────────────────────────────────────────────── */

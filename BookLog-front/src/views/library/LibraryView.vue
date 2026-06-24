@@ -47,65 +47,26 @@
           </button>
         </div>
 
+        <!-- 진행률 바 (커버 바로 아래) -->
+        <div class="progress-row">
+          <div class="progress-bar-track">
+            <div
+              class="progress-bar-fill"
+              :style="{ width: `${progressPercent(item)}%` }"
+            />
+          </div>
+          <span class="progress-pct">{{ progressPercent(item) }}%</span>
+        </div>
+
         <!-- 카드 정보 -->
         <div class="card-info">
-          <!--
-            [내서재 고도화 7단계 - 완성 코드: 내서재 표시 제목 우선 적용]
-            역할: 사용자별 customTitle이 있으면 공용 도서 제목보다 우선 카드 제목으로 표시한다.
-          -->
           <strong class="card-title">{{ displayBookTitle(item) }}</strong>
           <p class="card-author muted">{{ item.author }}</p>
-          <!--
-            [내서재 고도화 6단계 - 완성 코드: 내서재 별점 표시]
-            역할: 사용자별로 저장된 별점을 카드에서 읽기 전용으로 보여준다.
-          -->
           <div class="card-rating" :aria-label="ratingText(item.rating)">
             <span class="stars-base">★★★★★</span>
             <span class="stars-fill" :style="{ width: `${ratingFillWidth(item.rating)}%` }">
               ★★★★★
             </span>
-          </div>
-          <span :class="['badge', badgeClass(item.status)]">
-            {{ statusLabel(item.status) }}
-          </span>
-
-          <!--
-            읽는 중 상태에서는 내 서재 카드에서 현재 페이지, 유효 전체 페이지 수, 진행률을 함께 표시한다.
-            effectiveTotalPages가 0 이하이면 진행률 대신 전체 페이지 수 미입력 안내를 유지한다.
-          -->
-          <div v-if="item.status === 'READING'" class="reading-progress-meta">
-            <span>
-              {{ item.currentPage ?? 0 }} /
-              {{ (item.effectiveTotalPages ?? item.totalPages ?? 0) > 0
-                ? item.effectiveTotalPages ?? item.totalPages
-                : '-' }}쪽
-            </span>
-            <span v-if="(item.effectiveTotalPages ?? item.totalPages ?? 0) > 0">
-              {{ item.progressRate ?? 0 }}%
-            </span>
-          </div>
-          <button
-            v-if="item.status === 'READING'"
-            class="btn outline progress-edit-btn"
-            @click.stop="openProgressEditModal(item)"
-          >
-            현재 페이지 수정
-          </button>
-          
-          <!-- 읽는 중: 진행률 바 -->
-          <!--
-            item.effectiveTotalPages가 0 이하이면 진행률 바 대신 전체 페이지 수 미입력 상태를 표시한다.
-            백엔드 4단계에서 progressRate는 0으로 내려오지만, 사용자에게는 0%보다 입력 필요 상태가 더 명확하다.
-          -->
-          <p v-if="item.status === 'READING' && (item.effectiveTotalPages ?? item.totalPages ?? 0) <= 0" class="progress-missing">
-            전체 페이지 수 미입력
-          </p>
-        
-          <div v-else-if="item.status === 'READING'" class="progress-bar-track">
-            <div
-              class="progress-bar-fill"
-              :style="{ width: `${item.progressRate ?? 0}%` }"
-            />
           </div>
         </div>
       </article>
@@ -190,11 +151,11 @@ const tabs = [
   { value: 'COMPLETED', label: '다 읽었어요' },
 ];
 
-const statusLabel = (s) =>
-  ({ WISH: '읽고 싶어요', READING: '읽는 중', COMPLETED: '다 읽었어요' }[s] ?? s);
-
-const badgeClass = (s) =>
-  ({ WISH: 'badge-muted', READING: 'badge-soft', COMPLETED: 'badge-success' }[s] ?? 'badge-muted');
+const progressPercent = (item) => {
+  if (item.status === 'COMPLETED') return 100;
+  if (item.status === 'READING') return item.progressRate ?? 0;
+  return 0; // WISH
+};
 
 /*
  * [내서재 고도화 6단계 - 완성 코드: 내서재 별점 표시 계산]
@@ -289,7 +250,7 @@ onMounted(load);
 /* ── 도서 그리드 ─────────────────────────────────────────────────── */
 .library-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fill, 160px);
   gap: var(--space-md);
   margin-top: var(--space-md);
 }
@@ -303,6 +264,9 @@ onMounted(load);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   transition: box-shadow 0.15s;
+  width: 160px;
+  display: flex;
+  flex-direction: column;
 }
 
 .library-card:hover {
@@ -347,15 +311,48 @@ onMounted(load);
   cursor: pointer;
 }
 
+/* ── 진행률 행 ───────────────────────────────────────────────────── */
+.progress-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px var(--space-sm) 4px;
+}
+
+.progress-bar-track {
+  flex: 1;
+  height: 3px;
+  background: var(--color-muted);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.progress-bar-fill {
+  height: 100%;
+  background: var(--color-primary);
+  border-radius: 2px;
+  transition: width 0.3s;
+}
+
+.progress-pct {
+  font-size: 11px;
+  color: var(--color-text-sub);
+  white-space: nowrap;
+  min-width: 28px;
+  text-align: right;
+}
+
 /* ── 카드 정보 ───────────────────────────────────────────────────── */
 .card-info {
-  padding: var(--space-sm) var(--space-sm) var(--space-md);
-  display: grid;
+  padding: 4px var(--space-sm) var(--space-sm);
+  display: flex;
+  flex-direction: column;
   gap: 4px;
+  flex: 1;
 }
 
 .card-title {
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.4;
   display: -webkit-box;
   line-clamp: 2;
@@ -366,20 +363,18 @@ onMounted(load);
 
 .card-author {
   margin: 0;
-  font-size: 12px;
+  font-size: 11px;
 }
 
-/*
- * [내서재 고도화 6단계 - 완성 코드: 카드 별점 스타일]
- * 역할: 저장된 사용자별 별점을 작은 읽기 전용 별 표시로 보여준다.
- */
 .card-rating {
   position: relative;
   display: inline-block;
   width: max-content;
   line-height: 1;
-  font-size: 14px;
+  font-size: 13px;
   letter-spacing: 0;
+  margin-top: auto;
+  padding-top: 4px;
 }
 
 .stars-base {
@@ -393,50 +388,6 @@ onMounted(load);
   white-space: nowrap;
   color: #f5b301;
   pointer-events: none;
-}
-
-/* ── 진행률 바 ───────────────────────────────────────────────────── */
-.progress-bar-track {
-  height: 3px;
-  background: var(--color-muted);
-  border-radius: 2px;
-  margin-top: 4px;
-  overflow: hidden;
-}
-
-.progress-bar-fill {
-  height: 100%;
-  background: var(--color-primary);
-  border-radius: 2px;
-  transition: width 0.3s;
-}
-
-/*
- * 진행률 메타 정보와 현재 페이지 수정 버튼 스타일을 추가한다.
- */
-.reading-progress-meta {
-  display: flex;
-  justify-content: space-between;
-   gap: 8px;
-  font-size: 12px;
-  color: var(--color-text-sub);
-}
-
-.progress-edit-btn {
-  width: 100%;
-  min-height: 32px;
-  font-size: 12px;
-  padding: 4px 8px;
-}
-
-
-/*
- * 전체 페이지 수 미입력 표시용 스타일을 추가한다.
- */
-.progress-missing {
-  margin: 4px 0 0;
-  font-size: 12px;
-  color: var(--color-text-sub);
 }
 
 
