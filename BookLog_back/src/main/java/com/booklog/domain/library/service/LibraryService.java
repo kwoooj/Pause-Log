@@ -9,4 +9,5 @@ public interface LibraryService {
 	List<LibraryDto.Response> getMyLibrary(String userId, ReadingStatus status, String sort);
 	void updateReadingProgress(String userId, Integer userBookId, LibraryDto.UpdateProgressRequest request);
 	void removeBookFromLibrary(String userId, Integer userBookId);
+	List<LibraryDto.StatusHistoryResponse> getMyStatusHistory(String userId, int page, int size);
 }

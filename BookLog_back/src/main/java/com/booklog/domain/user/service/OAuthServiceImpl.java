@@ -285,7 +285,7 @@ public class OAuthServiceImpl implements OAuthService {
         String providerId   = (String) profile.getOrDefault("id", "");
         String emailRaw     = (String) profile.get("email");
         String email        = (emailRaw != null && !emailRaw.isBlank()) ? emailRaw : null;
-        String nickname     = (String) profile.getOrDefault("name", "네이버사용자");
+        String nickname     = (String) profile.getOrDefault("nickname", "네이버사용자");
         String profileImage = (String) profile.getOrDefault("profile_image", null);
 
         return OAuthUserInfo.builder()

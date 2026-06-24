@@ -26,14 +26,13 @@
                isbn,
                status,
                current_page AS currentPage,
-               <!-- 추가 사항 -->
                custom_total_pages AS customTotalPages,
                rating,
                custom_title AS customTitle,
-              
                read_start_date AS readStartDate,
                read_complete_date AS readCompleteDate,
-               created_at AS createdAt
+               created_at AS createdAt,
+               updated_at AS updatedAt
         FROM user_books
         WHERE user_book_id = #{userBookId}
     </select>
@@ -44,14 +43,13 @@
                isbn,
                status,
                current_page AS currentPage,
-               <!-- 추가 사항 -->
                custom_total_pages AS customTotalPages,
                rating,
                custom_title AS customTitle,
-               
                read_start_date AS readStartDate,
                read_complete_date AS readCompleteDate,
-               created_at AS createdAt
+               created_at AS createdAt,
+               updated_at AS updatedAt
         FROM user_books
         WHERE user_id = #{userId}
           AND isbn = #{isbn}
@@ -96,15 +94,14 @@
 
     <update id="updateUserBookProgress" parameterType="com.booklog.domain.library.model.UserBook">
         UPDATE user_books
-        SET status = #{status},
-            current_page = #{currentPage},
-            <!-- 추가 사항 -->
+        SET status             = #{status},
+            current_page       = #{currentPage},
             custom_total_pages = #{customTotalPages},
-            rating = #{rating},
-            custom_title = #{customTitle},
-            
-            read_start_date = #{readStartDate},
-            read_complete_date = #{readCompleteDate}
+            rating             = #{rating},
+            custom_title       = #{customTitle},
+            read_start_date    = #{readStartDate},
+            read_complete_date = #{readCompleteDate},
+            updated_at         = NOW()
         WHERE user_book_id = #{userBookId}
     </update>
 
@@ -112,5 +109,19 @@
         DELETE FROM user_books
         WHERE user_book_id = #{userBookId}
     </delete>
+
+    <select id="selectStatusHistory" resultType="com.booklog.domain.library.dto.LibraryDto$StatusHistoryResponse">
+        SELECT ub.user_book_id AS userBookId,
+               ub.isbn,
+               b.title,
+               ub.status,
+               ub.updated_at  AS changedAt
+        FROM user_books ub
+        JOIN books b ON ub.isbn = b.isbn
+        WHERE ub.user_id = #{userId}
+          AND b.is_deleted = false
+        ORDER BY ub.updated_at DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
 
 </mapper>

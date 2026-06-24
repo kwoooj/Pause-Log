@@ -128,4 +128,16 @@ public class CommunityServiceImpl implements CommunityService {
     public List<CommunityDto.WeeklyQuoteResponse> getWeeklyQuotes() {
         return communityDao.selectWeeklyQuotes();
     }
+
+    @Override
+    public List<CommunityDto.MyCommentResponse> getMyComments(String userId, int page, int size) {
+        int offset = (page - 1) * size;
+        return communityDao.selectMyComments(userId, offset, size);
+    }
+
+    @Override
+    public List<CommunityDto.MyLikeResponse> getMyLikes(String userId, int page, int size) {
+        int offset = (page - 1) * size;
+        return communityDao.selectMyLikes(userId, offset, size);
+    }
 }

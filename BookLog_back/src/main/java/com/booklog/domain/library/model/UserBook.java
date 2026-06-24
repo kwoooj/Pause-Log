@@ -36,9 +36,10 @@ public class UserBook {
      */
     private String customTitle;
     
-    private LocalDate readStartDate;  // 독서 시작일
+    private LocalDate readStartDate;    // 독서 시작일
     private LocalDate readCompleteDate; // 독서 완독일
-    private LocalDateTime createdAt;  // 서재 등록 일시
+    private LocalDateTime createdAt;    // 서재 등록 일시
+    private LocalDateTime updatedAt;    // 마지막 상태 변경 일시
 
     /**
      * 추가 사항 - 인자 추가 및 page 검증

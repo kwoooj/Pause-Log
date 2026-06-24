@@ -70,6 +70,7 @@ CREATE TABLE user_books (
     read_start_date    DATE,
     read_complete_date DATE,
     created_at         TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at         TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT fk_user_books_user    FOREIGN KEY (user_id) REFERENCES users(user_id),
     CONSTRAINT fk_user_books_book    FOREIGN KEY (isbn)    REFERENCES books(isbn),
     CONSTRAINT uk_user_books_user_isbn UNIQUE (user_id, isbn)

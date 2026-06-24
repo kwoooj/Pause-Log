@@ -37,4 +37,10 @@ public interface UserBookDao {
     
     // 서재에서 도서 제외 (Delete)
     void deleteUserBook(Integer userBookId);
+
+    // 책 상태 히스토리 (서재 등록 기준 최신순)
+    List<LibraryDto.StatusHistoryResponse> selectStatusHistory(
+            @Param("userId") String userId,
+            @Param("offset") int offset,
+            @Param("limit") int limit);
 }
