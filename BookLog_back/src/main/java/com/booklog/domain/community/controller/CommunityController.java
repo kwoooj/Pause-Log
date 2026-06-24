@@ -90,7 +90,7 @@ public class CommunityController {
      */
     @Operation(
             summary = "유사 로그 매칭 조회",
-            description = "자카드 유사도로 연결된 타인의 기록 목록을 조회합니다.")
+            description = "포함 유사도로 연결된 타인의 기록 목록을 조회합니다.")
     @GetMapping("/matches")
     public ResponseEntity<List<CommunityDto.MatchResponse>> getMatches(
             @PathVariable("logId") Integer logId,

@@ -164,7 +164,7 @@ public class PauseLogServiceImpl implements PauseLogService {
          * 1) 인용구와 페이지의 실제 변경 여부를 엔티티 변경 전에 계산한다.
          * 2) 모든 수정 필드를 한 번에 병합하고 DB에 먼저 저장한다.
          * 3) 매칭 영향 필드가 바뀐 경우에만 이벤트를 한 번 발행한다.
-         * 코멘트·날짜만 바뀐 요청에는 불필요한 자카드 계산을 실행하지 않는다.
+         * 코멘트·날짜만 바뀐 요청에는 불필요한 포함 유사도 계산을 실행하지 않는다.
          */
         boolean quotedTextChanged = request.getQuotedText() != null
                 && !Objects.equals(log.getQuotedText(), request.getQuotedText());

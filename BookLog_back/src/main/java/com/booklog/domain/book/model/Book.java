@@ -25,6 +25,8 @@ public class Book {
     private boolean isDeleted;    // [추가] 판권 만료 등 Soft Delete용 플래그
     private String shortSummary;  // AI 생성 요약 소개글
     private String keyword;       // AI 생성 핵심 키워드 (쉼표 구분, 최대 3개)
+    private Double averageRating; // user_books.rating을 5점 만점으로 실시간 집계한 평균 별점
+    private Integer ratingCount;  // 평균 별점 계산에 참여한 사용자 수
 
     /**
      * 비즈니스 로직: 도서 정보 업데이트가 필요한 경우를 대비한 메서드

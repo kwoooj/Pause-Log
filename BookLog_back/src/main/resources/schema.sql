@@ -76,6 +76,11 @@ CREATE TABLE user_books (
     CONSTRAINT uk_user_books_user_isbn UNIQUE (user_id, isbn)
 );
 
+-- 도서 상세 평균 별점은 캐시 컬럼 없이 user_books.rating을 실시간 집계한다.
+-- ISBN으로 범위를 좁힌 뒤 rating만 읽도록 복합 인덱스를 추가해 평균/참여자 수 조회 비용을 줄인다.
+CREATE INDEX idx_user_books_isbn_rating
+    ON user_books (isbn, rating);
+
 CREATE TABLE pause_logs (
     log_id      INT          AUTO_INCREMENT PRIMARY KEY,
     user_id     VARCHAR(100) NOT NULL,

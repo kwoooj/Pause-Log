@@ -35,7 +35,6 @@ const routes = [
   { path: '/book/:isbn', name: 'bookDetail', component: () => import('../views/book/BookDetailView.vue'), meta: { requiresAuth: true } },
 
   // 퍼즈 로그
-  { path: '/pauselog',        name: 'pauseLogMain',   component: () => import('../views/pauselog/PauseLogMainView.vue'), meta: { requiresAuth: true } },
   { path: '/pauselog/:logId', name: 'pauseLogDetail', component: () => import('../views/pauselog/PauseLogDetailView.vue'), meta: { requiresAuth: true } },
   { path: '/logs/new',        name: 'logNew',         component: () => import('../views/pauselog/LogNewView.vue'), meta: { requiresAuth: true } },
 

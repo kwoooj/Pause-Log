@@ -86,6 +86,11 @@ public class LibraryDto {
          */
         private String customTitle;
         ///////////
+        /*
+         * 역할: 내 서재 카드에서 현재 사용자가 해당 도서에 작성한 삭제되지 않은 로그 수를 표시한다.
+         * UserBookMapper에서 user_id와 isbn 기준으로 pause_logs를 집계해 채운다.
+         */
+        private Integer myLogCount;
         
         private Integer progressRate;
         private LocalDate readStartDate;

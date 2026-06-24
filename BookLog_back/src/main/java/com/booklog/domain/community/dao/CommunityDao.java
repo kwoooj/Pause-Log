@@ -41,7 +41,7 @@ public interface CommunityDao {
      */
     List<CommunityDto.WeeklyQuoteResponse> selectWeeklyQuotes();
 
-    // --- Match (자카드 유사도 기반 매칭) ---
+    // --- Match (포함 유사도 기반 매칭) ---
     /*
      * 역할: 매칭 대상 로그의 좋아요 수, 댓글 수, 현재 사용자의 좋아요 여부를 함께 조회한다.
      */
