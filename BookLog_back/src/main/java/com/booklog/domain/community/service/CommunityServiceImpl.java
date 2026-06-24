@@ -3,6 +3,7 @@ package com.booklog.domain.community.service;
 import com.booklog.domain.community.dao.CommunityDao;
 import com.booklog.domain.community.dto.CommunityDto;
 import com.booklog.domain.community.model.CommunityModels;
+import com.booklog.domain.notification.service.NotificationService;
 import com.booklog.domain.pauselog.dao.PauseLogDao;
 import com.booklog.domain.pauselog.model.PauseLog;
 import org.springframework.security.access.AccessDeniedException;
@@ -16,27 +17,36 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
-public class CommunityServiceImpl implements CommunityService { 
+public class CommunityServiceImpl implements CommunityService {
 
     private final CommunityDao communityDao;
- 
     private final PauseLogDao pauseLogDao;
+    private final NotificationService notificationService;
 
     // --- 댓글 (Comment) 비즈니스 로직 ---
 
     @Transactional
     public CommunityDto.CommentResponse addComment(Integer logId, String userId, CommunityDto.CommentRequest request) {
+        // 로그 작성자 조회 (알림 수신자 결정)
+        PauseLog log = pauseLogDao.selectLogById(logId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 로그입니다."));
+
         CommunityModels.Comment comment = CommunityModels.Comment.builder()
                 .logId(logId)
                 .userId(userId)
                 .content(request.getContent())
                 .build();
-        
+
         communityDao.insertComment(comment);
-        
+
         // 전체를 조회하지 않고 방금 넣은 ID로 1건만 바로 가져옵니다!
-        return communityDao.selectCommentResponseById(comment.getCommentId())
+        CommunityDto.CommentResponse response = communityDao.selectCommentResponseById(comment.getCommentId())
                 .orElseThrow(() -> new IllegalStateException("댓글 작성 후 조회에 실패했습니다."));
+
+        // 댓글 알림 생성 (본인 댓글 제외)
+        notificationService.createCommentNotification(logId, log.getUserId(), userId, comment.getCommentId());
+
+        return response;
     }
 
     /*
@@ -48,22 +58,22 @@ public class CommunityServiceImpl implements CommunityService {
     public CommunityDto.CommentResponse updateComment(Integer commentId, String userId, CommunityDto.CommentRequest request) {
         CommunityModels.Comment comment = communityDao.selectCommentById(commentId)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 댓글입니다."));
-    
+
         if (!comment.isOwner(userId)) {
             throw new IllegalArgumentException("본인이 작성한 댓글만 수정할 수 있습니다.");
         }
-    
+
         String content = request.getContent() == null ? "" : request.getContent().trim();
         if (content.isBlank()) {
             throw new IllegalArgumentException("댓글 내용은 필수입니다.");
         }
-    
+
         communityDao.updateComment(commentId, content);
-    
+
         return communityDao.selectCommentResponseById(commentId)
                 .orElseThrow(() -> new IllegalStateException("댓글 수정 후 조회에 실패했습니다."));
     }
-    
+
     public List<CommunityDto.CommentResponse> getComments(Integer logId) {
         return communityDao.selectCommentsByLogId(logId);
     }
@@ -84,8 +94,12 @@ public class CommunityServiceImpl implements CommunityService {
 
     @Transactional
     public CommunityDto.LikeResponse toggleLike(Integer logId, String userId) {
+        // 로그 작성자 조회 (알림 수신자 결정)
+        PauseLog log = pauseLogDao.selectLogById(logId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 로그입니다."));
+
         boolean isLiked;
-        
+
         // 1. 이미 좋아요를 눌렀는지 확인
         if (communityDao.checkLikeExists(logId, userId) > 0) {
             // 존재하면 취소 (언라이크)
@@ -95,6 +109,9 @@ public class CommunityServiceImpl implements CommunityService {
             // 존재하지 않으면 추가 (좋아요)
             communityDao.insertLike(logId, userId);
             isLiked = true;
+
+            // 좋아요 알림 생성 (본인 로그 제외, 중복 방지는 서비스 내부 처리)
+            notificationService.createLikeNotification(logId, log.getUserId(), userId);
         }
 
         // 2. 현재 로그의 최종 좋아요 개수 조회
@@ -113,11 +130,11 @@ public class CommunityServiceImpl implements CommunityService {
     public List<CommunityDto.MatchResponse> getMatchedLogs(Integer logId, String userId) {
         PauseLog sourceLog = pauseLogDao.selectLogById(logId)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 로그입니다."));
-    
+
         if (!sourceLog.isOwner(userId)) {
             throw new AccessDeniedException("본인의 로그에 대한 매칭 결과만 조회할 수 있습니다.");
         }
-    
+
         return communityDao.selectMatchesByLogId(logId, userId);
     }
 

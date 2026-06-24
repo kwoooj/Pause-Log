@@ -99,6 +99,16 @@
         </choose>
     </select>
 
+    <!-- 읽기 세션 종료 시 current_page만 업데이트
+         updated_at = updated_at 명시로 ON UPDATE CURRENT_TIMESTAMP 자동 갱신을 막아
+         상태 히스토리(selectStatusHistory)에 노출되지 않도록 한다. -->
+    <update id="updateCurrentPage">
+        UPDATE user_books
+        SET current_page = #{currentPage},
+            updated_at   = updated_at
+        WHERE user_book_id = #{userBookId}
+    </update>
+
     <update id="updateUserBookProgress" parameterType="com.booklog.domain.library.model.UserBook">
         UPDATE user_books
         SET status             = #{status},

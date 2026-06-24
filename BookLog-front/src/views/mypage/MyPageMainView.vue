@@ -88,7 +88,7 @@
               </div>
               <!-- 날짜 + 내용 -->
               <div class="timeline-body">
-                <span class="tl-date muted">{{ item.date }}</span>
+                <span class="tl-date muted">{{ item.date?.slice(0, 16).replace('T', ' ') }}</span>
                 <div class="tl-content">
                   <span :class="['recent-badge', `badge-${item.type}`]">{{ item.typeLabel }}</span>
                   <span class="tl-desc">{{ item.desc }}</span>
@@ -192,7 +192,7 @@
             <p v-if="item.quotedText" class="activity-quote">"{{ item.quotedText }}"</p>
             <p v-if="item.comment" class="activity-comment muted">{{ item.comment }}</p>
           </div>
-          <span class="activity-date muted">{{ item.date }}</span>
+          <span class="activity-date muted">{{ item.date?.slice(0, 16).replace('T', ' ') }}</span>
         </li>
       </ul>
 
@@ -222,6 +222,7 @@ import { useRouter } from 'vue-router';
 import { useAuthStore } from '../../stores/auth';
 import { fetchMyInfo, fetchMyStreak, fetchMyHeatmap } from '../../api/mypage';
 import { fetchMyLogs } from '../../api/pauselog';
+import { fetchMyReadingSessions } from '../../api/readingSession';
 import { fetchLibrary } from '../../api/book';
 import api from '../../api/index';
 
@@ -276,32 +277,58 @@ const activityFilter = ref('all');
 const activityTabs = [
   { value: 'all',     label: '전체' },
   { value: 'log',     label: '로그' },
+  { value: 'reading', label: '읽기' },
   { value: 'status',  label: '책 상태' },
   { value: 'comment', label: '댓글' },
   { value: 'like',    label: '좋아요' },
 ];
-const filteredRecentActivities = computed(() =>
-  activityFilter.value === 'all'
-    ? recentActivities.value
-    : recentActivities.value.filter(a => a.type === activityFilter.value),
-);
+const filteredRecentActivities = computed(() => {
+  const list = activityFilter.value === 'all'
+    ? [...recentActivities.value]
+    : recentActivities.value.filter(a => a.type === activityFilter.value);
+  list.sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
+  return list;
+});
 
 const loadRecentActivities = async () => {
   const all = [];
 
-  // 로그
+  // 읽기 세션 (API)
   try {
-    const { data } = await fetchMyLogs(1, 20);
+    const { data } = await fetchMyReadingSessions(30);
+    const sessions = Array.isArray(data) ? data : [];
+    sessions.forEach(s => {
+      const mins = Math.floor((s.durationSec ?? 0) / 60);
+      const secs = (s.durationSec ?? 0) % 60;
+      const durationStr = mins > 0 ? `${mins}분 ${secs}초` : `${secs}초`;
+      all.push({
+        key:       `reading-${s.sessionId}`,
+        type:      'reading',
+        typeLabel: '읽기',
+        desc:      `${s.bookTitle ?? ''} ${s.startPage ?? ''}p → ${s.endPage ?? ''}p · ${durationStr}`,
+        sub:       null,
+        date:      s.createdAt ?? s.sessionDate ?? '',
+        link:      s.isbn ? `/book/${s.isbn}` : null,
+      });
+    });
+  } catch (e) { console.error('[ReadingSessions] fetch 실패', e); }
+
+  // 로그 (API)
+  try {
+    const { data } = await fetchMyLogs(1, 50);
     const logs = Array.isArray(data) ? data : (data?.content ?? []);
-    logs.forEach(log => all.push({
-      key:       `log-${log.logId}`,
-      type:      'log',
-      typeLabel: '로그',
-      desc:      `${log.bookTitle ?? log.isbn} p.${log.pageNum}`,
-      sub:       null,
-      date:      log.logDate ?? log.createdAt?.slice(0, 10) ?? '',
-      link:      `/pauselog/${log.logId}`,
-    }));
+    logs.forEach(log => {
+      const dateStr = log.logDate ?? log.createdAt?.slice(0, 10) ?? '';
+      all.push({
+        key:       `log-${log.logId}`,
+        type:      'log',
+        typeLabel: '로그',
+        desc:      `${log.bookTitle ?? log.isbn} p.${log.pageNum}`,
+        sub:       null,
+        date:      log.createdAt ?? dateStr,
+        link:      `/pauselog/${log.logId}`,
+      });
+    });
   } catch { /* ignore */ }
 
   // 책 상태 변경
@@ -315,7 +342,7 @@ const loadRecentActivities = async () => {
       typeLabel: '상태',
       desc:      `${item.title ?? item.bookTitle ?? ''} · ${statusMap[item.status] ?? item.status ?? ''}`,
       sub:       null,
-      date:      item.changedAt?.slice(0, 10) ?? '',
+      date:      item.changedAt ?? '',
       link:      item.isbn ? `/book/${item.isbn}` : null,
     }));
   } catch { /* ignore */ }
@@ -330,7 +357,7 @@ const loadRecentActivities = async () => {
       typeLabel: '댓글',
       desc:      `${c.bookTitle ?? c.isbn ?? ''} p.${c.pageNum ?? ''}`,
       sub:       null,
-      date:      c.createdAt?.slice(0, 10) ?? '',
+      date:      c.createdAt ?? '',
       link:      c.logId ? `/pauselog/${c.logId}` : null,
     }));
   } catch { /* ignore */ }
@@ -345,12 +372,12 @@ const loadRecentActivities = async () => {
       typeLabel: '좋아요',
       desc:      `${l.bookTitle ?? ''} p.${l.pageNum ?? ''}`,
       sub:       null,
-      date:      l.createdAt?.slice(0, 10) ?? '',
+      date:      l.createdAt ?? '',
       link:      l.logId ? `/pauselog/${l.logId}` : null,
     }));
   } catch { /* ignore */ }
 
-  // 날짜 내림차순 정렬
+  // datetime 기준 내림차순 정렬
   all.sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
   recentActivities.value = all;
 };
@@ -468,7 +495,9 @@ const cellsForMonth = (year, month) => {
   const total = daysInMonth(year, month);
   return Array.from({ length: total }, (_, i) => {
     const day = String(i + 1).padStart(2, '0');
-    const cnt = data[`${key}-${day}`] ?? 0;
+    const dateKey = `${key}-${day}`;
+    // 백엔드 UNION(pause_logs + reading_sessions) 합산 카운트
+    const cnt = data[dateKey] ?? 0;
     if (cnt === 0) return 0;
     if (cnt === 1) return 1;
     if (cnt <= 3)  return 2;
@@ -837,6 +866,7 @@ onUnmounted(() => {
 }
 
 .dot-log     { background: var(--color-primary); }
+.dot-reading { background: #7C3AED; }
 .dot-status  { background: #4CAF50; }
 .dot-comment { background: #FF9800; }
 .dot-like    { background: #E91E63; }
@@ -880,6 +910,7 @@ onUnmounted(() => {
 }
 
 .badge-log     { background: color-mix(in srgb, var(--color-primary) 15%, transparent); color: var(--color-primary); }
+.badge-reading { background: color-mix(in srgb, #7C3AED 15%, transparent); color: #6d28d9; }
 .badge-status  { background: color-mix(in srgb, #4CAF50 15%, transparent); color: #2e7d32; }
 .badge-comment { background: color-mix(in srgb, #FF9800 15%, transparent); color: #e65100; }
 .badge-like    { background: color-mix(in srgb, #E91E63 15%, transparent); color: #c2185b; }

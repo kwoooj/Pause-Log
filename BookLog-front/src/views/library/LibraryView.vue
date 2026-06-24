@@ -45,6 +45,17 @@
           >
             ✕
           </button>
+          <!-- 읽는 중 카드: 재생 버튼 오버레이 -->
+          <button
+            v-if="item.status === 'READING'"
+            class="play-overlay"
+            @click.stop="openReadingSession(item)"
+            title="책 읽기 시작"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="white">
+              <polygon points="5,3 19,12 5,21" />
+            </svg>
+          </button>
           <div class="log-count-overlay">
             내가 작성한 로그 {{ item.myLogCount ?? 0 }}개
           </div>
@@ -123,6 +134,14 @@
       </div>
     </div>
 
+    <!-- 읽기 세션 모달 -->
+    <ReadingSessionModal
+      v-if="showReadingSessionModal && readingSessionBook"
+      :book="readingSessionBook"
+      @close="closeReadingSession"
+      @session-complete="onSessionComplete"
+    />
+
   </section>
 </template>
 
@@ -135,6 +154,7 @@ import api from '../../api/index';
  * 현재 페이지 저장을 위해 updateLibraryBook도 함께 import한다.
  */
 import { removeLibraryBook, updateLibraryBook } from '../../api/book';
+import ReadingSessionModal from '../../components/library/ReadingSessionModal.vue';
  
 
 const router = useRouter();
@@ -142,6 +162,28 @@ const books = ref([]);
 const filter = ref('');
 const sort = ref('recent');
 const showDeleteConfirm = ref(null);
+
+/*
+ * 읽기 세션 모달 상태
+ */
+const showReadingSessionModal = ref(false);
+const readingSessionBook = ref(null);
+
+const openReadingSession = (item) => {
+  readingSessionBook.value = item;
+  showReadingSessionModal.value = true;
+};
+
+const closeReadingSession = () => {
+  showReadingSessionModal.value = false;
+  readingSessionBook.value = null;
+};
+
+const onSessionComplete = async (sessionRecord) => {
+  // 세션 완료 후 목록 새로고침 (currentPage가 업데이트됨)
+  await load();
+};
+
 
 /*
  * 현재 페이지 수정 모달 상태를 추가한다.
@@ -361,6 +403,29 @@ onMounted(load);
   align-items: center;
   justify-content: center;
   cursor: pointer;
+}
+
+/* ── 재생 버튼 오버레이 (읽는 중 카드) ─────────────────────────── */
+.play-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.15s;
+  background: rgba(0, 0, 0, 0.38);
+  border: none;
+  cursor: pointer;
+  border-radius: 0;
+}
+
+.library-card:hover .play-overlay {
+  opacity: 1;
+}
+
+.play-overlay svg {
+  filter: drop-shadow(0 2px 6px rgba(0,0,0,0.5));
 }
 
 .log-count-overlay {

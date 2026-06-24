@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.booklog.domain.readingsession.dao.ReadingSessionDao">
+
+    <insert id="insert" parameterType="com.booklog.domain.readingsession.model.ReadingSession">
+        INSERT INTO reading_sessions
+            (user_id, isbn, user_book_id, start_page, end_page, pages_read, duration_sec, mode, session_date)
+        VALUES
+            (#{userId}, #{isbn}, #{userBookId}, #{startPage}, #{endPage}, #{pagesRead}, #{durationSec}, #{mode}, #{sessionDate})
+    </insert>
+
+    <select id="selectByUserId"
+            resultType="com.booklog.domain.readingsession.dto.ReadingSessionDto$Response">
+        SELECT rs.session_id   AS sessionId,
+               rs.isbn,
+               b.title         AS bookTitle,
+               b.cover_url     AS coverUrl,
+               rs.start_page   AS startPage,
+               rs.end_page     AS endPage,
+               rs.pages_read   AS pagesRead,
+               rs.duration_sec AS durationSec,
+               rs.mode,
+               rs.session_date AS sessionDate,
+               rs.created_at   AS createdAt
+        FROM reading_sessions rs
+        JOIN books b ON b.isbn = rs.isbn
+        WHERE rs.user_id = #{userId}
+        ORDER BY rs.created_at DESC
+        LIMIT #{size}
+    </select>
+
+</mapper>

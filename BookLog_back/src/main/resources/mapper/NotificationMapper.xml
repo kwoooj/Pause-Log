@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.booklog.domain.notification.dao.NotificationDao">
+
+    <insert id="insertNotification"
+            parameterType="com.booklog.domain.notification.model.Notification"
+            useGeneratedKeys="true"
+            keyProperty="notificationId">
+        INSERT INTO notifications (recipient_id, actor_id, type, log_id, comment_id, is_read)
+        VALUES (#{recipientId}, #{actorId}, #{type}, #{logId}, #{commentId}, false)
+    </insert>
+
+    <select id="selectNotificationsByRecipient"
+            resultType="com.booklog.domain.notification.dto.NotificationDto$Response">
+        SELECT
+            n.notification_id  AS notificationId,
+            COALESCE(u.nickname, '탈퇴한 사용자') AS actorNickname,
+            u.profile_image    AS actorProfileImage,
+            n.type             AS type,
+            n.log_id           AS logId,
+            b.title            AS bookTitle,
+            LEFT(p.quoted_text, 50) AS logQuotedText,
+            n.comment_id       AS commentId,
+            LEFT(c.content, 80) AS commentContent,
+            n.is_read          AS isRead,
+            n.created_at       AS createdAt
+        FROM notifications n
+        LEFT JOIN users u             ON u.user_id     = n.actor_id
+        LEFT JOIN pause_logs p        ON p.log_id      = n.log_id
+        LEFT JOIN books b             ON b.isbn        = p.isbn
+        LEFT JOIN pause_log_comments c ON c.comment_id = n.comment_id
+        WHERE n.recipient_id = #{recipientId}
+        ORDER BY n.created_at DESC
+        LIMIT 50
+    </select>
+
+    <select id="countUnreadByRecipient" resultType="int">
+        SELECT COUNT(1)
+        FROM notifications
+        WHERE recipient_id = #{recipientId}
+          AND is_read = false
+    </select>
+
+    <update id="markAllAsRead">
+        UPDATE notifications
+        SET is_read = true
+        WHERE recipient_id = #{recipientId}
+          AND is_read = false
+    </update>
+
+    <update id="markAsRead">
+        UPDATE notifications
+        SET is_read = true
+        WHERE notification_id = #{notificationId}
+          AND recipient_id = #{recipientId}
+    </update>
+
+    <delete id="deleteNotification">
+        DELETE FROM notifications
+        WHERE notification_id = #{notificationId}
+          AND recipient_id = #{recipientId}
+    </delete>
+
+    <select id="checkLikeNotificationExists" resultType="int">
+        SELECT COUNT(1)
+        FROM notifications
+        WHERE log_id   = #{logId}
+          AND actor_id = #{actorId}
+          AND type     = 'LIKE'
+    </select>
+
+</mapper>

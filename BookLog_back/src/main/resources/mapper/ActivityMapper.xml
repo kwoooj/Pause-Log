@@ -23,16 +23,31 @@
     </insert>
 
     <select id="selectMonthlyHeatmap" resultType="com.booklog.domain.activity.dto.ActivityDto$HeatmapResponse">
-        SELECT log_date AS date,
-               COUNT(log_id) AS logCount
-        FROM pause_logs
-        WHERE user_id = #{userId}
-          AND is_deleted = false
-          AND log_date IS NOT NULL
-          AND YEAR(log_date) = #{year}
-          AND MONTH(log_date) = #{month}
-        GROUP BY log_date
-        ORDER BY log_date ASC
+        SELECT activity_date AS date,
+               SUM(activity_count) AS logCount
+        FROM (
+            SELECT log_date       AS activity_date,
+                   COUNT(log_id)  AS activity_count
+            FROM pause_logs
+            WHERE user_id        = #{userId}
+              AND is_deleted      = false
+              AND log_date IS NOT NULL
+              AND YEAR(log_date)  = #{year}
+              AND MONTH(log_date) = #{month}
+            GROUP BY log_date
+
+            UNION ALL
+
+            SELECT session_date        AS activity_date,
+                   COUNT(session_id)   AS activity_count
+            FROM reading_sessions
+            WHERE user_id              = #{userId}
+              AND YEAR(session_date)   = #{year}
+              AND MONTH(session_date)  = #{month}
+            GROUP BY session_date
+        ) combined
+        GROUP BY activity_date
+        ORDER BY activity_date ASC
     </select>
 
 </mapper>

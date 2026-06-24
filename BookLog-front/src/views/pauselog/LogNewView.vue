@@ -91,6 +91,8 @@ const route = useRoute();
 const router = useRouter();
 
 const isbn = route.query.isbn ?? '';
+// 읽기 세션 모달의 로그 기록 버튼에서 pageNum을 쿼리로 전달받을 수 있다.
+const prefilledPageNum = route.query.pageNum ? Number(route.query.pageNum) : null;
 const step = ref(1);
 const loading = ref(false);
 const book = ref(null);
@@ -99,7 +101,7 @@ const pad = (n) => String(n).padStart(2, '0');
 const _d = new Date();
 const today = `${_d.getFullYear()}-${pad(_d.getMonth() + 1)}-${pad(_d.getDate())}`;
 
-const form = reactive({ isbn, pageNum: null, quotedText: '', comment: '', logDate: today });
+const form = reactive({ isbn, pageNum: prefilledPageNum, quotedText: '', comment: '', logDate: today });
 const errors = reactive({ pageNum: '', quotedText: '', comment: '' });
 
 onMounted(async () => {

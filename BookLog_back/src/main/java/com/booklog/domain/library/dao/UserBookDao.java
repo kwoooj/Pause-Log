@@ -32,6 +32,9 @@ public interface UserBookDao {
             @Param("status") ReadingStatus status,
             @Param("sort") String sort);
             
+    // 읽기 세션 종료 시 current_page만 업데이트 (상태 히스토리 미포함)
+    void updateCurrentPage(@Param("userBookId") int userBookId, @Param("currentPage") int currentPage);
+
     // 서재 내 상태 및 페이지 업데이트
     void updateUserBookProgress(UserBook userBook);
     

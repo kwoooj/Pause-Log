@@ -3,7 +3,9 @@ CREATE SCHEMA booklog DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE booklog;
 
 DROP TABLE IF EXISTS refresh_tokens;
+DROP TABLE IF EXISTS notifications;
 DROP TABLE IF EXISTS user_streaks;
+DROP TABLE IF EXISTS reading_sessions;
 DROP TABLE IF EXISTS pause_log_matches;
 DROP TABLE IF EXISTS pause_log_likes;
 DROP TABLE IF EXISTS pause_log_comments;
@@ -124,6 +126,37 @@ CREATE TABLE pause_log_matches (
     CONSTRAINT fk_pause_log_matches_log_1 FOREIGN KEY (log_id_1) REFERENCES pause_logs(log_id),
     CONSTRAINT fk_pause_log_matches_log_2 FOREIGN KEY (log_id_2) REFERENCES pause_logs(log_id),
     CONSTRAINT uk_pause_log_match_pair UNIQUE (log_id_1, log_id_2)
+);
+
+CREATE TABLE reading_sessions (
+    session_id   INT          AUTO_INCREMENT PRIMARY KEY,
+    user_id      VARCHAR(100) NOT NULL,
+    isbn         VARCHAR(20)  NOT NULL,
+    user_book_id INT          NOT NULL,
+    start_page   INT          NOT NULL DEFAULT 0,
+    end_page     INT          NOT NULL DEFAULT 0,
+    pages_read   INT          NOT NULL DEFAULT 0  COMMENT '읽은 페이지 수',
+    duration_sec INT          NOT NULL DEFAULT 0  COMMENT '집중 시간(초)',
+    mode         VARCHAR(20)  NOT NULL DEFAULT 'timer' COMMENT 'timer/stopwatch/pageonly',
+    session_date DATE         NOT NULL DEFAULT (CURRENT_DATE),
+    created_at   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_reading_sessions_user FOREIGN KEY (user_id)      REFERENCES users(user_id),
+    CONSTRAINT fk_reading_sessions_book FOREIGN KEY (isbn)          REFERENCES books(isbn),
+    CONSTRAINT fk_reading_sessions_ub   FOREIGN KEY (user_book_id) REFERENCES user_books(user_book_id)
+);
+
+CREATE TABLE notifications (
+    notification_id INT          AUTO_INCREMENT PRIMARY KEY,
+    recipient_id    VARCHAR(100) NOT NULL COMMENT '알림 수신자 (로그 작성자)',
+    actor_id        VARCHAR(100) NOT NULL COMMENT '행위자 (좋아요/댓글 남긴 사람)',
+    type            ENUM('LIKE', 'COMMENT') NOT NULL,
+    log_id          INT          NOT NULL,
+    comment_id      INT          NULL COMMENT '댓글 알림의 경우 comment_id',
+    is_read         BOOLEAN      NOT NULL DEFAULT FALSE,
+    created_at      TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_notifications_recipient FOREIGN KEY (recipient_id) REFERENCES users(user_id),
+    CONSTRAINT fk_notifications_actor     FOREIGN KEY (actor_id)     REFERENCES users(user_id),
+    CONSTRAINT fk_notifications_log       FOREIGN KEY (log_id)       REFERENCES pause_logs(log_id)
 );
 
 CREATE TABLE user_streaks (

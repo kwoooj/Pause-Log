@@ -12,11 +12,18 @@ INSERT INTO books (isbn, title, author, publisher, cover_url, description, total
 ('9791192300818', '마흔에 읽는 쇼펜하우어', '강용수', '유노북스', 'https://image.aladin.co.kr/product/32361/59/cover500/k592935565_3.jpg', '삶과 마음을 돌아보는 철학 에세이', 280, FALSE),
 ('9791193638859', '트렌드 코리아 2026', '김난도 외', '미래의창', 'https://image.aladin.co.kr/product/37144/79/cover500/k442031479_3.jpg', '소비 트렌드를 전망하는 책', 432, FALSE);
 
+-- 초기 등록 유저(readerkim·booklover·pageturner·pausemaster) 기준 user_books
 INSERT INTO user_books (user_id, isbn, status, current_page, read_start_date, read_complete_date, updated_at) VALUES
-('readerkim',  '9788936434120', 'COMPLETED', 216, '2025-05-01', '2025-05-15', '2025-05-15 00:00:00'),
-('readerkim',  '9791192300818', 'READING',   120, '2025-05-16', NULL,          '2025-05-16 00:00:00'),
-('booklover',  '9788936434120', 'READING',    50, '2025-05-10', NULL,          '2025-05-10 00:00:00'),
-('pageturner', '9791193638859', 'WISH',         0, NULL,        NULL,          '2025-03-01 11:30:00');
+('readerkim',   '9788936434120', 'COMPLETED', 216, '2025-05-01', '2025-05-15', '2025-05-15 00:00:00'),
+('readerkim',   '9791192300818', 'READING',   295, '2025-05-16', NULL,         '2026-06-10 21:00:00'),
+('booklover',   '9788936434120', 'READING',   145, '2025-05-10', NULL,         '2026-06-23 21:00:00'),
+('pageturner',  '9791193638859', 'WISH',        0, NULL,         NULL,         '2025-03-01 11:30:00'),
+('pageturner',  '9788936434120', 'READING',  162, '2026-06-19', NULL,         '2026-06-24 09:00:00'),
+('pageturner',  '9791192300818', 'READING',  155, '2026-06-24', NULL,         '2026-06-24 10:00:00'),
+('pausemaster', '9788936434120', 'READING',   92, '2026-06-20', NULL,         '2026-06-20 20:30:00'),
+('pausemaster', '9791192300818', 'READING',   45, '2026-06-18', NULL,         '2026-06-18 21:00:00'),
+('pausemaster', '9791193638859', 'READING',  152, '2025-05-19', NULL,         '2026-06-23 21:30:00'),
+('booklover',   '9791192300818', 'READING',  132, '2026-06-23', NULL,         '2026-06-23 20:00:00');
 
 INSERT INTO pause_logs (user_id, isbn, page_num, quoted_text, comment, is_deleted, log_date, created_at) VALUES
 ('readerkim', '9788936434120', 45, '당신이 죽은 뒤 장례식을 치르지 못해 내 삶이 장례식이 되었습니다.', '문장을 읽고 오래 멈췄다. 기억의 무게가 깊게 남았다.', FALSE, '2025-05-05', '2025-05-05 21:00:00'),
@@ -114,6 +121,26 @@ INSERT INTO books (isbn, title, author, publisher, cover_url, description, total
 INSERT INTO users (user_id, password, email, nickname, profile_image, bio, is_deleted, created_at) VALUES
 ('slowreader', '$2b$10$hLoTD8xCjrLCDVzfVsVR1.puwbA7bVPA2nscsRFsQIiJ5pUh91g8G', 'slow@example.com', '천천히읽는사람', NULL, '조급하지 않게, 한 줄 한 줄.', FALSE, '2026-01-10 09:00:00'),
 ('bookworm99', '$2b$10$hLoTD8xCjrLCDVzfVsVR1.puwbA7bVPA2nscsRFsQIiJ5pUh91g8G', 'worm@example.com', '독서벌레', NULL, '책 없이는 못 살아요.', FALSE, '2026-02-01 10:00:00');
+
+-- slowreader·bookworm99 user_books (신규 유저 INSERT 이후에 위치해야 FK 통과)
+INSERT INTO user_books (user_id, isbn, status, current_page, read_start_date, read_complete_date, updated_at) VALUES
+-- slowreader
+('slowreader', '9788936434120', 'READING', 105, '2026-06-21', NULL, '2026-06-21 19:00:00'),
+('slowreader', '9791192300818', 'READING',  68, '2026-06-19', NULL, '2026-06-19 20:00:00'),
+('slowreader', '9791193638859', 'READING',  45, '2026-06-20', NULL, '2026-06-20 19:00:00'),
+-- bookworm99
+('bookworm99', '9788936434120', 'READING', 118, '2026-06-21', NULL, '2026-06-21 22:00:00'),
+('bookworm99', '9791192300818', 'READING',  89, '2026-06-20', NULL, '2026-06-20 21:00:00'),
+('bookworm99', '9791193638859', 'READING',  98, '2026-06-22', NULL, '2026-06-22 22:00:00'),
+-- 아몬드 (신규 books 이후)
+('slowreader',  '9791198363503', 'READING',  32, '2026-06-19', NULL, '2026-06-19 22:00:00'),
+('bookworm99',  '9791198363503', 'READING',  56, '2026-06-20', NULL, '2026-06-20 22:30:00'),
+('pausemaster', '9791198363503', 'READING',  78, '2026-06-21', NULL, '2026-06-21 20:00:00'),
+('readerkim',   '9791198363503', 'READING', 102, '2026-06-23', NULL, '2026-06-23 22:00:00'),
+('booklover',   '9791198363503', 'READING', 124, '2026-06-24', NULL, '2026-06-24 11:00:00'),
+-- 미드나잇 라이브러리 (신규 books 이후)
+('readerkim',   '9791191056556', 'READING',  67, '2026-06-21', NULL, '2026-06-21 21:00:00'),
+('slowreader',  '9791191056556', 'READING', 134, '2026-06-23', NULL, '2026-06-23 20:30:00');
 
 -- ── 로그 43~50: 소년이 온다 (8건) ──────────────────────────────────
 -- selectPopularBooks: log_date 기준 7일 집계 → 1위 예상
