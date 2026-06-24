@@ -141,7 +141,30 @@
         WHERE p.user_id = #{userId}
           AND p.isbn = #{isbn}
           AND p.is_deleted = false
-        ORDER BY p.created_at DESC
+        <!--
+          [내서재 고도화 4단계 - 완성 코드: 나의 기록 정렬 분기]
+          역할: 서비스에서 허용한 sort 값만 기준으로 정렬하며, 문자열 직접 삽입 없이 MyBatis choose로 SQL을 고정한다.
+        -->
+        <choose>
+            <when test="sort == 'page_asc'">
+                ORDER BY p.page_num ASC, p.log_date ASC, p.created_at ASC
+            </when>
+            <when test="sort == 'page_desc'">
+                ORDER BY p.page_num DESC, p.log_date DESC, p.created_at DESC
+            </when>
+            <when test="sort == 'date_asc'">
+                ORDER BY p.log_date ASC, p.created_at ASC
+            </when>
+            <when test="sort == 'likes'">
+                ORDER BY likes DESC, p.log_date DESC, p.created_at DESC
+            </when>
+            <when test="sort == 'comments'">
+                ORDER BY commentsCount DESC, p.log_date DESC, p.created_at DESC
+            </when>
+            <otherwise>
+                ORDER BY p.log_date DESC, p.created_at DESC
+            </otherwise>
+        </choose>
         LIMIT #{limit} OFFSET #{offset}
     </select>
 	

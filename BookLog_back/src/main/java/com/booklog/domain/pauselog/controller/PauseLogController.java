@@ -85,10 +85,15 @@ public class PauseLogController {
             @AuthenticationPrincipal String userId,
             @PathVariable("isbn") String isbn,
             @RequestParam(name = "page", defaultValue = "1") @Min(1) int page,
-            @RequestParam(name = "size", defaultValue = "10") @Min(1) int size) {
+            @RequestParam(name = "size", defaultValue = "10") @Min(1) int size,
+            /*
+             * [내서재 고도화 4단계 - 완성 코드: 나의 기록 정렬 파라미터]
+             * 역할: 책 상세의 나의 기록 탭에서 선택한 정렬 기준을 서비스로 전달한다.
+             */
+            @RequestParam(name = "sort", defaultValue = "date_desc") String sort) {
 
         return ResponseEntity.ok(
-                pauseLogService.getMyLogsOfBook(userId, isbn, page, size)
+                pauseLogService.getMyLogsOfBook(userId, isbn, page, size, sort)
         );
     }
 

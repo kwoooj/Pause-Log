@@ -70,8 +70,8 @@
       </div>
 
       <div class="step2-actions">
-        <button class="btn outline" @click="step = 1">← 이전</button>
-        <button class="btn primary" :disabled="loading" @click="submit">
+        <button class="btn outline" type="button" @click="goToStep1">← 이전</button>
+        <button class="btn primary" type="button" :disabled="loading" @click="submit">
           {{ loading ? '저장 중...' : '저장' }}
         </button>
       </div>
@@ -125,6 +125,13 @@ const goToStep2 = () => {
   step.value = 2;
 };
 
+/*
+ * 코멘트 단계에서 인용구 단계로 돌아갈 때 작성 중인 form 값은 그대로 유지하고 화면 단계만 바꾼다.
+ */
+const goToStep1 = () => {
+  step.value = 1;
+};
+
 const submit = async () => {
   errors.comment = '';
   if (!form.comment.trim()) {
@@ -134,7 +141,13 @@ const submit = async () => {
   loading.value = true;
   try {
     const { data: logId } = await createLog({ ...form, logDate: form.logDate });
-    router.push(`/pauselog/${logId}`);
+    /*
+     * 작성 완료 화면에서 책 정보 카드와 같은 책 새 로그 작성 버튼을 보여주기 위해 query를 함께 전달한다.
+     */
+    router.push({
+      path: `/pauselog/${logId}`,
+      query: { created: '1', isbn: form.isbn },
+    });
   } catch (err) {
     alert(err.response?.data?.message || '저장에 실패했습니다.');
   } finally {

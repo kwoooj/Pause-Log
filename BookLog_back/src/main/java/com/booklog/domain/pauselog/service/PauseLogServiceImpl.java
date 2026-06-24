@@ -80,11 +80,16 @@ public class PauseLogServiceImpl implements PauseLogService {
      * 역할: 인증 사용자 ID와 ISBN을 함께 사용해 현재 책에 대한 내 로그만 조회하고,
      * totalCount를 기준으로 정확한 전체 페이지 수를 계산한다.
      */
-    public PauseLogDto.PageResponse getMyLogsOfBook(String userId, String isbn, int page, int size) {
+    /*
+     * [내서재 고도화 4단계 - 완성 코드: 나의 기록 정렬 기준 정규화]
+     * 역할: 프런트에서 넘어온 sort 값을 허용 목록으로 제한하고, 잘못된 값은 최신순(date_desc)으로 보정한다.
+     */
+    public PauseLogDto.PageResponse getMyLogsOfBook(String userId, String isbn, int page, int size, String sort) {
         int offset = (page - 1) * size;
+        String normalizedSort = normalizeMyLogsSort(sort);
 
         List<PauseLogDto.Response> items =
-                pauseLogDao.selectMyLogsByIsbn(userId, isbn, offset, size);
+                pauseLogDao.selectMyLogsByIsbn(userId, isbn, offset, size, normalizedSort);
 
         int totalCount = pauseLogDao.countLogsByUserAndIsbn(userId, isbn);
         int totalPages = totalCount == 0 ? 0 : (totalCount + size - 1) / size;
@@ -96,6 +101,23 @@ public class PauseLogServiceImpl implements PauseLogService {
                 .totalCount(totalCount)
                 .totalPages(totalPages)
                 .build();
+    }
+
+    /*
+     * [내서재 고도화 4단계 - 완성 코드: 정렬 허용값 제한]
+     * 역할: MyBatis 정렬 분기에 전달할 값을 page_asc, page_desc, date_desc, date_asc, likes, comments 중 하나로 제한한다.
+     * 기존 page 값은 페이지 오름차순 호환값으로 처리한다.
+     */
+    private String normalizeMyLogsSort(String sort) {
+        if (sort == null) {
+            return "date_desc";
+        }
+
+        return switch (sort) {
+            case "page" -> "page_asc";
+            case "page_asc", "page_desc", "date_desc", "date_asc", "likes", "comments" -> sort;
+            default -> "date_desc";
+        };
     }
 
     /**
@@ -116,9 +138,12 @@ public class PauseLogServiceImpl implements PauseLogService {
         }
 
         /*
-         * 인용구와 코멘트를 수정할 수 있도록 로직 수정
+         * 인용구, 코멘트, 페이지, 날짜 중 하나라도 전달된 경우만 수정 요청으로 인정한다.
          */
-        if (request.getQuotedText() == null && request.getComment() == null) {
+        if (request.getQuotedText() == null
+                && request.getComment() == null
+                && request.getPageNum() == null
+                && request.getLogDate() == null) {
             throw new IllegalArgumentException("수정할 값이 없습니다.");
         }
         if (request.getQuotedText() != null && request.getQuotedText().isBlank()) {

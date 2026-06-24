@@ -45,7 +45,12 @@ public interface PauseLogDao {
             @Param("userId") String userId,
             @Param("isbn") String isbn,
             @Param("offset") int offset,
-            @Param("limit") int limit);
+            @Param("limit") int limit,
+            /*
+             * [내서재 고도화 4단계 - 완성 코드: 나의 기록 정렬 DAO 파라미터]
+             * 역할: 서비스에서 검증된 정렬 기준을 MyBatis choose 분기에 전달한다.
+             */
+            @Param("sort") String sort);
             
     // 로그 수정
     void updateLog(PauseLog pauseLog);

@@ -5,8 +5,12 @@
 <mapper namespace="com.booklog.domain.library.dao.UserBookDao">
 
     <insert id="insertUserBook" parameterType="com.booklog.domain.library.model.UserBook" useGeneratedKeys="true" keyProperty="userBookId">
-        INSERT INTO user_books (user_id, isbn, status, current_page, read_start_date, read_complete_date)
-        VALUES (#{userId}, #{isbn}, #{status}, #{currentPage}, #{readStartDate}, #{readCompleteDate})
+        <!--
+          [내서재 고도화 6단계 - 완성 코드: 별점 등록 매핑]
+          역할: 신규 서재 등록 시 사용자별 별점 필드도 함께 저장할 수 있게 한다.
+        -->
+        INSERT INTO user_books (user_id, isbn, status, current_page, rating, custom_title, read_start_date, read_complete_date)
+        VALUES (#{userId}, #{isbn}, #{status}, #{currentPage}, #{rating}, #{customTitle}, #{readStartDate}, #{readCompleteDate})
     </insert>
 
     <select id="existsByUserIdAndIsbn" resultType="boolean">
@@ -24,6 +28,8 @@
                current_page AS currentPage,
                <!-- 추가 사항 -->
                custom_total_pages AS customTotalPages,
+               rating,
+               custom_title AS customTitle,
               
                read_start_date AS readStartDate,
                read_complete_date AS readCompleteDate,
@@ -40,6 +46,8 @@
                current_page AS currentPage,
                <!-- 추가 사항 -->
                custom_total_pages AS customTotalPages,
+               rating,
+               custom_title AS customTitle,
                
                read_start_date AS readStartDate,
                read_complete_date AS readCompleteDate,
@@ -61,6 +69,8 @@
                <!-- 추가 사항 -->
                ub.custom_total_pages AS customTotalPages,
                COALESCE(ub.custom_total_pages, b.total_pages) AS effectiveTotalPages,
+               ub.rating,
+               ub.custom_title AS customTitle,
               
                CASE
                    <!-- 추가 사항 -->
@@ -90,6 +100,8 @@
             current_page = #{currentPage},
             <!-- 추가 사항 -->
             custom_total_pages = #{customTotalPages},
+            rating = #{rating},
+            custom_title = #{customTitle},
             
             read_start_date = #{readStartDate},
             read_complete_date = #{readCompleteDate}

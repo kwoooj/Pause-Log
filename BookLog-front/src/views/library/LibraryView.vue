@@ -34,7 +34,7 @@
         <div class="cover-wrap">
           <img
             :src="item.coverUrl || '/default-cover.png'"
-            :alt="item.title"
+            :alt="displayBookTitle(item)"
             class="book-cover"
           />
           <!-- 호버 삭제 오버레이 -->
@@ -49,8 +49,22 @@
 
         <!-- 카드 정보 -->
         <div class="card-info">
-          <strong class="card-title">{{ item.title }}</strong>
+          <!--
+            [내서재 고도화 7단계 - 완성 코드: 내서재 표시 제목 우선 적용]
+            역할: 사용자별 customTitle이 있으면 공용 도서 제목보다 우선 카드 제목으로 표시한다.
+          -->
+          <strong class="card-title">{{ displayBookTitle(item) }}</strong>
           <p class="card-author muted">{{ item.author }}</p>
+          <!--
+            [내서재 고도화 6단계 - 완성 코드: 내서재 별점 표시]
+            역할: 사용자별로 저장된 별점을 카드에서 읽기 전용으로 보여준다.
+          -->
+          <div class="card-rating" :aria-label="ratingText(item.rating)">
+            <span class="stars-base">★★★★★</span>
+            <span class="stars-fill" :style="{ width: `${ratingFillWidth(item.rating)}%` }">
+              ★★★★★
+            </span>
+          </div>
           <span :class="['badge', badgeClass(item.status)]">
             {{ statusLabel(item.status) }}
           </span>
@@ -181,6 +195,23 @@ const statusLabel = (s) =>
 
 const badgeClass = (s) =>
   ({ WISH: 'badge-muted', READING: 'badge-soft', COMPLETED: 'badge-success' }[s] ?? 'badge-muted');
+
+/*
+ * [내서재 고도화 6단계 - 완성 코드: 내서재 별점 표시 계산]
+ * 역할: 백엔드의 1~10 정수 별점 값을 카드의 별 채움 너비와 접근성 문구로 변환한다.
+ */
+const ratingFillWidth = (rating) => (rating ?? 0) * 10;
+
+const ratingText = (rating) => {
+  if (!rating) return '미평가';
+  return `${(rating / 2).toFixed(1)}점`;
+};
+
+/*
+ * [내서재 고도화 7단계 - 완성 코드: 내서재 표시 제목 계산]
+ * 역할: 카드와 이미지 대체 텍스트에서 사용자별 표시 제목을 공용 제목보다 우선 사용한다.
+ */
+const displayBookTitle = (item) => item.customTitle || item.title;
 
 const load = async () => {
   const params = { sort: sort.value };
@@ -336,6 +367,32 @@ onMounted(load);
 .card-author {
   margin: 0;
   font-size: 12px;
+}
+
+/*
+ * [내서재 고도화 6단계 - 완성 코드: 카드 별점 스타일]
+ * 역할: 저장된 사용자별 별점을 작은 읽기 전용 별 표시로 보여준다.
+ */
+.card-rating {
+  position: relative;
+  display: inline-block;
+  width: max-content;
+  line-height: 1;
+  font-size: 14px;
+  letter-spacing: 0;
+}
+
+.stars-base {
+  color: #d1d5db;
+}
+
+.stars-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  overflow: hidden;
+  white-space: nowrap;
+  color: #f5b301;
+  pointer-events: none;
 }
 
 /* ── 진행률 바 ───────────────────────────────────────────────────── */

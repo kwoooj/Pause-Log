@@ -10,20 +10,49 @@
           <img
             v-if="book.coverUrl"
             :src="book.coverUrl"
-            :alt="book.title"
+            :alt="displayTitle"
             class="book-cover-lg"
           />
           <div v-else class="book-cover-lg book-cover-empty" />
         </div>
 
         <div class="book-info">
-          <h1 class="book-title">{{ book.title }}</h1>
+          <!--
+            [내서재 고도화 7단계 - 완성 코드: 사용자별 표시 제목 편집]
+            역할: 내 서재에 등록된 도서는 사용자별 표시 제목을 우선 보여주고, 공용 books.title은 수정하지 않는다.
+          -->
+          <div class="book-title-row">
+            <template v-if="editingTitle">
+              <input
+                v-model="titleInput"
+                class="input title-input"
+                type="text"
+                maxlength="100"
+                placeholder="표시 제목"
+              />
+              <button class="btn primary" :disabled="titleSaving" @click="saveCustomTitle">
+                저장
+              </button>
+              <button class="btn outline" :disabled="titleSaving" @click="cancelTitleEdit">
+                취소
+              </button>
+            </template>
+            <template v-else>
+              <h1 class="book-title">{{ displayTitle }}</h1>
+              <button
+                v-if="userBook"
+                class="btn outline title-edit-btn"
+                @click="startTitleEdit"
+              >
+                제목 수정
+              </button>
+            </template>
+          </div>
           <p class="book-author muted">{{ book.author }}</p>
           <!--
-            도서 상세 진입 시 제목/저자 아래에 전체 페이지 수를 우선 표시한다.
-            사용자 보정값이 있으면 userBook.effectiveTotalPages를 우선 보여주고,
-            없으면 알라딘 원본 book.totalPages를 보여준다.
-            내 서재에 등록된 도서(userBook 존재)일 때만 전체 페이지 수 수정 버튼을 활성화한다.
+            [내서재 고도화 2단계 - 완성 코드: 책 상세 진행률 제거]
+            역할: 책 상세에서는 진행률 퍼센트만 숨기고,
+            전체 페이지 수 정보와 현재 페이지 수정 흐름은 유지한다.
           -->
           <p class="book-total-pages muted">
             전체 페이지:
@@ -38,13 +67,13 @@
           >
             전체 페이지 수 수정
           </button>
-          
+
           <!--
-            내 서재에 등록된 도서가 READING 상태이면 책 상세에서도 현재 페이지와 진행률을 보여주고
-            현재 페이지 수정 버튼을 활성화한다.
-            저장은 백엔드 5단계 부분 수정 API에 { currentPage }만 전송한다.
+            [내서재 고도화 2단계 - 완성 코드: 현재 페이지 수정 유지]
+            역할: 책 상세에서 현재 페이지는 확인하고 수정할 수 있게 유지하되,
+            진행률 퍼센트는 표시하지 않는다.
           -->
-          <div v-if="userBook?.status === 'READING'" class="detail-progress-box">
+          <div v-if="userBook?.status === 'READING'" class="detail-current-page-box">
             <p class="muted">
               현재 페이지:
               {{ userBook.currentPage ?? 0 }} /
@@ -52,15 +81,40 @@
                 ? userBook.effectiveTotalPages ?? userBook.totalPages ?? book.totalPages
                 : '-' }}쪽
             </p>
-            <p v-if="(userBook.effectiveTotalPages ?? userBook.totalPages ?? book.totalPages ?? 0) > 0" class="muted">
-              진행률: {{ userBook.progressRate ?? 0 }}%
-            </p>
             <button class="btn outline" @click="openEditCurrentPageModal">
               현재 페이지 수정
             </button>
           </div>
-                     
+
           <p class="book-publisher muted">{{ book.publisher }}</p>
+
+          <!--
+            [내서재 고도화 6단계 - 완성 코드: 책 상세 별점 선택]
+            역할: 사용자별 별점을 0.5점 단위로 선택하고, 미등록 도서는 먼저 내 서재에 등록한 뒤 별점을 저장한다.
+          -->
+          <div class="book-rating-control">
+            <span class="rating-label">내 별점</span>
+            <div
+              class="rating-picker"
+              role="slider"
+              tabindex="0"
+              :aria-valuemin="0"
+              :aria-valuemax="10"
+              :aria-valuenow="userBook?.rating ?? 0"
+              :aria-valuetext="ratingText(userBook?.rating)"
+              @click="handleRatingClick"
+              @keydown.left.prevent="adjustRating(-1)"
+              @keydown.right.prevent="adjustRating(1)"
+              @keydown.down.prevent="adjustRating(-1)"
+              @keydown.up.prevent="adjustRating(1)"
+            >
+              <span class="stars-base">★★★★★</span>
+              <span class="stars-fill" :style="{ width: `${ratingFillWidth(userBook?.rating)}%` }">
+                ★★★★★
+              </span>
+            </div>
+            <span class="rating-score">{{ ratingText(userBook?.rating) }}</span>
+          </div>
 
           <!-- ② 독서 상태 토글 -->
           <div class="status-toggle">
@@ -68,6 +122,7 @@
               v-for="s in statuses"
               :key="s.value"
               :class="['btn-pill', { active: userBook?.status === s.value }]"
+              :disabled="statusSaving"
               @click="setStatus(s.value)"
             >
               {{ s.label }}
@@ -99,6 +154,16 @@
       </div>
 
       <!--
+        [내서재 고도화 1단계 - 완성 코드: 책 소개 표시]
+        역할: 백엔드 도서 상세 응답의 description을 일반 텍스트로 보여주고,
+        소개가 비어 있으면 사용자에게 대체 문구를 표시한다.
+      -->
+      <section class="book-description">
+        <h2>책 소개</h2>
+        <p>{{ bookDescription }}</p>
+      </section>
+
+      <!--
         전체 페이지 수가 누락된 도서에서 READING/COMPLETED 상태 변경을 시도하면
         사용자에게 customTotalPages를 입력받는 모달을 이 위치에 추가한다.
         모달은 showTotalPagesModal 상태로 제어하고, 저장 시 pendingStatus를 기준으로
@@ -117,15 +182,15 @@
           <p v-if="customTotalPagesError" class="error">{{ customTotalPagesError }}</p>
           <div class="modal-actions">
             <button class="btn outline" @click="showTotalPagesModal = false">취소</button>
-            <button class="btn primary" @click="submitCustomTotalPages">저장</button>
+            <button class="btn primary" :disabled="statusSaving" @click="submitCustomTotalPages">저장</button>
           </div>
         </div>
       </div>
 
       <!--
-        책 상세에서 현재 페이지를 수정하는 모달을 추가한다.
-        전체 페이지 수 수정 모달과 별개로 showCurrentPageModal을 사용한다.
-        입력값은 0 이상의 정수만 허용하고, 유효 전체 페이지 수가 있으면 초과 입력을 막는다.
+        [내서재 고도화 2단계 - 완성 코드: 현재 페이지 수정 모달 유지]
+        역할: 책 상세에서 현재 페이지를 수정할 수 있도록 입력 모달을 유지하고,
+        저장 시 현재 페이지 값만 부분 수정 API로 전송한다.
       -->
       <div v-if="showCurrentPageModal" class="modal-overlay" @click.self="closeEditCurrentPageModal">
         <div class="modal card card-pad">
@@ -144,18 +209,18 @@
           </div>
         </div>
       </div>
-      
+
       <!-- ④ 탭 바 -->
       <div class="tab-bar">
         <button
           :class="['tab-item', { active: activeTab === 'myLogs' }]"
-          @click="activeTab = 'myLogs'"
+          @click="setActiveTab('myLogs')"
         >
           나의 기록
         </button>
         <button
           :class="['tab-item', { active: activeTab === 'topLogs' }]"
-          @click="activeTab = 'topLogs'"
+          @click="setActiveTab('topLogs')"
         >
           인기 로그 TOP 5
         </button>
@@ -163,6 +228,24 @@
 
       <!-- ⑤ 나의 기록 탭 -->
       <div v-if="activeTab === 'myLogs'">
+        <!--
+          [내서재 고도화 4단계 - 완성 코드: 나의 기록 정렬 버튼 그룹]
+          역할: 사용자가 한 가지 정렬 기준을 박스형 버튼으로 선택하면 1페이지부터 다시 조회한다.
+        -->
+        <div class="sort-box-group" role="radiogroup" aria-label="나의 기록 정렬">
+          <button
+            v-for="option in myLogSortOptions"
+            :key="option.value"
+            type="button"
+            :class="['sort-box', { active: myLogsSort === option.value }]"
+            role="radio"
+            :aria-checked="myLogsSort === option.value"
+            @click="setMyLogsSort(option.value)"
+          >
+            {{ option.label }}
+          </button>
+        </div>
+
         <p v-if="logsLoading" class="muted">기록을 불러오는 중입니다...</p>
         <div v-else-if="logs.length === 0" class="empty-state">
           <p>아직 작성한 기록이 없습니다.</p>
@@ -176,7 +259,11 @@
         >
           <div class="log-card-meta">
             <span>p.{{ log.pageNum }}</span>
-            <span>{{ formatDate(log.createdAt) }}</span>
+            <!--
+              [내서재 고도화 4단계 - 완성 코드: 정렬 기준 날짜 표시]
+              역할: 나의 기록 정렬 기준인 logDate를 우선 표시하고, 값이 없으면 createdAt으로 대체한다.
+            -->
+            <span>{{ formatDate(log.logDate || log.createdAt) }}</span>
             <span class="spacer" />
             <!--
               [오류 교정 7번 - 완성 코드: 백엔드 DTO 필드명 적용]
@@ -261,7 +348,16 @@ const book = ref(null);
 const userBook = ref(null);
 const loading = ref(false);
 const error = ref('');
-const activeTab = ref('myLogs');
+
+/*
+ * [내서재 고도화 3단계 - 완성 코드: 탭 query 허용값]
+ * 역할: URL query로 복원 가능한 탭 값을 myLogs와 topLogs로 제한하고, 잘못된 값은 나의 기록 탭으로 보정한다.
+ */
+const allowedTabs = ['myLogs', 'topLogs'];
+const normalizeTab = (tab) => (
+  typeof tab === 'string' && allowedTabs.includes(tab) ? tab : 'myLogs'
+);
+const activeTab = ref(normalizeTab(route.query.tab));
 const logs = ref([]);
 const topLogs = ref([]);
 /*
@@ -272,6 +368,29 @@ const logsPage = ref(1);
 const logsTotalPages = ref(0);
 const logsLoading = ref(false);
 const logsPageSize = 10;
+/*
+ * [통합 검증 - 완성 코드: 나의 기록 최신 요청 보호]
+ * 역할: 정렬 변경과 페이지 조회가 빠르게 겹쳐도 마지막 요청 결과만 화면에 반영한다.
+ */
+const logsRequestSeq = ref(0);
+
+/*
+ * [내서재 고도화 4단계 - 완성 코드: 나의 기록 정렬 상태]
+ * 역할: 프런트와 백엔드가 공유하는 정렬 값을 제한하고, query sort 값이 잘못되면 최신순으로 보정한다.
+ */
+const myLogSortOptions = [
+  { value: 'date_desc', label: '최신순' },
+  { value: 'date_asc', label: '오래된순' },
+  { value: 'page_asc', label: '페이지 낮은순' },
+  { value: 'page_desc', label: '페이지 높은순' },
+  { value: 'likes', label: '좋아요순' },
+  { value: 'comments', label: '댓글순' },
+];
+const allowedMyLogSorts = myLogSortOptions.map((option) => option.value);
+const normalizeMyLogsSort = (sort) => (
+  typeof sort === 'string' && allowedMyLogSorts.includes(sort) ? sort : 'date_desc'
+);
+const myLogsSort = ref(normalizeMyLogsSort(route.query.sort));
 
 /*
  * 페이지 수 누락 입력 모달을 위한 상태값을 추가한다.
@@ -288,12 +407,30 @@ const customTotalPagesError = ref('');
 const totalPagesModalMode = ref('status'); // 'status' | 'edit'
 
 /*
- * 책 상세에서 현재 페이지 수정 모달을 제어하기 위한 상태값을 추가한다.
+ * [내서재 고도화 2단계 - 완성 코드: 현재 페이지 수정 상태 유지]
+ * 역할: 책 상세에서 현재 페이지 수정 모달의 열림 상태, 입력값, 검증 메시지를 관리한다.
  */
 const showCurrentPageModal = ref(false);
 const currentPageInput = ref('');
 const currentPageError = ref('');
 
+/*
+ * [내서재 고도화 5단계 - 완성 코드: 상태 변경 중복 클릭 방지]
+ * 역할: 상태 변경 API가 진행 중일 때 상태 버튼과 상태 변경 모달 저장 버튼의 중복 실행을 막는다.
+ */
+const statusSaving = ref(false);
+/*
+ * [내서재 고도화 6단계 - 완성 코드: 별점 저장 상태]
+ * 역할: 별점 저장 API가 진행 중일 때 중복 클릭을 막는다.
+ */
+const ratingSaving = ref(false);
+/*
+ * [내서재 고도화 7단계 - 완성 코드: 표시 제목 편집 상태]
+ * 역할: 사용자별 표시 제목 입력값과 저장 중 상태를 관리한다.
+ */
+const editingTitle = ref(false);
+const titleInput = ref('');
+const titleSaving = ref(false);
 
 const statuses = [
   { value: 'WISH',      label: '읽고 싶어요' },
@@ -338,21 +475,33 @@ const loadUserBook = async () => {
  * 기존 배열 뒤에 붙이지 않고 현재 페이지 목록으로 교체한다.
  */
 const loadLogs = async (page = 1) => {
-  if (logsLoading.value) return;
+  const requestSeq = logsRequestSeq.value + 1;
+  logsRequestSeq.value = requestSeq;
 
   logsLoading.value = true;
   try {
-    const { data } = await fetchMyBookLogs(isbn.value, page, logsPageSize);
+    const { data } = await fetchMyBookLogs(
+      isbn.value,
+      page,
+      logsPageSize,
+      myLogsSort.value
+    );
+
+    if (requestSeq !== logsRequestSeq.value) return;
 
     logs.value = data?.items ?? [];
     logsPage.value = data?.page ?? page;
     logsTotalPages.value = data?.totalPages ?? 0;
   } catch {
+    if (requestSeq !== logsRequestSeq.value) return;
+
     logs.value = [];
     logsPage.value = 1;
     logsTotalPages.value = 0;
   } finally {
-    logsLoading.value = false;
+    if (requestSeq === logsRequestSeq.value) {
+      logsLoading.value = false;
+    }
   }
 };
 
@@ -363,6 +512,150 @@ const loadLogs = async (page = 1) => {
 const logPageNumbers = computed(() =>
   Array.from({ length: logsTotalPages.value }, (_, index) => index + 1)
 );
+
+/*
+ * [내서재 고도화 3단계 - 완성 코드: 탭 query 동기화]
+ * 역할: 탭 버튼 클릭 시 URL query의 tab 값을 갱신해 로그 상세 이동 후 뒤로가기에서도 기존 탭을 복원한다.
+ */
+const setActiveTab = (tab) => {
+  const nextTab = normalizeTab(tab);
+
+  activeTab.value = nextTab;
+  if (route.query.tab === nextTab) return;
+
+  router.replace({
+    query: {
+      ...route.query,
+      tab: nextTab,
+    },
+  });
+};
+
+/*
+ * [내서재 고도화 4단계 - 완성 코드: 나의 기록 정렬 변경]
+ * 역할: 정렬 버튼 클릭 시 선택 값을 query에 저장하고, 나의 기록 목록을 1페이지부터 다시 조회한다.
+ */
+const setMyLogsSort = (sort) => {
+  const nextSort = normalizeMyLogsSort(sort);
+
+  if (myLogsSort.value === nextSort && route.query.sort === nextSort) return;
+
+  myLogsSort.value = nextSort;
+  router.replace({
+    query: {
+      ...route.query,
+      sort: nextSort,
+    },
+  });
+  loadLogs(1);
+};
+
+/*
+ * [내서재 고도화 1단계 - 완성 코드: 책 소개 표시 문구 계산]
+ * 역할: description 앞뒤 공백을 정리하고, 값이 없을 때 책 상세 화면의 대체 문구를 반환한다.
+ */
+const bookDescription = computed(() => {
+  const description = book.value?.description?.trim();
+  return description || '등록된 책 소개가 없습니다.';
+});
+
+/*
+ * [내서재 고도화 7단계 - 완성 코드: 표시 제목 우선순위]
+ * 역할: 사용자별 customTitle이 있으면 공용 도서 제목보다 우선 보여준다.
+ */
+const displayTitle = computed(() => userBook.value?.customTitle || book.value?.title || '');
+
+/*
+ * [내서재 고도화 7단계 - 완성 코드: 표시 제목 저장]
+ * 역할: 내 서재에 등록된 도서의 customTitle만 부분 수정하고, 저장 후 서버 값을 다시 반영한다.
+ */
+const startTitleEdit = () => {
+  if (!userBook.value) return;
+  titleInput.value = displayTitle.value;
+  editingTitle.value = true;
+};
+
+const cancelTitleEdit = () => {
+  editingTitle.value = false;
+  titleInput.value = '';
+};
+
+const saveCustomTitle = async () => {
+  if (!userBook.value || titleSaving.value) return;
+
+  const customTitle = titleInput.value.trim();
+  if (!customTitle) {
+    alert('표시 제목은 빈 값으로 저장할 수 없습니다.');
+    return;
+  }
+
+  titleSaving.value = true;
+  try {
+    await updateLibraryBook(userBook.value.userBookId, { customTitle });
+    editingTitle.value = false;
+    titleInput.value = '';
+    await loadUserBook();
+  } catch (err) {
+    alert(err.response?.data?.message || '표시 제목을 저장하지 못했습니다.');
+  } finally {
+    titleSaving.value = false;
+  }
+};
+
+/*
+ * [내서재 고도화 6단계 - 완성 코드: 별점 표시 계산]
+ * 역할: 백엔드의 1~10 정수 별점 값을 화면용 0.5~5.0 텍스트와 별 채움 너비로 변환한다.
+ */
+const ratingFillWidth = (rating) => (rating ?? 0) * 10;
+
+const ratingText = (rating) => {
+  if (!rating) return '미평가';
+  return `${(rating / 2).toFixed(1)}점`;
+};
+
+/*
+ * [내서재 고도화 6단계 - 완성 코드: 별점 저장]
+ * 역할: 미등록 도서는 먼저 WISH 상태로 내 서재에 등록하고, 확보한 userBookId로 별점만 부분 수정한다.
+ */
+const saveRating = async (rating) => {
+  if (ratingSaving.value) return;
+
+  ratingSaving.value = true;
+  try {
+    if (!userBook.value) {
+      await addBookToLibrary(isbn.value, 'WISH');
+      await loadUserBook();
+    }
+
+    if (!userBook.value) {
+      throw new Error('내 서재 등록 후 별점을 저장할 수 없습니다.');
+    }
+
+    await updateLibraryBook(userBook.value.userBookId, { rating });
+    await loadUserBook();
+  } catch (err) {
+    alert(err.response?.data?.message || err.message || '별점을 저장하지 못했습니다.');
+  } finally {
+    ratingSaving.value = false;
+  }
+};
+
+/*
+ * [내서재 고도화 6단계 - 완성 코드: 0.5 단위 별점 선택]
+ * 역할: 별 5개 영역을 10개 구간으로 나누어 클릭 위치를 1~10 정수 별점으로 변환한다.
+ */
+const handleRatingClick = (event) => {
+  const rect = event.currentTarget.getBoundingClientRect();
+  const ratio = Math.min(Math.max((event.clientX - rect.left) / rect.width, 0), 1);
+  const rating = Math.min(Math.max(Math.ceil(ratio * 10), 1), 10);
+  saveRating(rating);
+};
+
+const adjustRating = (step) => {
+  const currentRating = userBook.value?.rating ?? 0;
+  const nextRating = Math.min(Math.max(currentRating + step, 1), 10);
+  saveRating(nextRating);
+};
 
 const loadTopLogs = async () => {
   try {
@@ -425,7 +718,8 @@ const openEditTotalPagesModal = () => {
 };
 
 /*
- * 책 상세의 현재 페이지 수정 버튼을 누르면 기존 currentPage를 입력값으로 채운 뒤 모달을 연다.
+ * [내서재 고도화 2단계 - 완성 코드: 현재 페이지 수정 모달 열기]
+ * 역할: 책 상세의 현재 페이지 수정 버튼을 누르면 기존 currentPage를 입력값으로 채운 뒤 모달을 연다.
  */
 const openEditCurrentPageModal = () => {
   if (!userBook.value) return;
@@ -441,8 +735,9 @@ const closeEditCurrentPageModal = () => {
 };
 
 /*
- * 현재 페이지 저장 시 백엔드 부분 수정 API에 { currentPage }만 전송한다.
- * 저장 성공 후 loadUserBook()을 다시 호출해 currentPage와 progressRate를 갱신한다.
+ * [내서재 고도화 2단계 - 완성 코드: 현재 페이지 저장]
+ * 역할: 현재 페이지 입력값을 검증한 뒤 백엔드 부분 수정 API에 { currentPage }만 전송하고,
+ * 저장 성공 후 서버 기준 userBook 정보를 다시 불러온다.
  */
 const submitCurrentPage = async () => {
   if (!userBook.value) return;
@@ -468,7 +763,14 @@ const submitCurrentPage = async () => {
   await loadUserBook();
 };
 
+/*
+ * [내서재 고도화 5단계 - 완성 코드: 상태만 부분 수정]
+ * 역할: 등록 도서는 { status }만 전송해 기존 currentPage 때문에 완독 해제가 다시 COMPLETED로 덮이는 문제를 막고,
+ * 미등록 도서는 먼저 내 서재에 등록한 뒤 서버 상태를 다시 조회한다.
+ */
 const setStatus = async (status) => {
+  if (statusSaving.value) return;
+
   try {
     /*
      * status가 READING 또는 COMPLETED이고 전체 페이지 수가 없으면 바로 API를 호출하지 않고
@@ -486,18 +788,18 @@ const setStatus = async (status) => {
       showTotalPagesModal.value = true;
       return;
     }
-    
+
+    statusSaving.value = true;
     if (userBook.value) {
-      await updateLibraryBook(userBook.value.userBookId, {
-        status,
-        currentPage: userBook.value.currentPage ?? 0,
-      });
+      await updateLibraryBook(userBook.value.userBookId, { status });
     } else {
       await addBookToLibrary(isbn.value, status);
     }
     await loadUserBook();
   } catch (err) {
     alert(err.response?.data?.message || '상태를 변경하지 못했습니다.');
+  } finally {
+    statusSaving.value = false;
   }
 };
 
@@ -506,42 +808,49 @@ const setStatus = async (status) => {
  * 미등록 도서는 먼저 POST /library로 등록한 뒤 loadUserBook으로 userBookId를 확보하고 PUT을 호출한다.
  */
 const submitCustomTotalPages = async () => {
+  if (statusSaving.value) return;
+
   const customTotalPages = validateCustomTotalPages();
   if (customTotalPages == null) return;
 
-  /*
-   * 모달 모드가 'edit'이면 상태 변경 없이 customTotalPages만 부분 수정한다.
-   * 백엔드 5단계에서 부분 수정이 가능하므로 currentPage/status를 함께 보낼 필요가 없다.
-   */
-  if (totalPagesModalMode.value === 'edit') {
-    await updateLibraryBook(userBook.value.userBookId, { customTotalPages });
-    showTotalPagesModal.value = false;
-    await loadUserBook();
-    return;
-  }
-  
-  const status = pendingStatus.value;
-  if (userBook.value) {
-    await updateLibraryBook(userBook.value.userBookId, {
-      status,
-      currentPage: userBook.value.currentPage ?? 0,
-      customTotalPages,
-    });
-  } else {
-    await addBookToLibrary(isbn.value, 'WISH');
-    await loadUserBook();
+  statusSaving.value = true;
+  try {
+    /*
+     * 모달 모드가 'edit'이면 상태 변경 없이 customTotalPages만 부분 수정한다.
+     * 백엔드 5단계에서 부분 수정이 가능하므로 currentPage/status를 함께 보낼 필요가 없다.
+     */
+    if (totalPagesModalMode.value === 'edit') {
+      await updateLibraryBook(userBook.value.userBookId, { customTotalPages });
+      showTotalPagesModal.value = false;
+      await loadUserBook();
+      return;
+    }
+
+    const status = pendingStatus.value;
     if (userBook.value) {
       await updateLibraryBook(userBook.value.userBookId, {
         status,
-        currentPage: 0,
         customTotalPages,
       });
+    } else {
+      await addBookToLibrary(isbn.value, 'WISH');
+      await loadUserBook();
+      if (userBook.value) {
+        await updateLibraryBook(userBook.value.userBookId, {
+          status,
+          customTotalPages,
+        });
+      }
     }
-  }
 
-  showTotalPagesModal.value = false;
-  pendingStatus.value = null;
-  await loadUserBook();
+    showTotalPagesModal.value = false;
+    pendingStatus.value = null;
+    await loadUserBook();
+  } catch (err) {
+    alert(err.response?.data?.message || '상태를 변경하지 못했습니다.');
+  } finally {
+    statusSaving.value = false;
+  }
 };
 
 /*
@@ -561,6 +870,37 @@ const refreshLogCounts = () =>
 watch(activeTab, () => {
   refreshLogCounts();
 });
+
+/*
+ * [내서재 고도화 3단계 - 완성 코드: 뒤로가기 탭 복원]
+ * 역할: 브라우저 뒤로가기나 직접 URL 진입으로 route.query.tab이 바뀌면 화면의 활성 탭도 같은 값으로 맞춘다.
+ */
+watch(
+  () => route.query.tab,
+  (tab) => {
+    const nextTab = normalizeTab(tab);
+    if (activeTab.value !== nextTab) {
+      activeTab.value = nextTab;
+    }
+  }
+);
+
+/*
+ * [내서재 고도화 4단계 - 완성 코드: 정렬 query 복원]
+ * 역할: 브라우저 뒤로가기나 직접 URL 진입으로 sort query가 바뀌면 선택된 정렬과 목록을 함께 복원한다.
+ */
+watch(
+  () => route.query.sort,
+  (sort) => {
+    const nextSort = normalizeMyLogsSort(sort);
+    if (myLogsSort.value === nextSort) return;
+
+    myLogsSort.value = nextSort;
+    if (activeTab.value === 'myLogs') {
+      loadLogs(1);
+    }
+  }
+);
 
 const handleWindowFocus = () => {
   refreshLogCounts();
@@ -616,6 +956,27 @@ onBeforeUnmount(() => {
   margin: 0;
 }
 
+/*
+ * [내서재 고도화 7단계 - 완성 코드: 표시 제목 편집 스타일]
+ * 역할: 책 제목과 제목 수정 버튼, 입력 상태를 한 줄 안에서 자연스럽게 정렬한다.
+ */
+.book-title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+}
+
+.title-input {
+  max-width: 420px;
+}
+
+.title-edit-btn {
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: 13px;
+}
+
 .book-author,
 .book-publisher {
   margin: 0;
@@ -623,19 +984,43 @@ onBeforeUnmount(() => {
 }
 
 /*
- * 책 상세의 현재 페이지/진행률 표시 영역 스타일을 추가한다.
+ * [내서재 고도화 1단계 - 완성 코드: 책 소개 영역 스타일]
+ * 역할: 긴 책 소개도 읽기 좋은 폭과 줄 간격으로 표시하고, 텍스트 줄바꿈을 자연스럽게 유지한다.
  */
-.detail-progress-box {
+.book-description {
+  margin-bottom: var(--space-xl);
+  max-width: 760px;
+}
+
+.book-description h2 {
+  margin: 0 0 var(--space-sm);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.book-description p {
+  margin: 0;
+  color: var(--color-text-main);
+  font-size: 15px;
+  line-height: 1.8;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/*
+ * [내서재 고도화 2단계 - 완성 코드: 현재 페이지 수정 영역 스타일]
+ * 역할: 책 상세에서 현재 페이지 확인과 수정 버튼을 묶어 보여주되, 진행률 퍼센트는 표시하지 않는다.
+ */
+.detail-current-page-box {
   display: grid;
   gap: 6px;
   margin-top: var(--space-sm);
 }
 
-.detail-progress-box p {
+.detail-current-page-box p {
   margin: 0;
   font-size: 14px;
 }
-
 
 /* ── AI 책소개 + 키워드 태그 ────────────────────────────────────── */
 .book-summary-section {
@@ -686,6 +1071,82 @@ onBeforeUnmount(() => {
   gap: var(--space-sm);
   flex-wrap: wrap;
   margin-top: var(--space-sm);
+}
+
+/*
+ * [내서재 고도화 6단계 - 완성 코드: 책 상세 별점 UI 스타일]
+ * 역할: 회색 별 5개 위에 노란색 별 5개를 겹쳐 0.5점 단위 채움 상태를 보여준다.
+ */
+.book-rating-control {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+  margin-top: var(--space-sm);
+}
+
+.rating-label,
+.rating-score {
+  font-size: 14px;
+  color: var(--color-text-sub);
+}
+
+.rating-picker {
+  position: relative;
+  display: inline-block;
+  line-height: 1;
+  font-size: 22px;
+  letter-spacing: 0;
+  cursor: pointer;
+  user-select: none;
+}
+
+.rating-picker:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+.stars-base {
+  color: #d1d5db;
+}
+
+.stars-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  overflow: hidden;
+  white-space: nowrap;
+  color: #f5b301;
+  pointer-events: none;
+}
+
+/*
+ * [내서재 고도화 4단계 - 완성 코드: 나의 기록 정렬 버튼 스타일]
+ * 역할: 정렬 방식을 박스형 버튼 그룹으로 보여주고, 선택된 기준만 활성 상태로 표시한다.
+ */
+.sort-box-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
+}
+
+.sort-box {
+  min-height: 36px;
+  padding: 0 var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text-main);
+  font-size: 14px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+
+.sort-box:hover,
+.sort-box.active {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: white;
 }
 
 /* ── 로그 카드 (2열 레이아웃) ────────────────────────────────────── */
