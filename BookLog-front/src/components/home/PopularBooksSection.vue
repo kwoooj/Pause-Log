@@ -3,7 +3,6 @@
   <section class="popular-section">
     <div class="section-head">
       <h2 class="section-title">이번 주 가장 많이 머문 책</h2>
-      <router-link to="/book" class="see-all">전체 보기 →</router-link>
     </div>
 
     <p v-if="loading" class="state-message">인기 도서를 불러오는 중입니다.</p>
@@ -41,6 +40,8 @@
             <span class="book-title-overlay">{{ book.title || '제목 정보 없음' }}</span>
           </div>
         </div>
+
+
       </button>
     </div>
   </section>
@@ -76,15 +77,6 @@ const emit = defineEmits(['retry', 'select']);
   color: var(--color-text-main);
 }
 
-.see-all {
-  font-size: 13px;
-  color: var(--color-text-sub);
-  transition: color 0.15s;
-}
-
-.see-all:hover {
-  color: var(--color-text-main);
-}
 
 /* ── 상태 메시지 ────────────────────────────────────────────────── */
 .state-message {
@@ -168,6 +160,7 @@ const emit = defineEmits(['retry', 'select']);
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
 
 /* ── 호버 ───────────────────────────────────────────────────────── */
 .popular-book-card:hover .cover-wrap {

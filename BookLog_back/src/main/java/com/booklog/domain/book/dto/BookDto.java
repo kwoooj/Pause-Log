@@ -106,6 +106,7 @@ public class BookDto {
     /*
      * 역할: 최근 7일 로그 수를 기준으로 집계한 인기 도서 정보를 일반 도서 응답과 분리해 전달한다.
      * logCount는 SQL COUNT 결과를 안전하게 수용하도록 Long 타입을 사용한다.
+     * averageRating/ratingCount는 user_books.rating 실시간 집계 값으로, 메인 화면 별점 표시에 사용한다.
      */
     @Getter
     @Setter
@@ -116,17 +117,23 @@ public class BookDto {
     public static class PopularResponse {
         @Schema(description = "도서 ISBN")
         private String isbn;
-    
+
         @Schema(description = "도서 제목")
         private String title;
-    
+
         @Schema(description = "저자")
         private String author;
-    
+
         @Schema(description = "도서 표지 이미지 URL")
         private String coverUrl;
-    
+
         @Schema(description = "최근 7일 동안 작성된 로그 수")
         private Long logCount;
+
+        @Schema(description = "전체 사용자 평균 별점 (5점 만점, null=평가 없음)")
+        private Double averageRating;
+
+        @Schema(description = "별점 참여 인원 수")
+        private Integer ratingCount;
     }
 }

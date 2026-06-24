@@ -1,4 +1,5 @@
 <template>
+  <div class="main-bg">
   <div class="page">
 
     <!-- ① 히어로 — 2컬럼 (텍스트 | 이주의 문장 슬라이드) -->
@@ -95,6 +96,7 @@
     </section>
 
   </div>
+  </div>
 </template>
 
 <script setup>
@@ -161,9 +163,9 @@ const openBook = (isbn) => {
   router.push(authStore.isLoggedIn ? `/book/${isbn}` : '/login');
 };
 
-const openQuote = (logId) => {
-  if (logId == null) return;
-  router.push(authStore.isLoggedIn ? `/pauselog/${logId}` : '/login');
+const openQuote = (isbn) => {
+  if (isbn == null) return;
+  router.push(authStore.isLoggedIn ? `/book/${isbn}` : '/login');
 };
 
 onMounted(() => {
@@ -208,6 +210,12 @@ const scrollToHowItWorks = () => {
  * 현재 단계에서는 기존 실행 스타일을 유지하기 위해 이동이나 삭제를 수행하지 않는다.
  * 정적 로직 검사 결과: 신규 컴포넌트의 scoped 스타일에 동일 계열 선택자가 정의되어 스타일 책임이 분리된다.
  */
+/* ── 페이지 배경 (헤더와 동일한 흰색) ──────────────────────────── */
+.main-bg {
+  background: var(--color-surface);
+  min-height: calc(100vh - 60px);
+}
+
 /* ── 히어로 — 2컬럼 ─────────────────────────────────────────────── */
 .hero {
   display: grid;

@@ -19,6 +19,7 @@
 
     <!-- 슬라이드 카드 -->
     <div v-else class="slider-wrap" @mouseenter="pauseAuto" @mouseleave="resumeAuto">
+      <!-- 카드 -->
       <div
         class="quote-card dark clickable"
         @click="handleSelect"
@@ -29,8 +30,13 @@
           <span class="quotemark">&ldquo;</span>
         </div>
 
-        <!-- 본문 -->
-        <blockquote class="quote-text">{{ currentQuote.quotedText }}</blockquote>
+        <!-- 인용구 (2줄 제한) -->
+        <blockquote class="quote-text">"{{ currentQuote.quotedText }}"</blockquote>
+
+        <!-- 커멘트 (1줄 제한) -->
+        <p v-if="currentQuote.comment" class="comment-text">{{ currentQuote.comment }}</p>
+        <!-- 커멘트 없을 때 공간 유지 -->
+        <p v-else class="comment-text comment-placeholder">&nbsp;</p>
 
         <!-- 구분선 -->
         <div class="divider" />
@@ -49,16 +55,36 @@
         </div>
       </div>
 
-      <!-- 닷 인디케이터 -->
-      <div v-if="validQuotes.length > 1" class="dots">
-        <button
-          v-for="(_, i) in validQuotes"
-          :key="i"
-          class="dot"
-          :class="{ active: i === currentIndex }"
-          @click="goTo(i)"
-          :aria-label="`${i + 1}번째 문장`"
-        />
+      <!-- 닷 인디케이터 + 이전/다음 버튼 -->
+      <div class="controls">
+        <template v-if="validQuotes.length > 1">
+          <button type="button" class="nav-btn" aria-label="이전 문장" @click="goPrev">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6"/>
+            </svg>
+          </button>
+        </template>
+        <div v-else class="nav-spacer" />
+
+        <div class="dots">
+          <button
+            v-for="(_, i) in validQuotes"
+            :key="i"
+            class="dot"
+            :class="{ active: i === currentIndex }"
+            @click="goTo(i)"
+            :aria-label="`${i + 1}번째 문장`"
+          />
+        </div>
+
+        <template v-if="validQuotes.length > 1">
+          <button type="button" class="nav-btn" aria-label="다음 문장" @click="goNext">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </button>
+        </template>
+        <div v-else class="nav-spacer" />
       </div>
     </div>
   </div>
@@ -86,10 +112,11 @@ const avatarChar = computed(() => currentQuote.value.nickname?.charAt(0)?.toUppe
 let timer = null;
 
 const startAuto = () => {
+  clearInterval(timer);
   if (validQuotes.value.length <= 1) return;
   timer = setInterval(() => {
     currentIndex.value = (currentIndex.value + 1) % validQuotes.value.length;
-  }, 4000);
+  }, 3000);
 };
 
 const pauseAuto = () => clearInterval(timer);
@@ -101,8 +128,20 @@ const goTo = (i) => {
   startAuto();
 };
 
+const goPrev = () => {
+  currentIndex.value = (currentIndex.value - 1 + validQuotes.value.length) % validQuotes.value.length;
+  pauseAuto();
+  startAuto();
+};
+
+const goNext = () => {
+  currentIndex.value = (currentIndex.value + 1) % validQuotes.value.length;
+  pauseAuto();
+  startAuto();
+};
+
 const handleRetry = () => emit('retry');
-const handleSelect = () => emit('select', currentQuote.value.logId);
+const handleSelect = () => emit('select', currentQuote.value.isbn);
 
 watch(validQuotes, () => {
   currentIndex.value = 0;
@@ -127,12 +166,12 @@ onUnmounted(() => clearInterval(timer));
 
 /* 카드 공통 */
 .quote-card {
+  width: 100%;
   border-radius: var(--radius-lg);
   padding: var(--space-lg) var(--space-lg) var(--space-md);
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
-  min-height: 260px;
 }
 
 .quote-card.dark {
@@ -171,15 +210,35 @@ onUnmounted(() => clearInterval(timer));
   margin-top: -6px;
 }
 
-/* 본문 */
+/* 인용구 — 2줄 제한 */
 .quote-text {
   margin: 0;
   font-size: 18px;
   font-weight: 500;
   line-height: 1.65;
   color: #F4F4F5;
-  flex: 1;
   word-break: keep-all;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* 커멘트 — 1줄 제한 */
+.comment-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #A1A1AA;
+  font-style: italic;
+  word-break: keep-all;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.comment-placeholder {
+  visibility: hidden;
 }
 
 /* 구분선 */
@@ -226,11 +285,43 @@ onUnmounted(() => clearInterval(timer));
   color: #71717A;
 }
 
+/* 하단 컨트롤 바 */
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+}
+
+.nav-btn {
+  background: none;
+  border: none;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #71717A;
+  cursor: pointer;
+  border-radius: 50%;
+  transition: color 0.15s;
+}
+
+.nav-btn:hover {
+  color: #F4F4F5;
+}
+
+/* 버튼 없을 때 공간 유지 */
+.nav-spacer {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
 /* 닷 인디케이터 */
 .dots {
   display: flex;
   gap: 6px;
-  justify-content: center;
+  align-items: center;
 }
 
 .dot {

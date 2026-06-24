@@ -89,7 +89,19 @@
                  b.title AS title,
                  b.author AS author,
                  b.cover_url AS coverUrl,
-                 COUNT(p.log_id) AS logCount
+                 COUNT(p.log_id) AS logCount,
+                 (
+                     SELECT ROUND(AVG(ub.rating) / 2, 1)
+                     FROM user_books ub
+                     WHERE ub.isbn = b.isbn
+                       AND ub.rating IS NOT NULL
+                 ) AS averageRating,
+                 (
+                     SELECT COUNT(ub.rating)
+                     FROM user_books ub
+                     WHERE ub.isbn = b.isbn
+                       AND ub.rating IS NOT NULL
+                 ) AS ratingCount
           FROM pause_logs p
           INNER JOIN books b
               ON b.isbn = p.isbn
