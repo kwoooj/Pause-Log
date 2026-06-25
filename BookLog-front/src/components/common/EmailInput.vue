@@ -170,13 +170,14 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onClickOutside))
   font: inherit;
   color: var(--color-text-main);
   outline: none;
-  transition: border-color 0.15s;
+  transition: border-color var(--transition-base, 0.18s ease), box-shadow var(--transition-base, 0.18s ease);
   box-sizing: border-box;
 }
 
 .side-input:focus,
 .side-input:focus-within {
   border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-soft);
 }
 
 .side-input.is-error {

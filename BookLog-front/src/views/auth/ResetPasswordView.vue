@@ -1,5 +1,8 @@
 <template>
   <div class="auth-page">
+    <div class="auth-brand">
+      <span class="auth-logo-serif">Pause</span><span class="auth-logo-sans">Log</span>
+    </div>
     <h1 class="auth-title">비밀번호 재설정</h1>
 
     <!-- 토큰 없이 진입한 경우 -->
@@ -19,12 +22,10 @@
     <form v-else @submit.prevent="submit">
       <div class="form-field">
         <label for="newPassword">새 비밀번호</label>
-        <input
+        <PasswordInput
           id="newPassword"
           v-model="form.newPassword"
-          class="input"
-          :class="{ 'is-error': errors.newPassword }"
-          type="password"
+          :has-error="!!errors.newPassword"
           placeholder="8자 이상 영문+숫자 조합"
           @blur="validatePassword"
         />
@@ -33,12 +34,10 @@
 
       <div class="form-field">
         <label for="confirmPassword">새 비밀번호 확인</label>
-        <input
+        <PasswordInput
           id="confirmPassword"
           v-model="form.confirmPassword"
-          class="input"
-          :class="{ 'is-error': errors.confirmPassword }"
-          type="password"
+          :has-error="!!errors.confirmPassword"
           placeholder="비밀번호를 다시 입력하세요"
           @blur="validateConfirm"
         />
@@ -62,6 +61,7 @@
 import { reactive, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import api from '../../api/index';
+import PasswordInput from '../../components/common/PasswordInput.vue';
 
 const route = useRoute();
 const token = route.query.token || '';
@@ -111,15 +111,40 @@ const submit = async () => {
   padding: var(--space-xl);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
+  border-radius: var(--radius-xl, 24px);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.10);
+}
+
+.auth-brand {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 1px;
+  margin-bottom: var(--space-lg);
+}
+
+.auth-logo-serif {
+  font-size: 22px;
+  font-weight: 700;
+  font-style: italic;
+  color: var(--color-primary);
+  letter-spacing: -0.01em;
+}
+
+.auth-logo-sans {
+  font-family: var(--font-sans, "Inter", sans-serif);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-text-main);
+  letter-spacing: 0.02em;
 }
 
 .auth-title {
-  font-size: 24px;
+  font-size: 22px;
   font-weight: 700;
   text-align: center;
   margin: 0 0 var(--space-xl);
+  color: var(--color-text-main);
 }
 
 .form-field {

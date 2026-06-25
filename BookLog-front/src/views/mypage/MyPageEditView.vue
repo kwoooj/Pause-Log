@@ -1,6 +1,7 @@
 <template>
   <section class="page edit-page">
-    <h1 class="page-title">프로필 수정</h1>
+    <span class="page-eyebrow">My Profile</span>
+    <h1 class="page-title edit-view-title">프로필 수정</h1>
 
     <div class="edit-section">
       <form @submit.prevent="saveProfile">
@@ -290,9 +291,10 @@ const saveProfile = async () => {
 .edit-section {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl, 24px);
   padding: var(--space-xl);
   margin-bottom: var(--space-lg);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.07);
 }
 
 .edit-section-title {
@@ -462,5 +464,18 @@ const saveProfile = async () => {
     flex-direction: column;
     align-items: flex-start;
   }
+}
+.page-eyebrow {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-accent, #B5763A);
+  margin-bottom: 6px;
+}
+
+.edit-view-title {
+  letter-spacing: -0.01em;
 }
 </style>

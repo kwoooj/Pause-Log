@@ -5,12 +5,14 @@
     <!-- ① 히어로 — 2컬럼 (텍스트 | 이주의 문장 슬라이드) -->
     <section class="hero">
       <div class="hero-left">
-        <span class="hero-tag">DIGITAL SLOW-LIVING</span>
-        <h1 class="hero-heading">멈춰선 문장에<br>생각을 포개다</h1>
+        <span class="hero-tag"><span class="hero-tag-dot"></span>DIGITAL SLOW-LIVING</span>
+        <h1 class="hero-heading">멈춰선 문장에<br><em>생각을 포개다</em></h1>
         <p class="hero-sub">인상 깊은 구절을 기록하고, 같은 자리에 머문 사람들의 생각과 교환하세요.</p>
         <div class="hero-actions">
-          <button class="btn primary" @click="handleStart">기록 시작하기</button>
-          <button class="btn outline" @click="scrollToHowItWorks">서비스 소개</button>
+          <button class="btn primary" @click="handleStart">
+            {{ authStore.isLoggedIn ? '기록 시작하기' : '회원가입하기' }}
+          </button>
+          <button v-if="!authStore.isLoggedIn" class="btn outline" @click="scrollToHowItWorks">서비스 소개</button>
         </div>
       </div>
       <div class="hero-right">
@@ -83,8 +85,9 @@
     -->
 
     <!-- ④ How It Works -->
-    <section id="how-it-works" class="how-it-works">
-      <h2 class="section-title">How It Works</h2>
+    <section v-if="!authStore.isLoggedIn" id="how-it-works" class="how-it-works">
+      <span class="section-eyebrow-center">Process</span>
+      <h2 class="section-title-serif">How It Works</h2>
       <p class="section-sub muted">생각이 이어지는 과정</p>
       <div class="steps">
         <div v-for="step in steps" :key="step.num" class="step">
@@ -193,7 +196,7 @@ const steps = [
 ];
 
 const handleStart = () => {
-  router.push(authStore.isLoggedIn ? '/book' : '/login');
+  router.push(authStore.isLoggedIn ? '/library' : '/register');
 };
 
 const scrollToHowItWorks = () => {
@@ -232,20 +235,38 @@ const scrollToHowItWorks = () => {
 }
 
 .hero-tag {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  color: var(--color-text-sub);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--color-primary);
   text-transform: uppercase;
 }
 
+.hero-tag-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-accent, #B5763A);
+  flex-shrink: 0;
+}
+
 .hero-heading {
-  font-size: 44px;
-  font-weight: 800;
-  line-height: 1.2;
+  font-size: 46px;
+  font-weight: 700;
+  line-height: 1.18;
   color: var(--color-text-main);
   margin: 0;
   word-break: keep-all;
+  letter-spacing: -0.01em;
+}
+
+.hero-heading em {
+  font-style: italic;
+  color: var(--color-primary);
 }
 
 .hero-sub {
@@ -269,12 +290,26 @@ const scrollToHowItWorks = () => {
 /* ── How It Works ───────────────────────────────────────────────── */
 .how-it-works {
   text-align: center;
-  padding: var(--space-xl) 0 var(--space-lg);
+  padding: var(--space-2xl) 0 var(--space-xl);
   border-top: 1px solid var(--color-border);
 }
 
-.how-it-works .section-title {
-  margin-bottom: var(--space-xs);
+.section-eyebrow-center {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-text-disabled);
+  margin-bottom: 6px;
+}
+
+.section-title-serif {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--color-text-main);
+  margin: 0 0 6px;
+  letter-spacing: -0.01em;
 }
 
 .steps {
@@ -300,6 +335,13 @@ const scrollToHowItWorks = () => {
   flex-direction: column;
   align-items: center;
   gap: var(--space-sm);
+  padding: var(--space-md);
+  border-radius: var(--radius-lg);
+  transition: background 0.18s ease;
+}
+
+.step:hover {
+  background: var(--color-muted);
 }
 
 .step-number {
@@ -309,12 +351,14 @@ const scrollToHowItWorks = () => {
   background: var(--color-primary-soft);
   color: var(--color-primary);
   font-weight: 700;
-  font-size: 16px;
+  font-size: 15px;
   display: flex;
   align-items: center;
   justify-content: center;
   position: relative;
   z-index: 1;
+  border: 2px solid var(--color-surface);
+  box-shadow: 0 0 0 1px var(--color-primary-soft);
 }
 
 .step-title {
@@ -336,7 +380,7 @@ const scrollToHowItWorks = () => {
   }
 
   .hero-heading {
-    font-size: 34px;
+    font-size: 36px;
   }
 
   .hero-right {
@@ -346,7 +390,7 @@ const scrollToHowItWorks = () => {
 
 @media (max-width: 720px) {
   .hero-heading {
-    font-size: 28px;
+    font-size: 30px;
   }
 
   .steps::before {

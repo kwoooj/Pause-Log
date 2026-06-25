@@ -175,8 +175,9 @@ onUnmounted(() => clearInterval(timer));
 }
 
 .quote-card.dark {
-  background: #1C1C1F;
+  background: #18181B;
   color: #F4F4F5;
+  border: 1px solid #27272A;
 }
 
 .quote-card.clickable {
@@ -196,30 +197,36 @@ onUnmounted(() => clearInterval(timer));
 }
 
 .label {
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  color: #A1A1AA;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #71717A;
 }
 
 .quotemark {
-  font-size: 36px;
-  line-height: 1;
+  font-size: 56px;
+  line-height: 0.8;
   color: #3F3F46;
-  font-family: Georgia, serif;
-  margin-top: -6px;
+  font-family: var(--font-quote, "Playfair Display", Georgia, serif);
+  font-style: italic;
+  opacity: 0.7;
+  margin-top: -4px;
 }
 
 /* 인용구 — 2줄 제한 */
 .quote-text {
   margin: 0;
-  font-size: 18px;
-  font-weight: 500;
+  font-family: var(--font-quote, "Playfair Display", Georgia, serif);
+  font-size: 19px;
+  font-weight: 600;
+  font-style: italic;
   line-height: 1.65;
   color: #F4F4F5;
   word-break: keep-all;
+  letter-spacing: -0.01em;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -276,8 +283,9 @@ onUnmounted(() => clearInterval(timer));
 
 .nickname {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   color: #F4F4F5;
+  letter-spacing: 0.01em;
 }
 
 .book-meta {

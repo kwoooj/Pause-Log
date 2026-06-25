@@ -1,7 +1,8 @@
 <template>
   <section class="page setup-page">
     <div class="setup-header">
-      <h1 class="page-title">프로필 설정</h1>
+      <span class="page-eyebrow">New Account</span>
+      <h1 class="page-title setup-title">프로필 설정</h1>
       <p class="setup-desc">
         {{ providerLabel }} 계정으로 가입되었습니다.<br />
         서비스에서 사용할 프로필을 설정해 주세요.
@@ -209,6 +210,21 @@ const skip = () => router.replace('/');
   margin-bottom: var(--space-xl);
 }
 
+.page-eyebrow {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-accent, #B5763A);
+  margin-bottom: 6px;
+}
+
+.setup-title {
+  font-size: 26px !important;
+  letter-spacing: -0.01em;
+}
+
 .setup-desc {
   font-size: 14px;
   color: var(--color-text-sub);
@@ -219,8 +235,9 @@ const skip = () => router.replace('/');
 .edit-section {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl, 24px);
   padding: var(--space-xl);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
 }
 
 .form-field {

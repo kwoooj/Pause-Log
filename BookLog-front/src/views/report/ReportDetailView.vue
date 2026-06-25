@@ -62,6 +62,7 @@
 
         <div class="header-body">
           <!-- 책 제목 · 저자 -->
+          <span class="report-eyebrow">Reading Report</span>
           <h1 class="book-title">{{ book ? book.title : report.isbn }}</h1>
           <p v-if="book" class="book-author">{{ book.author }}</p>
 
@@ -567,7 +568,15 @@ onUnmounted(() => {
   flex-direction: column;
   justify-content: center;
 }
-.book-title  { font-size: 20px; font-weight: 700; margin: 0 0 5px; color: #111; line-height: 1.3; }
+.report-eyebrow {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-accent, #B5763A);
+  margin-bottom: 6px;
+}
 .book-author { font-size: 13px; color: #999; margin: 0; }
 .header-divider {
   height: 1px;
@@ -613,7 +622,6 @@ onUnmounted(() => {
 
 /* 공통 섹션 */
 .report-section  { margin-bottom: 44px; }
-.section-title   { font-size: 18px; font-weight: 700; color: #1a1a1a; margin: 0 0 20px; }
 
 /* ② 생각의 흐름 변화 — 수평 타임라인 */
 .flow-timeline {

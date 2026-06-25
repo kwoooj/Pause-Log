@@ -1,5 +1,8 @@
 <template>
   <div class="callback-wrap">
+    <div class="callback-brand">
+      <span class="cb-logo-serif">Pause</span><span class="cb-logo-sans">Log</span>
+    </div>
     <p v-if="errorMsg" class="error-msg">{{ errorMsg }}</p>
     <p v-else class="loading-msg">로그인 처리 중...</p>
   </div>
@@ -53,14 +56,38 @@ onMounted(async () => {
 <style scoped>
 .callback-wrap {
   display: flex;
+  flex-direction: column;
   justify-content: center;
   align-items: center;
+  gap: var(--space-md);
   min-height: 60vh;
 }
 
+.callback-brand {
+  display: flex;
+  align-items: baseline;
+  gap: 1px;
+  margin-bottom: var(--space-sm);
+}
+
+.cb-logo-serif {
+  font-size: 22px;
+  font-weight: 700;
+  font-style: italic;
+  color: var(--color-primary);
+}
+
+.cb-logo-sans {
+  font-family: var(--font-sans, "Inter", sans-serif);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-text-main);
+}
+
 .loading-msg {
-  font-size: 16px;
+  font-size: 15px;
   color: var(--color-text-sub);
+  font-style: italic;
 }
 
 .error-msg {

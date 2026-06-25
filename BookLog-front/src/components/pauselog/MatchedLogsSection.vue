@@ -297,8 +297,13 @@ const submitMatchComment = async (match) => {
 .match-section-title {
   margin: 0;
   color: var(--color-text-main);
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.match-count {
+  color: var(--color-primary);
 }
 
 .state-message {

@@ -1,17 +1,28 @@
 /* ── Design Tokens ──────────────────────────────────────────────── */
 :root {
-  /* Primary */
-  --color-primary:       #6B5CE7;
-  --color-primary-dark:  #5449D2;
-  --color-primary-soft:  #EEF0FF;
+  /* Typography */
+  --font-ko:    "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-en:    "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans:  "Inter", "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-quote: "Playfair Display", "Noto Serif KR", Georgia, serif;
+
+  /* Primary — 틸민트 */
+  --color-primary:       #4DB6AC;
+  --color-primary-dark:  #00897B;
+  --color-primary-soft:  #E0F2F1;
 
   /* Surface */
   --color-background:    #F7F7F8;
   --color-surface:       #FFFFFF;
   --color-muted:         #F0F0F2;
 
+  /* Editorial Accent (warm ink gold) */
+  --color-accent:        #B5763A;
+  --color-accent-soft:   #FBF3E9;
+
   /* Border */
   --color-border:        #E4E4E7;
+  --color-border-strong: #C8C8CE;
 
   /* Text */
   --color-text-main:     #18181B;
@@ -23,13 +34,17 @@
   --color-success:       #22C55E;
 
   /* Shadow */
+  --shadow-xs:   0 1px 3px rgba(0, 0, 0, 0.05);
   --shadow-soft: 0 2px 8px rgba(0, 0, 0, 0.06);
-  --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.08);
+  --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.07);
+  --shadow-lift: 0 8px 32px rgba(0, 0, 0, 0.10);
 
   /* Border Radius */
-  --radius-sm:   6px;
+  --radius-xs:   4px;
+  --radius-sm:   8px;
   --radius-md:   12px;
   --radius-lg:   16px;
+  --radius-xl:   24px;
   --radius-pill: 50px;
 
   /* Spacing (4px 기준 단위) */
@@ -39,6 +54,11 @@
   --space-lg:  24px;
   --space-xl:  40px;
   --space-2xl: 64px;
+  --space-3xl: 96px;
+
+  /* Transition */
+  --transition-base: 0.18s ease;
+  --transition-slow: 0.3s ease;
 }
 
 /* ── Reset / Base ───────────────────────────────────────────────── */
@@ -50,8 +70,9 @@ body {
   margin: 0;
   background: var(--color-background);
   color: var(--color-text-main);
-  font-family: "Inter", "Noto Sans KR", -apple-system, sans-serif;
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  word-break: keep-all;
 }
 
 button,
@@ -78,10 +99,11 @@ a {
 }
 
 .page-title {
-  margin: 0 0 18px;
+  margin: 0 0 20px;
   font-size: 28px;
   font-weight: 700;
   line-height: 1.2;
+  color: var(--color-text-main);
 }
 
 .toolbar {
@@ -126,6 +148,7 @@ a {
 .select:focus,
 .textarea:focus {
   border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-soft);
 }
 
 .input.is-error {
@@ -152,7 +175,7 @@ a {
   font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
-  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  transition: background var(--transition-base), border-color var(--transition-base), color var(--transition-base), box-shadow var(--transition-base), transform var(--transition-base);
 }
 
 .btn.primary {
@@ -164,6 +187,8 @@ a {
 .btn.primary:hover {
   background: var(--color-primary-dark);
   border-color: var(--color-primary-dark);
+  box-shadow: 0 4px 12px rgba(77, 182, 172, 0.35);
+  transform: translateY(-1px);
 }
 
 .btn.outline {
@@ -300,6 +325,17 @@ a {
 
 .error {
   color: var(--color-danger);
+}
+
+/* ── Section Label (editorial eyebrow) ──────────────────────────── */
+.section-eyebrow {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+  margin-bottom: 4px;
 }
 
 /* ── Responsive ─────────────────────────────────────────────────── */
