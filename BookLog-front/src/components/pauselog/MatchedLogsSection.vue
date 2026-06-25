@@ -1,7 +1,17 @@
 <!-- 매칭 목록의 로딩, 오류, 빈 결과, 카드 상호작용 UI를 담당한다. -->
 <template>
   <section class="match-section">
-    <h2 class="match-section-title">같은 문장을 읽은 독자들의 생각 {{ matches.length }}개</h2>
+    <div class="match-section-head">
+      <h2 class="match-section-title">같은 문장을 읽은 독자들의 생각 {{ matches.length }}개</h2>
+      <button
+        type="button"
+        class="btn outline small"
+        :disabled="loading || refreshing"
+        @click="emit('refresh')"
+      >
+        {{ refreshing ? '갱신 중...' : '매칭 갱신' }}
+      </button>
+    </div>
 
     <p v-if="loading" class="state-message">연결된 기록을 불러오는 중입니다.</p>
     <div v-else-if="error" class="state-message error">
@@ -111,9 +121,10 @@ defineProps({
   matches: { type: Array, default: () => [] },
   loading: { type: Boolean, default: false },
   error: { type: String, default: '' },
+  refreshing: { type: Boolean, default: false },
 });
 
-const emit = defineEmits(['retry', 'select']);
+const emit = defineEmits(['retry', 'select', 'refresh']);
 
 /*
  * 매칭 카드 안에서 변경된 좋아요/댓글 수를 prop 변경 없이 로그 ID별 로컬 상태로 관리한다.
@@ -275,8 +286,16 @@ const submitMatchComment = async (match) => {
   background: var(--color-surface);
 }
 
+.match-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin-bottom: var(--space-lg);
+}
+
 .match-section-title {
-  margin: 0 0 var(--space-lg);
+  margin: 0;
   color: var(--color-text-main);
   font-size: 16px;
   font-weight: 600;

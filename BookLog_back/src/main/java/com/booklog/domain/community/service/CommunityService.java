@@ -20,6 +20,8 @@ public interface CommunityService {
 	 */
 	List<CommunityDto.MatchResponse> getMatchedLogs(Integer logId, String userId);
 
+	List<CommunityDto.MatchResponse> refreshMatchedLogs(Integer logId, String userId);
+
 	List<CommunityDto.CommentResponse> getComments(Integer logId);
 
 	/*
