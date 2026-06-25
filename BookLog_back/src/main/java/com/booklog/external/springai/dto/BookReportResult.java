@@ -13,10 +13,11 @@ import java.util.List;
  * BookReportEventListener에서 서버 계산 값으로 대체됩니다.
  */
 public record BookReportResult(
-        @JsonProperty("bookIntroduction") String bookIntroduction,
-        @JsonProperty("flowSegments")     List<FlowSegment> flowSegments,
-        @JsonProperty("topQuoteWords")    List<WordFrequencyUtil.WordEntry> topQuoteWords,
-        @JsonProperty("topInsightWords")  List<WordFrequencyUtil.WordEntry> topInsightWords
+        @JsonProperty("bookIntroduction")  String bookIntroduction,
+        @JsonProperty("flowSegments")      List<FlowSegment> flowSegments,
+        @JsonProperty("topQuoteWords")     List<WordFrequencyUtil.WordEntry> topQuoteWords,
+        @JsonProperty("topInsightWords")   List<WordFrequencyUtil.WordEntry> topInsightWords,
+        @JsonProperty("recommendedBooks")  List<RecommendedBook> recommendedBooks
 ) {
 
     public record FlowSegment(
@@ -25,5 +26,12 @@ public record BookReportResult(
             @JsonProperty("logDate") String logDate,
             @JsonProperty("mainLog") String mainLog,
             @JsonProperty("insight") String insight
+    ) {}
+
+    public record RecommendedBook(
+            @JsonProperty("title")  String title,
+            @JsonProperty("author") String author,
+            @JsonProperty("reason") String reason,
+            @JsonProperty("tags")   List<String> tags
     ) {}
 }

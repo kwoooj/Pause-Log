@@ -193,18 +193,61 @@
 
       </section>
 
+      <!-- ④ 다음에 읽으면 좋을 책 -->
+      <section
+        v-if="parsedSummary?.recommendedBooks?.length"
+        class="report-section recommend-section"
+      >
+        <div class="recommend-header">
+          <span class="recommend-icon">✨</span>
+          <span class="recommend-title">다음에 읽으면 좋을 책</span>
+        </div>
+        <div class="recommend-grid">
+          <div
+            v-for="(rec, i) in enrichedRecommendations"
+            :key="'rec-' + i"
+            class="recommend-card"
+            :class="{ clickable: rec.isbn }"
+            @click="rec.isbn && goToBook(rec.isbn)"
+          >
+            <!-- 표지 -->
+            <div class="rec-cover-wrap">
+              <img
+                v-if="rec.coverUrl"
+                :src="rec.coverUrl"
+                :alt="rec.title"
+                class="rec-cover"
+              />
+              <div v-else class="rec-cover-placeholder">
+                <span class="rec-cover-num">0{{ i + 1 }}</span>
+              </div>
+            </div>
+            <!-- 본문 -->
+            <div class="recommend-card-body">
+              <p class="rec-title">{{ rec.title }}</p>
+              <p class="rec-author">{{ rec.author }}</p>
+              <div v-if="rec.tags?.length" class="rec-tags">
+                <span v-for="tag in rec.tags" :key="tag" class="rec-tag"># {{ tag }}</span>
+              </div>
+              <p class="rec-reason">{{ rec.reason }}</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
     </template>
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { fetchReportByIsbn, generateReport } from '../../api/report'
-import { getBookDetail, fetchLibrary } from '../../api/book'
+import { getBookDetail, fetchLibrary, searchBooks } from '../../api/book'
 
-const route = useRoute()
-const isbn  = route.params.isbn
+const route  = useRoute()
+const router = useRouter()
+const isbn   = route.params.isbn
 
 const report          = ref(null)
 const previousReport  = ref(null)
@@ -216,9 +259,10 @@ const generating      = ref(false)
 const currentFlowIndex = ref(0)
 let pollTimer = null
 
-const readStartDate    = ref(null)
-const readCompleteDate = ref(null)
-const readDays         = ref(null)
+const readStartDate          = ref(null)
+const readCompleteDate       = ref(null)
+const readDays               = ref(null)
+const enrichedRecommendations = ref([])
 
 // AI JSON 파싱
 const parsedSummary = computed(() => {
@@ -303,6 +347,7 @@ function startPolling() {
         report.value = res.data
         currentFlowIndex.value = 0
         stopPolling()
+        enrichRecommendations(parsedSummary.value?.recommendedBooks)
       } else if (status === 'FAILED') {
         report.value = res.data
         stopPolling()
@@ -347,6 +392,34 @@ function restorePreviousReport() {
   }
 }
 
+// 추천 책 → 검색 API로 표지·ISBN 보강
+async function enrichRecommendations(recs) {
+  if (!recs?.length) return
+  enrichedRecommendations.value = recs.map(r => ({ ...r })) // 기본값 세팅
+  await Promise.allSettled(
+    recs.map(async (rec, i) => {
+      try {
+        const res = await searchBooks(rec.title, 1)
+        const items = res.data?.items ?? []
+        const match = items.find(b =>
+          b.title?.includes(rec.title) || rec.title?.includes(b.title)
+        ) ?? items[0]
+        if (match) {
+          enrichedRecommendations.value[i] = {
+            ...rec,
+            isbn:     match.isbn,
+            coverUrl: match.coverUrl,
+          }
+        }
+      } catch { /* 검색 실패해도 텍스트만 표시 */ }
+    })
+  )
+}
+
+function goToBook(targetIsbn) {
+  router.push({ name: 'bookDetail', params: { isbn: targetIsbn } })
+}
+
 function handleKeydown(e) {
   const segs = parsedSummary.value?.flowSegments
   if (!segs) return
@@ -363,6 +436,8 @@ onMounted(async () => {
   await Promise.all([loadReport(), loadBook(), loadReadingPeriod()])
   if (report.value?.status === 'PENDING') {
     startPolling()
+  } else if (report.value?.status === 'COMPLETED') {
+    enrichRecommendations(parsedSummary.value?.recommendedBooks)
   }
   window.addEventListener('keydown', handleKeydown)
 })
@@ -843,6 +918,140 @@ onUnmounted(() => {
 }
 
 /* 반응형 */
+/* ④ 책 추천 섹션 */
+.recommend-section {
+  margin-bottom: 44px;
+}
+
+.recommend-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.recommend-icon {
+  font-size: 17px;
+  line-height: 1;
+}
+
+.recommend-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #1a1a1a;
+  letter-spacing: -0.01em;
+}
+
+.recommend-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.recommend-card {
+  display: flex;
+  gap: 18px;
+  background: #fff;
+  border: 1px solid #eee;
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.05);
+  transition: box-shadow 0.2s, border-color 0.2s, transform 0.15s;
+}
+
+.recommend-card.clickable {
+  cursor: pointer;
+}
+
+.recommend-card.clickable:hover {
+  border-color: #d0c9f8;
+  box-shadow: 0 6px 24px rgba(124,110,242,0.13);
+  transform: translateY(-2px);
+}
+
+/* 표지 */
+.rec-cover-wrap {
+  flex-shrink: 0;
+}
+
+.rec-cover {
+  width: 80px;
+  height: 116px;
+  object-fit: cover;
+  border-radius: 8px;
+  box-shadow: 4px 6px 16px rgba(0,0,0,0.18);
+  display: block;
+}
+
+.rec-cover-placeholder {
+  width: 80px;
+  height: 116px;
+  background: linear-gradient(145deg, #ede9fb, #e0daf8);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rec-cover-num {
+  font-size: 22px;
+  font-weight: 800;
+  color: #c4baff;
+  letter-spacing: -0.03em;
+}
+
+/* 본문 */
+.recommend-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+}
+
+.rec-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #1a1a1a;
+  margin: 0 0 4px;
+  line-height: 1.4;
+  word-break: keep-all;
+}
+
+.rec-author {
+  font-size: 12px;
+  color: #bbb;
+  margin: 0 0 10px;
+}
+
+.rec-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
+.rec-tag {
+  font-size: 11px;
+  font-weight: 600;
+  color: #7c6ef2;
+  background: #f3f0ff;
+  border-radius: 20px;
+  padding: 2px 9px;
+  letter-spacing: -0.01em;
+}
+
+.rec-reason {
+  font-size: 13px;
+  color: #555;
+  line-height: 1.8;
+  margin: 0;
+  word-break: keep-all;
+}
+
+@media (max-width: 600px) {
+  .recommend-grid { grid-template-columns: 1fr; }
+}
+
 @media (max-width: 600px) {
   .header-card            { flex-direction: column; align-items: center; }
   .cover, .cover-placeholder { width: 130px; height: 190px; }
