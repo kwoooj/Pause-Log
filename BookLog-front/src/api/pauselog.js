@@ -39,3 +39,5 @@ export const deleteComment = (logId, commentId) => api.delete(`/logs/${logId}/co
 export const toggleLogLike = (logId) => api.post(`/logs/${logId}/likes`);
 
 export const fetchAiMatches = (logId) => api.get(`/logs/${logId}/matches`);
+
+export const refreshAiMatches = (logId) => api.post(`/logs/${logId}/matches/refresh`);

@@ -22,6 +22,7 @@ public class CommunityServiceImpl implements CommunityService {
     private final CommunityDao communityDao;
     private final PauseLogDao pauseLogDao;
     private final NotificationService notificationService;
+    private final PauseLogMatchRefreshService matchRefreshService;
 
     // --- 댓글 (Comment) 비즈니스 로직 ---
 
@@ -135,6 +136,20 @@ public class CommunityServiceImpl implements CommunityService {
             throw new AccessDeniedException("본인의 로그에 대한 매칭 결과만 조회할 수 있습니다.");
         }
 
+        return communityDao.selectMatchesByLogId(logId, userId);
+    }
+
+    @Override
+    @Transactional
+    public List<CommunityDto.MatchResponse> refreshMatchedLogs(Integer logId, String userId) {
+        PauseLog sourceLog = pauseLogDao.selectLogById(logId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 로그입니다."));
+
+        if (!sourceLog.isOwner(userId)) {
+            throw new AccessDeniedException("본인의 로그에 대한 매칭만 갱신할 수 있습니다.");
+        }
+
+        matchRefreshService.refresh(logId);
         return communityDao.selectMatchesByLogId(logId, userId);
     }
 

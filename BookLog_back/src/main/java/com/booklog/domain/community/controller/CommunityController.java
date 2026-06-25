@@ -97,5 +97,15 @@ public class CommunityController {
             @AuthenticationPrincipal String userId) {
         return ResponseEntity.ok(communityService.getMatchedLogs(logId, userId));
     }
+
+    @Operation(
+            summary = "유사 로그 매칭 갱신",
+            description = "현재 로그인 사용자의 로그를 기준으로 유사 로그 매칭을 재계산합니다.")
+    @PostMapping("/matches/refresh")
+    public ResponseEntity<List<CommunityDto.MatchResponse>> refreshMatches(
+            @PathVariable("logId") Integer logId,
+            @AuthenticationPrincipal String userId) {
+        return ResponseEntity.ok(communityService.refreshMatchedLogs(logId, userId));
+    }
    
 }

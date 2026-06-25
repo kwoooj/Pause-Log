@@ -160,7 +160,9 @@
               :matches="matches"
               :loading="matchesLoading"
               :error="matchesError"
+              :refreshing="matchesRefreshing"
               @retry="loadMatches"
+              @refresh="refreshMatches"
               @select="(matchedLogId) => router.push(`/pauselog/${matchedLogId}`)"
             />
 
@@ -182,6 +184,7 @@ import {
   fetchAiMatches,
   fetchComments,
   fetchLogDetail,
+  refreshAiMatches,
   toggleLogLike,
   updateComment,
   updateLog,
@@ -202,6 +205,7 @@ const book = ref(null);
 
 const matchesLoading = ref(false);
 const matchesError = ref('');
+const matchesRefreshing = ref(false);
 
 const newComment = ref('');
 const editingCommentId = ref(null);
@@ -265,6 +269,7 @@ const resetMatchesState = () => {
   matches.value = [];
   matchesLoading.value = false;
   matchesError.value = '';
+  matchesRefreshing.value = false;
 };
 
 const resetRouteUiState = () => {
@@ -368,6 +373,27 @@ const loadMatches = async (requestedLogId = logId()) => {
   } finally {
     if (requestId === matchesRequestId && isCurrentLog(requestedLogId)) {
       matchesLoading.value = false;
+    }
+  }
+};
+
+const refreshMatches = async () => {
+  if (!isOwner.value || matchesRefreshing.value) return;
+
+  const targetLogId = logId();
+  matchesRefreshing.value = true;
+  matchesError.value = '';
+
+  try {
+    const { data } = await refreshAiMatches(targetLogId);
+    if (!isCurrentLog(targetLogId)) return;
+    matches.value = Array.isArray(data) ? data : [];
+  } catch (requestError) {
+    if (!isCurrentLog(targetLogId)) return;
+    matchesError.value = requestError.response?.data?.message || '매칭을 갱신하지 못했습니다.';
+  } finally {
+    if (isCurrentLog(targetLogId)) {
+      matchesRefreshing.value = false;
     }
   }
 };
