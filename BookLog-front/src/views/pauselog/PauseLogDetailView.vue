@@ -97,24 +97,19 @@
                 </svg>
                 <span>{{ likeCount }}</span>
               </button>
-              <button :class="['icon-btn comment-btn', { active: showComments }]" @click="showComments = !showComments">
-                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" :fill="showComments ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <span class="icon-btn comment-btn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
                 </svg>
                 <span>{{ commentCount }}</span>
-              </button>
+              </span>
             </div>
-          </div>
-
-          <!-- 스크롤 영역: 댓글 + 독자 생각 -->
-          <div class="right-scroll">
 
             <!-- 댓글 섹션 -->
-            <div v-show="showComments" class="comment-section">
-              <form class="comment-form" @submit.prevent="submitComment">
-                <input v-model="newComment" class="input" placeholder="댓글을 입력하세요" />
-                <button class="btn primary" type="submit">등록</button>
-              </form>
+            <template v-if="!editingLog">
+              <hr class="comment-divider" />
+              <div class="comments-section">
+                <h3 class="comments-title">댓글 {{ commentCount }}</h3>
               <div v-if="comments.length === 0" class="empty-state" style="padding: var(--space-md) 0">
                 <p>아직 댓글이 없습니다.</p>
               </div>
@@ -152,7 +147,16 @@
                 </div>
                 <p v-else class="comment-content">{{ item.content }}</p>
               </div>
-            </div>
+                <form class="comment-form" @submit.prevent="submitComment">
+                  <input v-model="newComment" class="comment-input" placeholder="댓글을 입력하세요..." />
+                  <button class="btn primary" type="submit">등록</button>
+                </form>
+              </div>
+            </template>
+          </div>
+
+          <!-- 스크롤 영역: 독자 생각 -->
+          <div class="right-scroll">
 
             <!-- 같은 문장을 읽은 독자들의 생각 -->
             <MatchedLogsSection
@@ -218,7 +222,6 @@ const isLiked = ref(false);
 const liking = ref(false);
 const loading = ref(false);
 const error = ref('');
-const showComments = ref(false);
 const deletingLog = ref(false);
 
 const editingLog = ref(false);
@@ -274,7 +277,6 @@ const resetMatchesState = () => {
 
 const resetRouteUiState = () => {
   newComment.value = '';
-  showComments.value = false;
   book.value = null;
   bookRequestId += 1;
   liking.value = false;
@@ -700,14 +702,14 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: var(--space-md);
   max-height: calc(100vh - 108px);
-  overflow: hidden;
+  overflow-y: auto;
+  padding-right: 2px;
 }
 
 /* ── 로그 메인 카드 ─────────────────────────────────────────────── */
 .log-main-card {
   flex-shrink: 0;
-  max-height: 62%;
-  overflow-y: auto;
+  overflow: visible;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
@@ -959,7 +961,6 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: var(--space-md);
   padding-top: var(--space-sm);
-  border-top: 1px solid var(--color-border);
   margin-top: auto;
 }
 
@@ -984,8 +985,7 @@ onBeforeUnmount(() => {
 .like-btn.liked { color: #E53935; }
 .like-btn:disabled { cursor: wait; opacity: 0.55; }
 
-.comment-btn:hover { color: var(--color-primary); }
-.comment-btn.active { color: var(--color-primary); }
+.comment-btn { cursor: default; }
 
 /* ── 스크롤 영역 ─────────────────────────────────────────────────── */
 .right-scroll {
@@ -998,39 +998,77 @@ onBeforeUnmount(() => {
   padding-right: 2px;
 }
 
+.comment-divider {
+  border: none;
+  border-top: 1px solid var(--color-border);
+  margin: var(--space-sm) 0 0;
+}
+
 /* ── 댓글 섹션 ──────────────────────────────────────────────────── */
-.comment-section {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  padding: var(--space-lg);
+.comments-section {
+  padding-top: var(--space-sm);
+}
+
+.comments-title {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 var(--space-md);
+  color: var(--color-text-main);
 }
 
 .comment-form {
-  display: grid;
-  grid-template-columns: 1fr auto;
+  display: flex;
   gap: var(--space-sm);
-  margin-bottom: var(--space-md);
+  margin-top: var(--space-md);
+}
+
+.comment-input {
+  flex: 1;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-main);
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.comment-input:focus {
+  border-color: var(--color-primary);
 }
 
 .comment-item {
-  padding: var(--space-md) 0;
-  border-top: 1px solid var(--color-border);
+  padding: var(--space-sm) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.comment-item:last-of-type {
+  border-bottom: none;
 }
 
 .comment-header {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: start;
   gap: var(--space-sm);
   margin-bottom: 4px;
 }
 
-.comment-author { font-size: 14px; font-weight: 600; }
-.comment-date { font-size: 12px; }
+.comment-author {
+  font-size: 13px;
+  font-weight: 600;
+  min-width: 0;
+}
+
+.comment-date {
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
 
 .comment-menu-wrap {
   position: relative;
-  margin-left: auto;
   flex-shrink: 0;
 }
 

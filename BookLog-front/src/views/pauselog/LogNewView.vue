@@ -52,7 +52,7 @@
     <div v-else class="step2-wrap">
       <!-- 구절 미리보기 -->
       <div class="quote-preview">
-        <blockquote>{{ form.quotedText }}</blockquote>
+        <blockquote>"{{ form.quotedText }}"</blockquote>
       </div>
 
       <p class="hint-text">이 문장이 마음에 닿은 이유는?</p>
@@ -233,17 +233,17 @@ const submit = async () => {
 .date-input {
   border: none;
   border-bottom: 1px solid var(--color-border);
+  border-radius: 0;
   outline: none;
   font-size: 14px;
-  color: var(--color-text-sub);
+  color: var(--color-text-main);
   background: transparent;
-  padding: 2px 4px;
-  transition: border-color 0.15s, color 0.15s;
+  padding: 4px 8px;
+  transition: border-color 0.15s;
 }
 
 .page-input {
   width: 74px;
-  color: var(--color-text-main);
 }
 
 .date-input {
@@ -254,7 +254,6 @@ const submit = async () => {
 .page-input:focus,
 .date-input:focus {
   border-bottom-color: var(--color-primary);
-  color: var(--color-text-main);
 }
 
 .page-input::placeholder {

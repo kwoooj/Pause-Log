@@ -14,14 +14,16 @@
     </div>
 
     <!-- 상태 필터 탭 -->
-    <div class="tab-bar">
+    <div class="tab-bar status-tab-bar">
       <button
         v-for="tab in tabs"
         :key="tab.value"
-        :class="['tab-item', tabClass(tab.value), { active: filter === tab.value }]"
+        :class="['tab-item', 'status-tab', tabClass(tab.value), { active: filter === tab.value }]"
         @click="setFilter(tab.value)"
       >
+        <span class="status-tab-icon" aria-hidden="true" v-html="tab.icon" />
         {{ tab.label }}
+        <span v-if="tabCounts[tab.value]" class="tab-count">{{ tabCounts[tab.value] }}</span>
       </button>
     </div>
 
@@ -40,25 +42,36 @@
             :alt="displayBookTitle(item)"
             class="book-cover"
           />
-          <!-- 호버 삭제 오버레이 -->
-          <button
-            class="delete-overlay"
-            @click.stop="showDeleteConfirm = item.userBookId"
-            title="삭제"
-          >
-            ✕
-          </button>
-          <!-- 읽는 중 / 읽고 싶어요 카드: 재생 버튼 오버레이 -->
-          <button
-            v-if="item.status === 'READING' || item.status === 'WISH'"
-            class="play-overlay"
-            @click.stop="openReadingSession(item)"
-            :title="item.status === 'WISH' ? '읽기 시작' : '이어서 읽기'"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="white">
-              <polygon points="5,3 19,12 5,21" />
-            </svg>
-          </button>
+          <span class="status-badge" :class="statusClass(item.status)">
+            {{ statusLabel(item.status) }}
+          </span>
+          <div class="card-hover-overlay">
+            <button
+              v-if="item.status === 'READING' || item.status === 'WISH'"
+              class="overlay-btn"
+              @click.stop="openReadingSession(item)"
+              :title="item.status === 'WISH' ? '읽기 시작' : '이어서 읽기'"
+              :aria-label="item.status === 'WISH' ? '읽기 시작' : '이어서 읽기'"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                <polygon points="5,3 19,12 5,21" />
+              </svg>
+            </button>
+            <button
+              class="overlay-btn danger"
+              @click.stop="showDeleteConfirm = item.userBookId"
+              title="삭제"
+              aria-label="삭제"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 6h18" />
+                <path d="M8 6V4h8v2" />
+                <path d="M6 6l1 15h10l1-15" />
+                <path d="M10 11v6" />
+                <path d="M14 11v6" />
+              </svg>
+            </button>
+          </div>
           <div class="log-count-overlay">
             내가 작성한 로그 {{ item.myLogCount ?? 0 }}개
           </div>
@@ -152,7 +165,7 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import api from '../../api/index';
 
@@ -165,6 +178,7 @@ import ReadingSessionModal from '../../components/library/ReadingSessionModal.vu
 
 const router = useRouter();
 const books = ref([]);
+const allBooks = ref([]);
 const filter = ref('');
 const sort = ref('recent');
 const showDeleteConfirm = ref(null);
@@ -205,11 +219,35 @@ const currentPageInput = ref('');
 const currentPageError = ref('');
 
 const tabs = [
-  { value: '',          label: '전체' },
-  { value: 'WISH',      label: '읽고 싶어요' },
-  { value: 'READING',   label: '읽는 중' },
-  { value: 'COMPLETED', label: '다 읽었어요' },
+  {
+    value: '',
+    label: '전체',
+    icon: '<svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15Z"/></svg>',
+  },
+  {
+    value: 'WISH',
+    label: '읽고 싶어요',
+    icon: '<svg viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16Z"/></svg>',
+  },
+  {
+    value: 'READING',
+    label: '읽는 중',
+    icon: '<svg viewBox="0 0 24 24"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 0 1 1h6a2 2 0 0 1 2 2 2 2 0 0 1 2-2h6a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1h-5a3 3 0 0 0-3 3 3 3 0 0 0-3-3H4a1 1 0 0 0-1 1v14Z"/></svg>',
+  },
+  {
+    value: 'COMPLETED',
+    label: '다 읽었어요',
+    icon: '<svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>',
+  },
 ];
+
+const tabCounts = computed(() => {
+  const counts = { '': allBooks.value.length };
+  allBooks.value.forEach((item) => {
+    counts[item.status] = (counts[item.status] ?? 0) + 1;
+  });
+  return counts;
+});
 
 const progressPercent = (item) => {
   if (item.status === 'COMPLETED') return 100;
@@ -227,11 +265,22 @@ const statusClass = (status) => ({
   COMPLETED: 'status-completed',
 }[status] ?? 'status-wish');
 
+const statusLabel = (status) => ({
+  WISH: '읽고 싶어요',
+  READING: '읽는 중',
+  COMPLETED: '다 읽었어요',
+}[status] ?? status ?? '');
+
 /*
  * 서재 상태 탭의 활성 밑줄도 카드 진행바와 같은 색 체계를 사용한다.
  * 전체 탭은 특정 독서 상태가 아니므로 기본 primary 색을 유지한다.
  */
-const tabClass = (status) => (status ? statusClass(status) : 'status-all');
+const tabClass = (status) => ({
+  '': 'status-all',
+  WISH: 'status-wish',
+  READING: 'status-reading',
+  COMPLETED: 'status-completed',
+}[status] ?? 'status-all');
 
 const ratingText = (rating) => {
   if (!rating) return '';
@@ -263,6 +312,12 @@ const load = async () => {
   if (filter.value) params.status = filter.value;
   const { data } = await api.get('/library', { params });
   books.value = data;
+  if (filter.value) {
+    const { data: allData } = await api.get('/library', { params: { sort: sort.value } });
+    allBooks.value = allData;
+  } else {
+    allBooks.value = data;
+  }
 };
 
 const setFilter = (value) => {
@@ -367,13 +422,113 @@ onMounted(load);
   transition: box-shadow 0.2s ease, transform 0.2s ease;
 }
 
-.library-card:hover .delete-overlay {
-  opacity: 1;
-}
-
 .library-card:hover .log-count-overlay {
   opacity: 1;
   transform: translateY(0);
+}
+
+.library-card:hover .card-hover-overlay {
+  opacity: 1;
+}
+
+.status-tab-bar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: var(--space-lg);
+}
+
+.status-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 8px 2px;
+  border-radius: 0;
+  font-size: 13px;
+  font-weight: 500;
+  border: none;
+  background: transparent;
+  color: var(--color-text-sub);
+  cursor: pointer;
+  transition: color 0.15s;
+}
+
+.status-tab::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 1px;
+  height: 2px;
+  border-radius: 2px;
+  background: transparent;
+  transition: background 0.15s;
+}
+
+.status-tab:hover {
+  color: var(--color-primary);
+}
+
+.status-tab.active {
+  color: var(--color-primary);
+}
+
+.status-tab.active::after {
+  background: var(--color-primary);
+}
+
+.status-tab.status-wish.active,
+.status-tab.status-wish:hover {
+  color: #71717A;
+}
+
+.status-tab.status-wish.active::after {
+  background: #71717A;
+}
+
+.status-tab.status-completed.active,
+.status-tab.status-completed:hover {
+  color: var(--color-success);
+}
+
+.status-tab.status-completed.active::after {
+  background: var(--color-success);
+}
+
+.status-tab-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.status-tab-icon :deep(svg) {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  color: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
 }
 
 .tab-item.status-wish.active::after {
@@ -406,49 +561,84 @@ onMounted(load);
   background: var(--color-muted);
 }
 
-/* ── 삭제 오버레이 ───────────────────────────────────────────────── */
-.delete-overlay {
+.status-badge {
   position: absolute;
   top: var(--space-sm);
-  right: var(--space-sm);
-  opacity: 0;
-  transition: opacity 0.15s;
+  left: var(--space-sm);
   z-index: 2;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.55);
-  color: #fff;
-  border: none;
-  font-size: 12px;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  cursor: pointer;
+  max-width: calc(100% - var(--space-md));
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--color-text-main);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.14);
+  white-space: nowrap;
 }
 
-/* ── 재생 버튼 오버레이 (읽는 중 카드) ─────────────────────────── */
-.play-overlay {
+.status-badge.status-wish {
+  color: #52525B;
+}
+
+.status-badge.status-reading {
+  color: var(--color-primary-dark, var(--color-primary));
+}
+
+.status-badge.status-completed {
+  color: var(--color-success);
+}
+
+.card-hover-overlay {
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: 3;
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
   opacity: 0;
   transition: opacity 0.15s;
   background: rgba(0, 0, 0, 0.38);
-  border: none;
+}
+
+.overlay-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,0.32);
+  background: rgba(255,255,255,0.92);
+  color: var(--color-primary);
   cursor: pointer;
-  border-radius: 0;
+  transition: transform 0.15s, background 0.15s, color 0.15s;
 }
 
-.library-card:hover .play-overlay {
-  opacity: 1;
+.overlay-btn:hover {
+  transform: translateY(-1px);
+  background: #fff;
 }
 
-.play-overlay svg {
-  filter: drop-shadow(0 2px 6px rgba(0,0,0,0.5));
+.overlay-btn.danger {
+  color: var(--color-danger, #DC2626);
+}
+
+.overlay-btn svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.overlay-btn svg polygon {
+  fill: currentColor;
+  stroke: none;
 }
 
 .log-count-overlay {

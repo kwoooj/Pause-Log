@@ -31,7 +31,10 @@
                 @click="openInfoEditModal"
                 aria-label="책 정보 수정"
               >
-                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 20h9" />
+                  <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                </svg>
               </button>
             </div>
 
@@ -60,6 +63,18 @@
                 </span>
               </div>
               <span class="rating-score">{{ combinedRatingText }}</span>
+            </div>
+
+            <div v-if="userBook?.effectiveTotalPages > 0" class="progress-wrap">
+              <div class="progress-bar" aria-hidden="true">
+                <div
+                  class="progress-fill"
+                  :style="{ width: `${progressPercent}%` }"
+                />
+              </div>
+              <span class="progress-label muted">
+                {{ progressPercent }}% 읽음 · {{ userBook?.currentPage ?? 0 }} / {{ userBook.effectiveTotalPages }}p
+              </span>
             </div>
           </div>
 
@@ -121,7 +136,10 @@
                 <button
                   :class="['tab-item', { active: activeTab === 'myLogs' }]"
                   @click="setActiveTab('myLogs')"
-                >나의 기록</button>
+                >
+                  나의 기록
+                  <span class="tab-badge">{{ logsTotalCount }}</span>
+                </button>
                 <button
                   :class="['tab-item', { active: activeTab === 'topLogs' }]"
                   @click="setActiveTab('topLogs')"
@@ -151,9 +169,6 @@
 
             <!-- 나의 기록 -->
             <div v-if="activeTab === 'myLogs'">
-              <div class="my-log-count-row">
-                <strong>나의 기록 {{ logsTotalCount }}개</strong>
-              </div>
               <p v-if="logsLoading" class="muted">기록을 불러오는 중입니다...</p>
               <div v-else-if="logs.length === 0" class="empty-state">
                 <p>아직 작성한 기록이 없습니다.</p>
@@ -165,16 +180,25 @@
                 class="log-card"
                 @click="openLogDetail(log.logId)"
               >
-                <div class="log-card-meta">
-                  <span>p.{{ log.pageNum }}</span>
-                  <span>{{ formatDate(log.logDate || log.createdAt) }}</span>
-                  <span class="spacer" />
-                  <span>♥ {{ log.likes ?? 0 }}</span>
-                  <span>✉ {{ log.commentsCount ?? 0 }}</span>
+                <div class="log-card-header">
+                  <span class="log-page-badge">p.{{ log.pageNum }}</span>
+                  <span class="muted log-date">{{ formatDate(log.logDate || log.createdAt) }}</span>
                 </div>
-                <div class="log-card-body">
-                  <p class="log-card-quote">{{ log.quotedText }}</p>
-                  <p class="log-card-comment muted">{{ log.comment }}</p>
+                <blockquote class="log-card-quote">"{{ log.quotedText }}"</blockquote>
+                <p class="log-card-comment muted">{{ log.comment }}</p>
+                <div class="log-card-footer">
+                  <span class="log-stat">
+                    <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                    </svg>
+                    {{ log.likes ?? 0 }}
+                  </span>
+                  <span class="log-stat">
+                    <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                    </svg>
+                    {{ log.commentsCount ?? 0 }}
+                  </span>
                 </div>
               </article>
               <div v-if="logsTotalPages > 1" class="pagination">
@@ -203,16 +227,26 @@
                 class="log-card top-log"
                 @click="openLogDetail(log.logId)"
               >
-                <div class="log-card-meta">
+                <div class="log-card-header">
                   <span class="top-log-number">{{ String(i + 1).padStart(2, '0') }}</span>
+                  <span v-if="log.pageNum" class="log-page-badge">p.{{ log.pageNum }}</span>
                   <span>@{{ log.nickname }}</span>
-                  <span class="spacer" />
-                  <span>♥ {{ log.likes ?? 0 }}</span>
-                  <span>✉ {{ log.commentsCount ?? 0 }}</span>
                 </div>
-                <div class="log-card-body">
-                  <p class="log-card-quote">{{ log.quotedText }}</p>
-                  <p class="log-card-comment muted">{{ log.comment }}</p>
+                <blockquote class="log-card-quote">"{{ log.quotedText }}"</blockquote>
+                <p class="log-card-comment muted">{{ log.comment }}</p>
+                <div class="log-card-footer">
+                  <span class="log-stat">
+                    <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                    </svg>
+                    {{ log.likes ?? 0 }}
+                  </span>
+                  <span class="log-stat">
+                    <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                    </svg>
+                    {{ log.commentsCount ?? 0 }}
+                  </span>
                 </div>
               </article>
             </div>
@@ -487,6 +521,12 @@ const bookDescription = computed(() => {
 
 const displayTitle = computed(() => userBook.value?.customTitle || book.value?.title || '');
 
+const progressPercent = computed(() => {
+  if (!userBook.value?.effectiveTotalPages) return 0;
+  const current = userBook.value.currentPage ?? 0;
+  return Math.min(100, Math.max(0, Math.round((current / userBook.value.effectiveTotalPages) * 100)));
+});
+
 const ratingFillWidth = (rating) => (rating ?? 0) * 10;
 
 const ratingText = (rating) => {
@@ -677,17 +717,19 @@ onBeforeUnmount(() => {
   grid-template-columns: 280px 1fr;
   gap: var(--space-xl);
   align-items: start;
-  min-height: calc(100vh - 140px);
+  height: calc(100vh - 120px);
+  min-height: 0;
 }
 
 /* ── 왼쪽 사이드바 (sticky) ────────────────────────────────────── */
 .book-sidebar {
   position: sticky;
-  top: 88px;
+  top: 80px;
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
-  max-height: calc(100vh - 108px);
+  max-width: 280px;
+  max-height: calc(100vh - 140px);
   overflow-y: auto;
   padding-right: 2px;
 }
@@ -746,22 +788,29 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   width: 28px;
   height: 28px;
-  border: 1px solid var(--color-border);
+  border: none;
   border-radius: 50%;
-  background: var(--color-surface);
+  background: transparent;
   color: var(--color-text-disabled);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: border-color 0.18s ease, color 0.18s ease, background 0.18s ease;
+  transition: color 0.18s ease, background 0.18s ease;
   margin-top: 2px;
 }
 
 .info-edit-btn:hover {
-  border-color: var(--color-primary);
   color: var(--color-primary);
   background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+}
+
+.info-edit-btn svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .book-author {
@@ -814,6 +863,32 @@ onBeforeUnmount(() => {
 .rating-score {
   font-size: 13px;
   color: var(--color-text-sub);
+}
+
+/* ── 페이지 진행률 ─────────────────────────────────────────────── */
+.progress-wrap {
+  margin: var(--space-sm) 0 0;
+}
+
+.progress-bar {
+  height: 6px;
+  background: var(--color-muted);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--color-primary);
+  border-radius: 3px;
+  transition: width 0.3s ease;
+}
+
+.progress-label {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 /* ── 상태 버튼 ───────────────────────────────────────────────────  */
@@ -883,10 +958,20 @@ onBeforeUnmount(() => {
   justify-content: center;
   font-size: 14px;
   gap: 6px;
+  border: none;
 }
 
 .log-write-btn {
   letter-spacing: 0.02em;
+}
+
+.action-btn.btn.outline {
+  background: color-mix(in srgb, var(--color-primary) 11%, transparent);
+  color: var(--color-primary);
+}
+
+.action-btn.btn.outline:hover {
+  background: color-mix(in srgb, var(--color-primary) 17%, transparent);
 }
 
 /* ── 오른쪽 메인 ─────────────────────────────────────────────────  */
@@ -894,8 +979,9 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: var(--space-lg);
+  height: calc(100vh - 140px);
   min-width: 0;
-  overflow: visible;
+  overflow: hidden;
 }
 
 /* ── AI 요약 ─────────────────────────────────────────────────────  */
@@ -905,6 +991,7 @@ onBeforeUnmount(() => {
   gap: var(--space-sm);
   padding: var(--space-md) 0;
   border-bottom: 1px solid var(--color-border);
+  flex-shrink: 0;
 }
 
 .book-short-summary {
@@ -943,22 +1030,21 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
-  min-height: 200px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
 }
 
-.my-log-count-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: var(--space-sm);
-  color: var(--color-text-sub);
-  font-size: 13px;
+.log-section::-webkit-scrollbar {
+  width: 6px;
 }
 
-.my-log-count-row strong {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--color-text-main);
+.log-section::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 3px;
 }
 
 /* ── 탭 + 필터 행 ────────────────────────────────────────────────  */
@@ -1007,6 +1093,23 @@ onBeforeUnmount(() => {
   height: 2px;
   background: var(--color-primary);
   border-radius: 2px;
+}
+
+.tab-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  margin-left: 4px;
+  vertical-align: middle;
 }
 
 /* ── 정렬 드롭다운 ───────────────────────────────────────────────  */
@@ -1089,48 +1192,45 @@ onBeforeUnmount(() => {
   background: var(--color-surface);
   cursor: pointer;
   margin-bottom: var(--space-sm);
-  transition: box-shadow var(--transition-base, 0.18s ease), transform var(--transition-base, 0.18s ease), border-color var(--transition-base, 0.18s ease);
+  transition: box-shadow 0.15s, border-color 0.15s, transform var(--transition-base, 0.18s ease);
 }
 
 .log-card:hover {
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.09);
   border-color: var(--color-primary);
+  box-shadow: 0 4px 16px rgba(77, 182, 172, 0.12);
   transform: translateY(-1px);
 }
 
-.log-card-meta {
+.log-card-header {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--color-text-disabled);
-  padding-bottom: var(--space-sm);
-  border-bottom: 1px solid var(--color-border);
-  margin-bottom: var(--space-sm);
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
-.log-card-meta span:first-child {
+.log-page-badge {
+  display: inline-block;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  border-radius: 4px;
+  padding: 2px 8px;
+  font-size: 12px;
   font-weight: 600;
-  color: var(--color-text-sub);
   font-variant-numeric: tabular-nums;
 }
 
-.spacer { flex: 1; }
-
-.log-card-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
+.log-date {
+  font-size: 12px;
 }
 
 .log-card-quote {
-  font-size: 14px;
+  font-size: 15px;
   font-style: italic;
-  line-height: 1.75;
+  line-height: 1.7;
   color: var(--color-text-main);
-  margin: 0;
-  padding-left: var(--space-md);
-  border-left: 2px solid var(--color-primary);
+  border-left: 3px solid var(--color-primary);
+  padding-left: 12px;
+  margin: var(--space-sm) 0;
   word-break: keep-all;
 }
 
@@ -1143,6 +1243,28 @@ onBeforeUnmount(() => {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+.log-card-footer {
+  display: flex;
+  gap: var(--space-md);
+  margin-top: var(--space-sm);
+}
+
+.log-stat {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--color-text-sub);
+}
+
+.log-stat svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* ── TOP5 번호 ───────────────────────────────────────────────────  */
@@ -1216,16 +1338,26 @@ onBeforeUnmount(() => {
 @media (max-width: 860px) {
   .detail-layout {
     grid-template-columns: 1fr;
+    height: auto;
+    min-height: 0;
   }
 
   .book-sidebar {
     position: static;
+    max-width: none;
     max-height: none;
+    overflow: visible;
+  }
+
+  .book-main {
+    height: auto;
     overflow: visible;
   }
 
   .log-section {
     min-height: 0;
+    overflow: visible;
+    padding-right: 0;
   }
 }
 .log-section-eyebrow {

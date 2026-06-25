@@ -87,21 +87,9 @@
 
       <!-- ── STEP 2: RUNNING ───────────────────────────────────────── -->
       <template v-else-if="step === 'running'">
-        <!-- 제목 + 로그 아이콘 -->
+        <!-- 제목 -->
         <div class="rs-running-header">
           <p class="rs-running-title">{{ book.title }}</p>
-          <button
-            v-if="paused"
-            class="rs-log-icon-btn"
-            @click="openLogForm"
-            title="로그 기록"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
-              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 20h9"/>
-              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/>
-            </svg>
-          </button>
         </div>
         <p class="rs-page-hint muted">{{ startPage }}p 부터</p>
 
@@ -147,7 +135,16 @@
           />
         </div>
 
-        <button class="btn outline rs-end-btn" @click="endSession">종료</button>
+        <div class="rs-running-actions">
+          <button class="btn primary rs-log-cta" @click="openLogForm">
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 20h9"/>
+              <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+            </svg>
+            로그 기록하기
+          </button>
+          <button class="btn outline rs-end-btn" @click="endSession">종료</button>
+        </div>
 
         <!-- 세션 중 기록한 로그 목록 -->
         <div v-if="sessionLogs.length > 0" class="rs-session-logs">
@@ -437,6 +434,7 @@ const logForm = reactive({
 const logErrors = reactive({ pageNum: '', quotedText: '', comment: '' });
 
 const openLogForm = () => {
+  paused.value = true;
   logForm.pageNum = startPage.value || null;
   logForm.quotedText = '';
   logForm.comment = '';
@@ -674,23 +672,6 @@ const formatDuration = (secs) => {
 }
 .rs-page-hint { font-size: 13px; margin: -8px 0 0; text-align: center; }
 
-/* 로그 아이콘 */
-.rs-log-icon-btn {
-  flex-shrink: 0;
-  width: 24px;
-  height: 24px;
-  border: none;
-  background: transparent;
-  color: var(--color-text-sub);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  padding: 0;
-  transition: color 0.15s;
-}
-.rs-log-icon-btn:hover { color: var(--color-primary); }
-
 /* ── 원형 타이머 ──────────────────────────────────────────────── */
 .rs-timer-wrap {
   position: relative;
@@ -761,8 +742,34 @@ const formatDuration = (secs) => {
   background: color-mix(in srgb, var(--color-primary) 12%, transparent);
 }
 
-/* 종료 버튼 */
-.rs-end-btn { width: 100%; }
+/* 러닝 액션 */
+.rs-running-actions {
+  display: flex;
+  gap: var(--space-sm);
+  width: 100%;
+}
+
+.rs-running-actions .btn {
+  flex: 1;
+  justify-content: center;
+}
+
+.rs-log-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rs-log-cta svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+.rs-end-btn { min-width: 0; }
 
 /* ── 뽀모도로 점 ──────────────────────────────────────────────── */
 .rs-pomodoro-dots { display: flex; gap: 8px; }

@@ -93,7 +93,7 @@
         <p v-if="profileSuccess" class="success-msg">{{ profileSuccess }}</p>
 
         <div class="btn-row">
-          <button class="btn primary" type="submit" :disabled="profileLoading">
+          <button class="btn primary" type="submit" :disabled="!hasChanged || profileLoading">
             {{ profileLoading ? '저장 중...' : '저장' }}
           </button>
           <button class="btn outline" type="button" @click="router.push('/my')">취소</button>
@@ -132,6 +132,12 @@ const profile = reactive({
   profileImage: authStore.user?.profileImage ?? '',
   bio:          authStore.user?.bio          ?? '',
 });
+const originalProfile = ref({
+  nickname:     profile.nickname,
+  email:        profile.email,
+  profileImage: profile.profileImage,
+  bio:          profile.bio,
+});
 const profileLoading   = ref(false);
 const profileError     = ref('');
 const profileSuccess   = ref('');
@@ -145,6 +151,22 @@ const nicknameAvailable = ref(false);
 
 // @ 뒤 도메인이 실제 형식(TLD 2자 이상)인지 검증하는 정규식
 const EMAIL_RE = /^[^@\s]+@[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?)*\.[a-zA-Z]{2,}$/;
+
+const snapshotProfile = () => {
+  originalProfile.value = {
+    nickname:     profile.nickname,
+    email:        profile.email,
+    profileImage: profile.profileImage,
+    bio:          profile.bio,
+  };
+};
+
+const hasChanged = computed(() =>
+  profile.nickname !== originalProfile.value.nickname ||
+  profile.email !== originalProfile.value.email ||
+  profile.bio !== originalProfile.value.bio ||
+  !!pendingImageFile.value
+);
 
 const validateNickname = async () => {
   nicknameAvailable.value = false;
@@ -214,10 +236,14 @@ onMounted(async () => {
     profile.bio          = data.bio          ?? '';
   } catch {
     // 실패 시 authStore 값 유지
+  } finally {
+    snapshotProfile();
   }
 });
 
 const saveProfile = async () => {
+  if (!hasChanged.value || profileLoading.value) return;
+
   // 저장 전 최종 검증 (소셜 회원은 이메일 검증 skip)
   await validateNickname();
   if (nicknameError.value) return;
@@ -325,6 +351,7 @@ const saveProfile = async () => {
 
 .avatar-clickable:hover .avatar-overlay {
   opacity: 1;
+  background: rgba(0, 0, 0, 0.4);
 }
 
 .avatar {
@@ -347,13 +374,13 @@ const saveProfile = async () => {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.4);
+  background: rgba(0, 0, 0, 0.26);
   display: flex;
   align-items: center;
   justify-content: center;
   color: #fff;
-  opacity: 0;
-  transition: opacity 0.18s;
+  opacity: 0.72;
+  transition: opacity 0.18s, background 0.18s;
 }
 
 /* ── 폼 필드 ─────────────────────────────────────────────────────── */

@@ -5,11 +5,24 @@
       <h2 class="match-section-title">같은 문장을 읽은 독자들의 생각 {{ matches.length }}개</h2>
       <button
         type="button"
-        class="btn outline small"
+        class="match-refresh-button"
         :disabled="loading || refreshing"
+        :aria-label="refreshing ? '매칭 갱신 중' : '매칭 갱신'"
+        :title="refreshing ? '매칭 갱신 중' : '매칭 갱신'"
         @click="emit('refresh')"
       >
-        {{ refreshing ? '갱신 중...' : '매칭 갱신' }}
+        <svg
+          :class="{ spinning: refreshing }"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        >
+          <path d="M20 11a8.1 8.1 0 0 0-15.5-2.8"/>
+          <path d="M4 4v4h4"/>
+          <path d="M4 13a8.1 8.1 0 0 0 15.5 2.8"/>
+          <path d="M20 20v-4h-4"/>
+        </svg>
       </button>
     </div>
 
@@ -29,14 +42,21 @@
         class="match-card"
       >
         <div class="match-head">
-          <span class="match-nickname">{{ match.matchedNickname || '탈퇴한 사용자' }}</span>
+          <div class="match-meta">
+            <span class="match-nickname">{{ match.matchedNickname || '탈퇴한 사용자' }}</span>
+            <div class="match-meta-sub">
+              <span v-if="matchedPageNum(match)" class="muted">p.{{ matchedPageNum(match) }}</span>
+              <span v-if="matchedPageNum(match) && matchedDate(match)" class="meta-sep">·</span>
+              <span v-if="matchedDate(match)" class="muted">{{ formatDate(matchedDate(match)) }}</span>
+            </div>
+          </div>
           <span class="badge badge-soft">
             {{ Math.round((match.similarityScore ?? 0) * 100) }}% 유사
           </span>
         </div>
 
         <blockquote class="match-quote">
-          {{ match.matchedQuotedText || '기록된 문장이 없습니다.' }}
+          "{{ match.matchedQuotedText || '기록된 문장이 없습니다.' }}"
         </blockquote>
         <p class="match-comment muted">
           {{ match.matchedComment || '작성된 감상이 없습니다.' }}
@@ -45,23 +65,30 @@
         <div class="match-actions">
           <button
             type="button"
-            :class="['match-like-button', { liked: isMatchLiked(match) }]"
+            :class="['match-stat-button', 'match-like-button', { liked: isMatchLiked(match) }]"
             :disabled="isLikeLoading(match)"
             @click="toggleMatchLike(match)"
           >
-            {{ isMatchLiked(match) ? '♥' : '♡' }} {{ likeCountOf(match) }}
+            <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+            </svg>
+            {{ likeCountOf(match) }}
           </button>
           <button
             type="button"
-            class="btn outline small"
+            :class="['match-stat-button', 'match-comment-button', { active: isCommentsOpen(match) }]"
             :disabled="isCommentsLoading(match)"
             @click="toggleMatchComments(match)"
           >
-            댓글 {{ commentCountOf(match) }}개 {{ isCommentsOpen(match) ? '접기' : '보기' }}
+            <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            </svg>
+            {{ commentCountOf(match) }}
+            <span class="match-action-label">{{ isCommentsOpen(match) ? '접기' : '보기' }}</span>
           </button>
           <button
             type="button"
-            class="btn outline small"
+            class="match-detail-button"
             @click="emit('select', match.matchedLogId)"
           >
             상세 보기
@@ -96,8 +123,8 @@
           <form class="match-comment-form" @submit.prevent="submitMatchComment(match)">
             <input
               v-model="commentDrafts[match.matchedLogId]"
-              class="input"
-              placeholder="댓글을 입력하세요"
+              class="match-comment-input"
+              placeholder="댓글을 입력하세요..."
             />
             <button
               type="submit"
@@ -114,10 +141,10 @@
 </template>
 
 <script setup>
-import { reactive, ref } from 'vue';
-import { addComment, fetchComments, toggleLogLike } from '../../api/pauselog';
+import { reactive, ref, watch } from 'vue';
+import { addComment, fetchComments, fetchLogDetail, toggleLogLike } from '../../api/pauselog';
 
-defineProps({
+const props = defineProps({
   matches: { type: Array, default: () => [] },
   loading: { type: Boolean, default: false },
   error: { type: String, default: '' },
@@ -138,6 +165,8 @@ const commentsLoading = reactive({});
 const commentErrors = reactive({});
 const commentDrafts = reactive({});
 const commentSubmitting = reactive({});
+const matchDetails = reactive({});
+const detailLoading = reactive({});
 
 /*
  * 백엔드 boolean isLiked 필드는 JSON 변환 방식에 따라 isLiked 또는 liked로 내려올 수 있어 둘 다 읽는다.
@@ -167,6 +196,13 @@ const isCommentsLoading = (match) => Boolean(commentsLoading[keyOf(match)]);
 const isCommentSubmitting = (match) => Boolean(commentSubmitting[keyOf(match)]);
 const isCommentsOpen = (match) => openCommentLogIds.value.has(keyOf(match));
 const commentsOf = (match) => commentsByLogId[keyOf(match)] ?? [];
+const detailOf = (match) => matchDetails[keyOf(match)] ?? {};
+
+const matchedPageNum = (match) =>
+  match.pageNum ?? match.matchedPageNum ?? detailOf(match).pageNum ?? null;
+
+const matchedDate = (match) =>
+  match.logDate ?? match.matchedLogDate ?? detailOf(match).logDate ?? detailOf(match).createdAt ?? '';
 
 const formatDate = (dateStr) => {
   if (!dateStr) return '';
@@ -199,6 +235,31 @@ const toggleMatchLike = async (match) => {
     likeLoading[key] = false;
   }
 };
+
+const loadMatchDetail = async (match) => {
+  const key = keyOf(match);
+  if (matchDetails[key] || detailLoading[key]) return;
+
+  detailLoading[key] = true;
+  try {
+    const { data } = await fetchLogDetail(match.matchedLogId);
+    matchDetails[key] = data ?? {};
+  } catch {
+    matchDetails[key] = {};
+  } finally {
+    detailLoading[key] = false;
+  }
+};
+
+watch(
+  () => props.matches,
+  (nextMatches) => {
+    nextMatches.forEach((match) => {
+      if (!matchedPageNum(match) || !matchedDate(match)) loadMatchDetail(match);
+    });
+  },
+  { immediate: true },
+);
 
 /*
  * 댓글 목록은 카드가 열릴 때 처음 한 번만 지연 조회해 불필요한 요청을 줄인다.
@@ -302,6 +363,49 @@ const submitMatchComment = async (match) => {
   letter-spacing: -0.01em;
 }
 
+.match-refresh-button {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-main);
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s, opacity 0.15s;
+}
+
+.match-refresh-button:hover:not(:disabled) {
+  background: var(--color-muted);
+  color: var(--color-primary);
+}
+
+.match-refresh-button:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
+.match-refresh-button svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.match-refresh-button .spinning {
+  animation: refresh-spin 0.9s linear infinite;
+}
+
+@keyframes refresh-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .match-count {
   color: var(--color-primary);
 }
@@ -318,23 +422,49 @@ const submitMatchComment = async (match) => {
 
 .match-list {
   display: grid;
+  gap: var(--space-md);
 }
 
 .match-card {
   width: 100%;
-  padding: var(--space-md) 0;
-  border-top: 1px solid var(--color-border);
+  padding: var(--space-md) var(--space-lg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  cursor: pointer;
+  transition: box-shadow 0.15s, border-color 0.15s, transform var(--transition-base, 0.18s ease);
 }
 
-.match-card:first-child {
-  border-top: 0;
+.match-card:hover {
+  border-color: var(--color-primary);
+  box-shadow: 0 4px 16px rgba(77, 182, 172, 0.12);
+  transform: translateY(-1px);
 }
 
 .match-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
+  justify-content: space-between;
   gap: var(--space-sm);
   margin-bottom: var(--space-sm);
+}
+
+.match-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.match-meta-sub {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font-size: 13px;
+}
+
+.meta-sep {
+  color: var(--color-text-disabled);
 }
 
 .match-nickname {
@@ -344,12 +474,14 @@ const submitMatchComment = async (match) => {
 }
 
 .match-quote {
-  margin: 0 0 var(--space-sm);
-  padding-left: var(--space-md);
-  border-left: 2px solid var(--color-primary);
+  margin: var(--space-sm) 0;
+  padding-left: 12px;
+  border-left: 3px solid var(--color-primary);
   color: var(--color-text-main);
-  font-size: 14px;
-  line-height: 1.6;
+  font-size: 15px;
+  font-style: italic;
+  line-height: 1.7;
+  word-break: keep-all;
 }
 
 .match-comment {
@@ -361,30 +493,51 @@ const submitMatchComment = async (match) => {
 .match-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-sm);
-  margin-top: var(--space-md);
+  align-items: center;
+  gap: var(--space-md);
+  margin-top: var(--space-sm);
 }
 
-.match-like-button {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-pill);
-  background: transparent;
+.match-stat-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  background: none;
   color: var(--color-text-sub);
   cursor: pointer;
-  padding: 6px 14px;
   font-size: 13px;
+  padding: 0;
   white-space: nowrap;
+  transition: color 0.15s;
+}
+
+.match-stat-button svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .match-like-button:hover {
   color: #E53935;
-  border-color: #E53935;
 }
 
 .match-like-button.liked {
-  color: #FFFFFF;
-  border-color: #E53935;
-  background: #E53935;
+  color: #E53935;
+}
+
+.match-like-button.liked svg {
+  fill: currentColor;
+}
+
+.match-comment-button.active {
+  color: var(--color-primary);
+}
+
+.match-comment-button.active svg {
+  fill: currentColor;
 }
 
 .match-like-button:disabled {
@@ -392,13 +545,34 @@ const submitMatchComment = async (match) => {
   opacity: 0.65;
 }
 
+.match-action-label {
+  font-size: 12px;
+}
+
+.match-detail-button {
+  margin-left: auto;
+  border: none;
+  background: none;
+  color: var(--color-primary);
+  cursor: pointer;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.match-detail-button:hover {
+  text-decoration: underline;
+}
+
 .match-comments {
   display: grid;
   gap: var(--space-sm);
   margin-top: var(--space-md);
-  padding: var(--space-md);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  background: var(--color-background);
+  background: transparent;
 }
 
 .match-comment-item {
@@ -411,24 +585,51 @@ const submitMatchComment = async (match) => {
 }
 
 .match-comment-meta {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
   gap: var(--space-sm);
   margin-bottom: 4px;
+}
+
+.match-comment-meta strong {
   font-size: 13px;
+  font-weight: 600;
+  min-width: 0;
+}
+
+.match-comment-meta .muted {
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: nowrap;
 }
 
 .match-comment-item p {
   margin: 0;
   color: var(--color-text-main);
-  font-size: 13px;
-  line-height: 1.6;
+  font-size: 14px;
+  line-height: 1.7;
 }
 
 .match-comment-form {
-  display: grid;
-  grid-template-columns: 1fr auto;
+  display: flex;
   gap: var(--space-sm);
+}
+
+.match-comment-input {
+  flex: 1;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-main);
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.match-comment-input:focus {
+  border-color: var(--color-primary);
 }
 
 @media (max-width: 480px) {
@@ -438,14 +639,19 @@ const submitMatchComment = async (match) => {
 
   .match-actions,
   .match-comment-form {
-    grid-template-columns: 1fr;
+    flex-direction: column;
   }
 
   .match-actions .btn,
-  .match-actions .match-like-button,
+  .match-actions .match-stat-button,
+  .match-actions .match-detail-button,
   .match-comment-form .btn {
     width: 100%;
     justify-content: center;
+  }
+
+  .match-detail-button {
+    margin-left: 0;
   }
 }
 </style>

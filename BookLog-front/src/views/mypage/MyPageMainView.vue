@@ -1169,7 +1169,18 @@ onUnmounted(() => {
 
 /* ── 책장 ────────────────────────────────────────────────────────── */
 .shelf-loading { font-size: 13px; margin-bottom: var(--space-md); }
-.shelf-wrap { margin-bottom: var(--space-md); }
+.shelf-wrap {
+  margin-bottom: var(--space-md);
+  padding: 16px 16px 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--color-primary) 7%, transparent) 0%, transparent 42%),
+    linear-gradient(180deg, var(--color-surface) 0%, var(--color-bg) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.85),
+    0 8px 24px rgba(15, 23, 42, 0.05);
+}
 
 .shelf-books {
   display: flex;
@@ -1216,10 +1227,14 @@ onUnmounted(() => {
 }
 
 .shelf-line {
-  height: 9px;
-  background: linear-gradient(to bottom, #bbb 0%, #d0d0d0 55%, transparent 100%);
-  border-radius: 0 0 3px 3px;
-  box-shadow: 0 3px 6px rgba(0,0,0,0.09);
+  height: 10px;
+  margin: 0 -16px;
+  background:
+    linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--color-primary) 42%, transparent) 50%, transparent 100%),
+    linear-gradient(to bottom, #eef2f4 0%, #d9e1e4 100%);
+  border-top: 1px solid rgba(255,255,255,0.9);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  box-shadow: 0 5px 12px rgba(15, 23, 42, 0.08);
 }
 
 /* ── 선택된 책 배지 ───────────────────────────────────────────────── */
