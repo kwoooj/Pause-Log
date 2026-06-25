@@ -59,16 +59,7 @@ public class BookServiceImpl implements BookService {
     @Transactional
     public BookDto.Response getBookDetail(String isbn) {
         return bookDao.selectBookByIsbn(isbn)
-                .map(book -> {
-                    // 기존 도서 중 AI 소개가 없으면 on-demand 생성 후 업데이트
-                    if (book.getShortSummary() == null && book.getDescription() != null) {
-                        SpringAiBookSummaryService.BookSummaryResult summary =
-                                bookSummaryService.generateSummaryAndKeyword(book.getTitle(), book.getDescription());
-                        book.updateSummary(summary.shortSummary(), summary.keyword());
-                        bookDao.updateBook(book);
-                    }
-                    return BookDto.Response.fromEntity(book);
-                })
+                .map(BookDto.Response::fromEntity)
                 .orElseGet(() -> fetchFromApiAndSave(isbn));
     }
 
@@ -117,10 +108,10 @@ public class BookServiceImpl implements BookService {
             log.info("도서(ISBN:{}) 네이버 이미지 없음 - 알라딘 이미지 유지", isbn);
         }
 
-        // 3. AI 요약 소개글 + 핵심 키워드 생성 (실패 시 null로 저장, 도서 등록은 계속 진행)
+        // 3. 원문 소개글을 AI로 요약 + 키워드 생성 후 description 덮어쓰기 (실패 시 원문 유지)
         SpringAiBookSummaryService.BookSummaryResult summary =
-                bookSummaryService.generateSummaryAndKeyword(apiData.getTitle(), apiData.getDescription());
-        apiData.setShortSummary(summary.shortSummary());
+                bookSummaryService.generateDescriptionAndKeyword(apiData.getTitle(), apiData.getDescription());
+        if (summary.description() != null) apiData.setDescription(summary.description());
         apiData.setKeyword(summary.keyword());
 
         // 4. 받아온 데이터를 기반으로 우리 DB에 Insert

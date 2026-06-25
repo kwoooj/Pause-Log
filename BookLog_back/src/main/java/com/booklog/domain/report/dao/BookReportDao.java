@@ -35,5 +35,5 @@ public interface BookReportDao {
 
     int countTodayReports(@Param("userId") String userId, @Param("isbn") String isbn);
 
-    void updateReportResult(@Param("reportId") Integer reportId, @Param("aiSummary") String aiSummary, @Param("logCountSnapshot") Integer logCountSnapshot, @Param("status") ReportStatus status);
+    void updateReportResult(@Param("reportId") Integer reportId, @Param("aiContext") String aiContext, @Param("logCountSnapshot") Integer logCountSnapshot, @Param("status") ReportStatus status);
 }

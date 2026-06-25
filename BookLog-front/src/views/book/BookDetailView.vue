@@ -91,12 +91,12 @@
         <!-- ── 오른쪽 메인 콘텐츠 ────────────────────────────────── -->
         <div class="book-main">
 
-          <!-- AI 책소개 -->
+          <!-- 책소개 + 태그 -->
           <div
-            v-if="book.shortSummary || book.keyword"
+            v-if="book.description || book.keyword"
             class="ai-summary-panel"
           >
-            <p v-if="book.shortSummary" class="book-short-summary">{{ book.shortSummary }}</p>
+            <p v-if="book.description" class="book-short-summary">{{ book.description }}</p>
             <div v-if="book.keyword" class="book-tags">
               <span
                 v-for="tag in book.keyword.split(',')"

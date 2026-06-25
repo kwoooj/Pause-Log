@@ -89,7 +89,63 @@
         </div>
       </div>
 
-      <!-- ② 생각의 흐름 변화 -->
+      <!-- ② 단어 빈도 -->
+      <section
+        v-if="parsedSummary?.topQuoteWords?.length || parsedSummary?.topInsightWords?.length"
+        class="word-freq-section"
+      >
+        <div class="word-freq-grid">
+          <div v-if="parsedSummary.topQuoteWords?.length" class="word-freq-card">
+            <div class="word-freq-header">
+              <span class="word-freq-icon">📖</span>
+              <span class="word-freq-title">인용구에서 자주 남긴 단어</span>
+            </div>
+            <div class="word-tags">
+              <span
+                v-for="(item, i) in parsedSummary.topQuoteWords"
+                :key="'q-' + i"
+                class="word-tag word-tag-quote"
+                :class="'rank-' + (i + 1)"
+              >
+                <span class="word-rank">{{ i + 1 }}</span>
+                <span class="word-text">{{ item.word ?? item }}</span>
+                <span class="word-meta">
+                  <span v-if="item.count" class="word-count">{{ item.count }}회</span>
+                  <span v-if="item.pages?.length" class="word-pages">
+                    p.{{ item.pages.join(', ') }}
+                  </span>
+                </span>
+              </span>
+            </div>
+          </div>
+
+          <div v-if="parsedSummary.topInsightWords?.length" class="word-freq-card">
+            <div class="word-freq-header">
+              <span class="word-freq-icon">💭</span>
+              <span class="word-freq-title">생각에서 자주 남긴 단어</span>
+            </div>
+            <div class="word-tags">
+              <span
+                v-for="(item, i) in parsedSummary.topInsightWords"
+                :key="'i-' + i"
+                class="word-tag word-tag-insight"
+                :class="'rank-' + (i + 1)"
+              >
+                <span class="word-rank">{{ i + 1 }}</span>
+                <span class="word-text">{{ item.word ?? item }}</span>
+                <span class="word-meta">
+                  <span v-if="item.count" class="word-count">{{ item.count }}회</span>
+                  <span v-if="item.pages?.length" class="word-pages">
+                    p.{{ item.pages.join(', ') }}
+                  </span>
+                </span>
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ③ 생각의 흐름 변화 -->
       <section
         v-if="parsedSummary.flowSegments?.length"
         class="report-section"
@@ -137,19 +193,6 @@
 
       </section>
 
-      <!-- AI 흐름 분석 — 독립 섹션 -->
-      <section v-if="parsedSummary?.flowAnalysis" class="analysis-section">
-        <div class="analysis-section-divider">
-          <span class="analysis-divider-label">
-            <span class="analysis-bulb">💡</span>
-            AI 독서 해설
-          </span>
-        </div>
-        <div class="flow-analysis-wrap">
-          <p class="flow-analysis">{{ parsedSummary.flowAnalysis }}</p>
-        </div>
-      </section>
-
     </template>
   </div>
 </template>
@@ -179,9 +222,9 @@ const readDays         = ref(null)
 
 // AI JSON 파싱
 const parsedSummary = computed(() => {
-  if (!report.value?.aiSummary) return null
+  if (!report.value?.aiContext) return null
   try {
-    return JSON.parse(report.value.aiSummary)
+    return JSON.parse(report.value.aiContext)
   } catch {
     return null
   }
@@ -684,65 +727,119 @@ onUnmounted(() => {
   line-height: 1.8;
 }
 
-/* AI 독서 해설 독립 섹션 */
-.analysis-section {
-  margin-top: 48px;
+/* 단어 빈도 섹션 */
+.word-freq-section {
+  margin-bottom: 40px;
 }
 
-/* 구분선 + 라벨 */
-.analysis-section-divider {
+.word-freq-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.word-freq-card {
+  background: #fff;
+  border: 1px solid #eee;
+  border-radius: 16px;
+  padding: 20px 22px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.05);
+}
+
+.word-freq-header {
   display: flex;
   align-items: center;
-  gap: 0;
-  margin-bottom: 20px;
+  gap: 7px;
+  margin-bottom: 16px;
 }
-.analysis-section-divider::before,
-.analysis-section-divider::after {
-  content: '';
+
+.word-freq-icon {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.word-freq-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #555;
+  letter-spacing: -0.01em;
+}
+
+.word-tags {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.word-tag {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* 인용구 태그 색상 */
+.word-tag-quote.rank-1 { background: #f0eeff; color: #5a4fcf; }
+.word-tag-quote.rank-2 { background: #f5f3ff; color: #7c6ef2; }
+.word-tag-quote.rank-3 { background: #faf9ff; color: #a89df0; }
+
+/* 생각 태그 색상 */
+.word-tag-insight.rank-1 { background: #fff0f8; color: #b5438a; }
+.word-tag-insight.rank-2 { background: #fff5fb; color: #c96aaa; }
+.word-tag-insight.rank-3 { background: #fff9fd; color: #d990bf; }
+
+.word-rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(0,0,0,0.06);
+  color: inherit;
+  flex-shrink: 0;
+}
+
+.word-text {
   flex: 1;
-  height: 1px;
-  background: linear-gradient(to right, transparent, #e0daf8);
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.analysis-section-divider::after {
-  background: linear-gradient(to left, transparent, #e0daf8);
-}
-.analysis-divider-label {
+
+.word-meta {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 0 16px;
-  font-size: 12px;
-  font-weight: 700;
-  color: #a89df0;
-  letter-spacing: 0.06em;
-  white-space: nowrap;
-}
-.analysis-bulb {
-  font-size: 14px;
-  display: inline-block;
-  animation: bulb-glow 2.8s ease-in-out infinite;
-  line-height: 1;
-}
-@keyframes bulb-glow {
-  0%, 100% { filter: drop-shadow(0 0 0 transparent); transform: scale(1); }
-  50%       { filter: drop-shadow(0 0 5px rgba(255, 200, 30, 0.65)); transform: scale(1.2); }
+  margin-left: auto;
+  flex-shrink: 0;
 }
 
-/* 분석 카드 */
-.flow-analysis-wrap {
-  background: #f8f6ff;
-  border: 1px solid #e4dffa;
-  border-radius: 14px;
-  padding: 24px 28px;
-  box-shadow: 0 2px 12px rgba(124, 110, 242, 0.05);
+.word-count {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.75;
+  background: rgba(0,0,0,0.06);
+  border-radius: 8px;
+  padding: 1px 7px;
 }
-.flow-analysis {
-  font-size: 14.5px;
-  color: #2a2a2a;
-  line-height: 2.05;
-  margin: 0;
-  word-break: keep-all;
-  letter-spacing: -0.01em;
+
+.word-pages {
+  font-size: 11px;
+  font-weight: 400;
+  opacity: 0.6;
+  letter-spacing: 0;
+}
+
+@media (max-width: 600px) {
+  .word-freq-grid { grid-template-columns: 1fr; }
 }
 
 /* 반응형 */

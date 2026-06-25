@@ -19,15 +19,15 @@ public class SpringAiBookSummaryService {
     private final ChatClient chatClient;
     private final ObjectMapper objectMapper;
 
-    public record BookSummaryResult(String shortSummary, String keyword) {}
+    public record BookSummaryResult(String description, String keyword) {}
 
     /**
-     * 알라딘 API에서 가져온 description 기반으로 AI 요약 소개글과 핵심 키워드를 생성합니다.
-     * description이 없거나 AI 호출 실패 시 null을 반환해 저장을 막지 않습니다.
+     * 알라딘 원문 소개글을 AI로 요약하고 핵심 키워드를 생성합니다.
+     * 원문이 없거나 AI 호출 실패 시 null을 반환해 저장을 막지 않습니다.
      */
-    public BookSummaryResult generateSummaryAndKeyword(String title, String description) {
-        if (description == null || description.isBlank()) {
-            log.info("책 소개글 없음 — AI 생성 건너뜀 (title: {})", title);
+    public BookSummaryResult generateDescriptionAndKeyword(String title, String rawDescription) {
+        if (rawDescription == null || rawDescription.isBlank()) {
+            log.info("원문 소개글 없음 — AI 생성 건너뜀 (title: {})", title);
             return new BookSummaryResult(null, null);
         }
 
@@ -43,10 +43,10 @@ public class SpringAiBookSummaryService {
 
                 다음 JSON 형식으로만 답변해주세요 (다른 설명이나 텍스트 없이 JSON만 반환):
                 {
-                  "shortSummary": "3~4문장으로 정돈된 친근한 어조의 핵심 요약 (~해요, ~종류의 책이에요 등)",
+                  "description": "3~4문장으로 정돈된 친근한 어조의 핵심 요약 (~해요, ~종류의 책이에요 등)",
                   "keyword": "이 책을 정의하는 핵심 키워드 3가지 (쉼표로 구분)"
                 }
-                """.formatted(title, description);
+                """.formatted(title, rawDescription);
 
         try {
             String raw = chatClient.prompt()
@@ -57,11 +57,11 @@ public class SpringAiBookSummaryService {
             String json = cleanJson(raw);
             JsonNode node = objectMapper.readTree(json);
 
-            String shortSummary = node.path("shortSummary").asText(null);
-            String keyword = node.path("keyword").asText(null);
+            String description = node.path("description").asText(null);
+            String keyword     = node.path("keyword").asText(null);
 
             log.info("책 AI 소개 생성 완료 (title: {})", title);
-            return new BookSummaryResult(shortSummary, keyword);
+            return new BookSummaryResult(description, keyword);
 
         } catch (Exception e) {
             log.warn("책 AI 소개 생성 실패 (title: {}): {}", title, e.getMessage());

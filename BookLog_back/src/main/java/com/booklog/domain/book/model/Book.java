@@ -23,8 +23,7 @@ public class Book {
     private String description;   // 도서 소개 및 줄거리
     private int totalPages;       // 총 페이지 수 (독서 진행률 계산의 핵심 기준점)
     private boolean isDeleted;    // [추가] 판권 만료 등 Soft Delete용 플래그
-    private String shortSummary;  // AI 생성 요약 소개글
-    private String keyword;       // AI 생성 핵심 키워드 (쉼표 구분, 최대 3개)
+    private String keyword;       // 핵심 키워드 (쉼표 구분, 최대 3개)
     private Double averageRating; // user_books.rating을 5점 만점으로 실시간 집계한 평균 별점
     private Integer ratingCount;  // 평균 별점 계산에 참여한 사용자 수
 
@@ -53,9 +52,8 @@ public class Book {
         this.isDeleted = true;
     }
 
-    // AI 생성 요약 소개글 + 키워드 업데이트 (기존 도서 on-demand 보완용)
-    public void updateSummary(String shortSummary, String keyword) {
-        this.shortSummary = shortSummary;
+    // 키워드 업데이트
+    public void updateKeyword(String keyword) {
         this.keyword = keyword;
     }
 }

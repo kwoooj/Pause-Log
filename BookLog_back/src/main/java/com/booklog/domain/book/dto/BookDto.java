@@ -35,7 +35,6 @@ public class BookDto {
         private String description;
         private int totalPages;
         private boolean isDeleted;
-        private String shortSummary;
         private String keyword;
 
         public Book toEntity() {
@@ -48,7 +47,6 @@ public class BookDto {
                     .description(description)
                     .totalPages(totalPages)
                     .isDeleted(isDeleted)
-                    .shortSummary(shortSummary)
                     .keyword(keyword)
                     .build();
         }
@@ -77,7 +75,6 @@ public class BookDto {
         private String coverUrl;
         private String description;
         private int totalPages;
-        private String shortSummary;
         private String keyword;
         /*
          * 역할: 도서 상세에서 전체 사용자의 평균 별점과 참여 인원을 함께 보여주기 위한 읽기 전용 값이다.
@@ -95,7 +92,6 @@ public class BookDto {
                     .coverUrl(book.getCoverUrl())
                     .description(book.getDescription())
                     .totalPages(book.getTotalPages())
-                    .shortSummary(book.getShortSummary())
                     .keyword(book.getKeyword())
                     .averageRating(book.getAverageRating())
                     .ratingCount(book.getRatingCount())

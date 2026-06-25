@@ -5,17 +5,15 @@
 <mapper namespace="com.booklog.domain.report.dao.BookReportDao">
 
     <insert id="insertReport" parameterType="com.booklog.domain.report.model.BookReport" useGeneratedKeys="true" keyProperty="reportId">
-        INSERT INTO book_reports (user_id, isbn, log_count, ai_summary, ai_book_recommendation, pdf_url, status)
-        VALUES (#{userId}, #{isbn}, #{logCount}, #{aiSummary}, #{aiBookRecommendation}, #{pdfUrl}, #{status})
+        INSERT INTO book_reports (user_id, isbn, log_count, ai_context, status)
+        VALUES (#{userId}, #{isbn}, #{logCount}, #{aiContext}, #{status})
     </insert>
 
     <select id="selectMyReports" resultType="com.booklog.domain.report.dto.ReportDto$Response">
-        SELECT report_id              AS reportId,
+        SELECT report_id   AS reportId,
                isbn,
-               log_count             AS logCount,
-               ai_summary            AS aiSummary,
-               ai_book_recommendation AS aiBookRecommendation,
-               pdf_url               AS pdfUrl,
+               log_count  AS logCount,
+               ai_context AS aiContext,
                status
         FROM book_reports
         WHERE user_id = #{userId}
@@ -24,25 +22,20 @@
     </select>
 
     <select id="selectReportDetail" resultType="com.booklog.domain.report.dto.ReportDto$Response">
-        SELECT report_id              AS reportId,
+        SELECT report_id   AS reportId,
                isbn,
-               log_count             AS logCount,
-               ai_summary            AS aiSummary,
-               ai_book_recommendation AS aiBookRecommendation,
-               pdf_url               AS pdfUrl,
+               log_count  AS logCount,
+               ai_context AS aiContext,
                status
         FROM book_reports
         WHERE report_id = #{reportId} AND user_id = #{userId}
     </select>
 
-
     <select id="selectReportByIsbn" resultType="com.booklog.domain.report.dto.ReportDto$Response">
-        SELECT report_id               AS reportId,
+        SELECT report_id   AS reportId,
                isbn,
-               log_count              AS logCount,
-               ai_summary             AS aiSummary,
-               ai_book_recommendation AS aiBookRecommendation,
-               pdf_url                AS pdfUrl,
+               log_count  AS logCount,
+               ai_context AS aiContext,
                status
         FROM book_reports
         WHERE user_id = #{userId}
@@ -52,13 +45,11 @@
     </select>
 
     <select id="selectLatestByUserAndIsbn" resultType="com.booklog.domain.report.dto.ReportDto$Response">
-        SELECT report_id              AS reportId,
+        SELECT report_id          AS reportId,
                isbn,
-               log_count             AS logCount,
-               log_count_snapshot    AS logCountSnapshot,
-               ai_summary            AS aiSummary,
-               ai_book_recommendation AS aiBookRecommendation,
-               pdf_url               AS pdfUrl,
+               log_count         AS logCount,
+               log_count_snapshot AS logCountSnapshot,
+               ai_context        AS aiContext,
                status
         FROM book_reports
         WHERE user_id = #{userId} AND isbn = #{isbn}
@@ -76,7 +67,7 @@
 
     <update id="updateReportResult">
         UPDATE book_reports
-        SET ai_summary         = #{aiSummary},
+        SET ai_context         = #{aiContext},
             log_count_snapshot = #{logCountSnapshot},
             status             = #{status}
         WHERE report_id = #{reportId}

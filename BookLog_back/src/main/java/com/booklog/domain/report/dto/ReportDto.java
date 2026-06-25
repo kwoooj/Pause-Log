@@ -21,9 +21,7 @@ public class ReportDto {
         private String isbn;
         private Integer logCount;
         private Integer logCountSnapshot;  // 재발행 조건 비교용 (생성 시점 로그 수)
-        private String aiSummary;
-        private String aiBookRecommendation;
-        private String pdfUrl;
+        private String aiContext;
         private ReportStatus status;
     }
 

@@ -138,6 +138,11 @@ let pollTimer = null;
 const navigate = async () => {
   const q = query.value.trim();
   if (!q) return;
+  if (!authStore.isLoggedIn) {
+    query.value = '';
+    router.push('/login');
+    return;
+  }
   await router.push({ path: '/book', query: { q, queryType: 'Keyword', page: '1' } });
   query.value = '';
 };

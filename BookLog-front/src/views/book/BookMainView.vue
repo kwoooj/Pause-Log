@@ -79,7 +79,7 @@ let latestRequestId = 0;
 
 const submitSearch = () => {
   if (!authStore.isLoggedIn) {
-    router.push('/register');
+    router.push('/login');
     return;
   }
   const q = keyword.value.trim();
@@ -107,6 +107,11 @@ const loadBooksFromRoute = async () => {
   queryType.value = allowedQueryTypes.includes(requestedType)
     ? requestedType
     : 'Keyword';
+
+  if (q && !authStore.isLoggedIn) {
+    router.push('/login');
+    return;
+  }
 
   if (!q) {
     latestRequestId += 1;

@@ -57,11 +57,9 @@ INSERT INTO user_streaks (user_id, current_streak, max_streak, last_log_date) VA
 ('readerkim', 3, 10, '2025-05-18'),
 ('booklover', 1, 5, '2025-05-12');
 
--- INSERT INTO book_reports (user_id, isbn, log_count, ai_summary, ai_book_recommendation, pdf_url, status, created_at) VALUES
+-- INSERT INTO book_reports (user_id, isbn, log_count, ai_context, status, created_at) VALUES
 -- ('readerkim', '9788936434120', 1,
---  '{"summary":"상실과 기억에 대한 감상이 중심입니다.","keywords":["기억","상실"],"thought_change":"문장을 통해 역사의 무게를 개인의 삶으로 느꼈습니다.","dominant_emotion":"애도"}',
---  '{"introduction":"기억과 애도에 대해 오래 생각하게 만드는 책입니다."}',
---  'https://cdn.booklog.local/reports/readerkim_9788936434120.pdf',
+--  '{"bookIntroduction":"...","flowSegments":[],"topQuoteWords":[],"topInsightWords":[]}',
 --  'COMPLETED', '2025-05-16 02:00:00');
 
 -- ===== aibookreport 테스트용 더미 로그 30개 =====
@@ -240,3 +238,4 @@ INSERT INTO pause_log_likes (log_id, user_id, created_at) VALUES
 (58, 'readerkim',   '2026-06-20 23:00:00'),
 (58, 'pausemaster', '2026-06-21 10:00:00');
 
+select * from book_reports;

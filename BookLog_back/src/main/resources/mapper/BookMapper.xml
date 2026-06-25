@@ -5,8 +5,8 @@
 <mapper namespace="com.booklog.domain.book.dao.BookDao">
 
     <insert id="insertBook" parameterType="com.booklog.domain.book.model.Book">
-        INSERT INTO books (isbn, title, author, publisher, cover_url, description, total_pages, is_deleted, short_summary, keyword)
-        VALUES (#{isbn}, #{title}, #{author}, #{publisher}, #{coverUrl}, #{description}, #{totalPages}, #{isDeleted}, #{shortSummary}, #{keyword})
+        INSERT INTO books (isbn, title, author, publisher, cover_url, description, total_pages, is_deleted, keyword)
+        VALUES (#{isbn}, #{title}, #{author}, #{publisher}, #{coverUrl}, #{description}, #{totalPages}, #{isDeleted}, #{keyword})
     </insert>
 
     <select id="selectBookByIsbn" resultType="com.booklog.domain.book.model.Book">
@@ -22,7 +22,6 @@
                b.description,
                b.total_pages  AS totalPages,
                b.is_deleted   AS isDeleted,
-               b.short_summary AS shortSummary,
                b.keyword,
                (
                    SELECT ROUND(AVG(ub.rating) / 2, 1)
@@ -50,7 +49,6 @@
                description,
                total_pages  AS totalPages,
                is_deleted   AS isDeleted,
-               short_summary AS shortSummary,
                keyword
         FROM books
         WHERE (title LIKE CONCAT('%', #{keyword}, '%')
@@ -74,7 +72,6 @@
             description   = #{description},
             total_pages   = #{totalPages},
             is_deleted    = #{isDeleted},
-            short_summary = #{shortSummary},
             keyword       = #{keyword}
         WHERE isbn = #{isbn}
     </update>
