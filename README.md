@@ -197,8 +197,9 @@ GEMINI_API_KEY=your_gemini_key
 OPENAI_API_KEY=your_openai_key
 
 JWT_SECRET=change_this_to_a_long_random_secret_at_least_32_chars
-JWT_EXPIRATION_MILLIS=86400000 // 원하는 시간으로 조절(ms단위)
+JWT_EXPIRATION_MILLIS=86400000
 ```
+- JWT_EXPIRATION_MILLIS : 원하는 기간으로 조절(ms단위)
 
 4. Spring Boot 서버를 실행합니다.
 
@@ -225,7 +226,7 @@ VITE_API_BASE_URL=http://localhost:8080/api/v1
 
 3. 개발 서버를 실행합니다.
 
-```bsah
+```bash
 npm run dev
 ```
 
@@ -428,14 +429,12 @@ AI 리포트는 사용자의 PauseLog를 바탕으로 다음 정보를 생성합
 
 ### 아쉬운 점
 
-- 팀원별 상세 담당 내용과 배포 환경 문서는 추가 정리가 필요합니다.
 - 운영 환경 기준의 로그 레벨, 비밀값 관리, 에러 모니터링 전략은 더 보강할 수 있습니다.
 - AI 리포트 품질 평가지표와 재생성 정책은 실제 사용자 피드백에 맞춰 개선할 여지가 있습니다.
+- AI 응답 속도 부분도 일정한 속도로 응답될 수 있도록 개선할 여지가 있습니다.
 
 ### 향후 개선 방향
 
+- 로컬 상태에서의 실행이 아닌, 서버를 사용하여 배포
 - 배포 환경별 `.env` 예시와 CI/CD 문서 추가
-- 실제 팀원 정보와 담당 기능 보강
 - 리포트 생성 진행 상태 UI 개선
-- 유사 구절 매칭 알고리즘 고도화
-- 도서 추천과 독서 통계 기능 확장
