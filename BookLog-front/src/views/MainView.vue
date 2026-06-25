@@ -255,7 +255,6 @@ const scrollToHowItWorks = () => {
 }
 
 .hero-heading {
-  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
   font-size: 46px;
   font-weight: 700;
   line-height: 1.18;
@@ -306,7 +305,6 @@ const scrollToHowItWorks = () => {
 }
 
 .section-title-serif {
-  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
   font-size: 28px;
   font-weight: 700;
   color: var(--color-text-main);
@@ -352,7 +350,6 @@ const scrollToHowItWorks = () => {
   border-radius: 50%;
   background: var(--color-primary-soft);
   color: var(--color-primary);
-  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
   font-weight: 700;
   font-size: 15px;
   display: flex;

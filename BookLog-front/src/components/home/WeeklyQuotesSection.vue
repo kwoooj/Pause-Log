@@ -208,7 +208,7 @@ onUnmounted(() => clearInterval(timer));
   font-size: 56px;
   line-height: 0.8;
   color: #3F3F46;
-  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
+  font-family: var(--font-quote, "Playfair Display", Georgia, serif);
   font-style: italic;
   opacity: 0.7;
   margin-top: -4px;
@@ -217,7 +217,7 @@ onUnmounted(() => clearInterval(timer));
 /* 인용구 — 2줄 제한 */
 .quote-text {
   margin: 0;
-  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
+  font-family: var(--font-quote, "Playfair Display", Georgia, serif);
   font-size: 19px;
   font-weight: 600;
   font-style: italic;

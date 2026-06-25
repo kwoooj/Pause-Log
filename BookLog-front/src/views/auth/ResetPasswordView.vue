@@ -22,12 +22,10 @@
     <form v-else @submit.prevent="submit">
       <div class="form-field">
         <label for="newPassword">새 비밀번호</label>
-        <input
+        <PasswordInput
           id="newPassword"
           v-model="form.newPassword"
-          class="input"
-          :class="{ 'is-error': errors.newPassword }"
-          type="password"
+          :has-error="!!errors.newPassword"
           placeholder="8자 이상 영문+숫자 조합"
           @blur="validatePassword"
         />
@@ -36,12 +34,10 @@
 
       <div class="form-field">
         <label for="confirmPassword">새 비밀번호 확인</label>
-        <input
+        <PasswordInput
           id="confirmPassword"
           v-model="form.confirmPassword"
-          class="input"
-          :class="{ 'is-error': errors.confirmPassword }"
-          type="password"
+          :has-error="!!errors.confirmPassword"
           placeholder="비밀번호를 다시 입력하세요"
           @blur="validateConfirm"
         />
@@ -65,6 +61,7 @@
 import { reactive, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import api from '../../api/index';
+import PasswordInput from '../../components/common/PasswordInput.vue';
 
 const route = useRoute();
 const token = route.query.token || '';
@@ -127,7 +124,6 @@ const submit = async () => {
 }
 
 .auth-logo-serif {
-  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
   font-size: 22px;
   font-weight: 700;
   font-style: italic;
@@ -144,7 +140,6 @@ const submit = async () => {
 }
 
 .auth-title {
-  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
   font-size: 22px;
   font-weight: 700;
   text-align: center;

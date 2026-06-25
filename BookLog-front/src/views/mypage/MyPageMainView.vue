@@ -42,17 +42,49 @@
 
         <!-- 하단: 통계 행 -->
         <div class="stats-row">
-          <div class="stat-item">
+          <div :class="['stat-item', 'streak-stat', { 'streak-stat--active': (streak?.currentStreak ?? 0) > 0 }]">
+            <span class="stat-icon" aria-label="연속 기록">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <defs>
+                  <linearGradient id="streakFlameOuter" x1="12" y1="2" x2="12" y2="22" gradientUnits="userSpaceOnUse">
+                    <stop offset="0" stop-color="var(--color-primary)" />
+                    <stop offset="1" stop-color="var(--color-primary-dark)" />
+                  </linearGradient>
+                  <linearGradient id="streakFlameInner" x1="12" y1="11" x2="12" y2="21" gradientUnits="userSpaceOnUse">
+                    <stop offset="0" stop-color="#ffffff" stop-opacity="0.9" />
+                    <stop offset="1" stop-color="var(--color-primary)" stop-opacity="0.55" />
+                  </linearGradient>
+                </defs>
+                <path
+                  class="flame-outer"
+                  d="M13.4 2.5c.4 3.2-1.7 4.6-1.7 6.5 0 1.1.8 1.9 2 1.9 1.9 0 3.1-1.9 2.7-4.6 2.9 2.2 4.4 5 4.4 8.1 0 4.2-3.4 7.1-8.6 7.1-4.9 0-8.2-3-8.2-7.2 0-3.7 2.3-6.5 5.3-8.5.1 2.3 1.2 4.1 2.4 4.1 1.3 0 .4-3.7 1.7-7.4Z"
+                />
+                <path
+                  class="flame-inner"
+                  d="M12.3 20.5c-2.3 0-3.9-1.4-3.9-3.5 0-1.9 1.2-3.4 2.9-4.6 0 1.5.7 2.5 1.5 2.5.9 0 .7-1.7 1.8-3.3 1.5 1.3 2.4 3.2 2.4 5.1 0 2.3-1.9 3.8-4.7 3.8Z"
+                />
+              </svg>
+            </span>
             <span class="number">{{ streak?.currentStreak ?? 0 }}</span>
-            <span class="label muted">Day Streak</span>
           </div>
           <div class="stat-item">
+            <span class="stat-icon" aria-label="읽은 책">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5v-12Z" />
+                <path d="M8 3v17" />
+                <path d="M6.5 17H20" />
+              </svg>
+            </span>
             <span class="number">{{ booksRead }}</span>
-            <span class="label muted">Books Read</span>
           </div>
           <div class="stat-item">
+            <span class="stat-icon" aria-label="작성한 로그">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 20h16" />
+                <path d="M6 16.5 17.5 5a2.1 2.1 0 0 1 3 3L9 19l-4 1 1-3.5Z" />
+              </svg>
+            </span>
             <span class="number">{{ logsWritten }}</span>
-            <span class="label muted">Logs Written</span>
           </div>
         </div>
       </div>
@@ -119,7 +151,7 @@
             <div
               v-for="(level, i) in cellsForMonth(m.year, m.month)"
               :key="i"
-              :class="['heat-cell', `heat-${level}`]"
+              :class="['heat-cell', level < 0 ? 'heat-empty' : `heat-${level}`]"
             />
           </div>
         </div>
@@ -495,18 +527,23 @@ const daysInMonth = (year, month) => new Date(year, month, 0).getDate();
 const cellsForMonth = (year, month) => {
   const key = `${year}-${String(month).padStart(2, '0')}`;
   const data = monthsData.value[key] ?? {};
+  const firstDay = new Date(year, month - 1, 1).getDay();
   const total = daysInMonth(year, month);
-  return Array.from({ length: total }, (_, i) => {
-    const day = String(i + 1).padStart(2, '0');
+  const cells = Array(firstDay).fill(-1);
+
+  for (let dayNum = 1; dayNum <= total; dayNum++) {
+    const day = String(dayNum).padStart(2, '0');
     const dateKey = `${key}-${day}`;
     // 백엔드 UNION(pause_logs + reading_sessions) 합산 카운트
     const cnt = data[dateKey] ?? 0;
-    if (cnt === 0) return 0;
-    if (cnt === 1) return 1;
-    if (cnt <= 3)  return 2;
-    if (cnt <= 5)  return 3;
-    return 4;
-  });
+    if (cnt === 0) cells.push(0);
+    else if (cnt === 1) cells.push(1);
+    else if (cnt <= 3) cells.push(2);
+    else if (cnt <= 5) cells.push(3);
+    else cells.push(4);
+  }
+
+  return cells;
 };
 
 const activeLabelStr = computed(() => `${centerYear.value}년 ${centerMonth.value}월`);
@@ -739,7 +776,6 @@ onUnmounted(() => {
 }
 
 .profile-name {
-  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
   font-size: 22px;
   font-weight: 700;
   margin: 0;
@@ -769,29 +805,71 @@ onUnmounted(() => {
 /* ── 통계 행 ─────────────────────────────────────────────────────── */
 .stats-row {
   display: flex;
-  gap: var(--space-xl);
-  align-items: stretch;
+  gap: 22px;
+  align-items: center;
 }
 
 .stat-item {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  justify-content: flex-start;
-  gap: 8px;
-  min-width: 64px;
+  justify-content: center;
+  gap: 7px;
+  width: 82px;
+  min-height: 32px;
 }
 
 .stat-item .number {
-  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
   font-size: 22px;
   font-weight: 700;
   color: var(--color-text-main);
   line-height: 1;
 }
 
-.stat-item .label {
-  font-size: 12px;
+.stat-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  color: var(--color-text-sub);
+}
+
+.streak-stat--active .number,
+.streak-stat--active .stat-icon {
+  color: var(--color-primary);
+}
+
+.streak-stat--active .stat-icon {
+  filter: drop-shadow(0 2px 5px color-mix(in srgb, var(--color-primary) 36%, transparent));
+  transform: translateY(-1px);
+}
+
+.streak-stat--active .stat-icon svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: none;
+}
+
+.streak-stat--active .flame-outer {
+  fill: url("#streakFlameOuter");
+  opacity: 1;
+}
+
+.streak-stat--active .flame-inner {
+  fill: url("#streakFlameInner");
+  opacity: 1;
+}
+
+.stat-icon svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* ── 최근 활동 헤더 ──────────────────────────────────────────────── */
@@ -970,7 +1048,6 @@ onUnmounted(() => {
 }
 
 .section-title {
-  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
   font-size: 17px;
   font-weight: 700;
   margin: 0 0 var(--space-md);
@@ -1069,12 +1146,13 @@ onUnmounted(() => {
   gap: 3px;
 }
 
-.heat-cell { width: 8px; height: 8px; border-radius: 1px; }
+.heat-cell { width: 100%; height: 100%; border-radius: 1px; }
+.heat-empty { background: transparent; }
 .heat-0 { background: var(--color-muted); }
-.heat-1 { background: #C4BFFF; }
-.heat-2 { background: #9D96F5; }
-.heat-3 { background: #7B72F0; }
-.heat-4 { background: var(--color-primary); }
+.heat-1 { background: #B2DFDB; }
+.heat-2 { background: #80CBC4; }
+.heat-3 { background: #4DB6AC; }
+.heat-4 { background: #00897B; }
 
 .heatmap-legend {
   display: flex;

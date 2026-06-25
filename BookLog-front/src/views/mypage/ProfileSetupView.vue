@@ -221,7 +221,6 @@ const skip = () => router.replace('/');
 }
 
 .setup-title {
-  font-family: var(--font-serif, "Playfair Display", Georgia, serif) !important;
   font-size: 26px !important;
   letter-spacing: -0.01em;
 }

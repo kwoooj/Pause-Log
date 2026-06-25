@@ -122,7 +122,6 @@ const submit = async () => {
 }
 
 .auth-logo-serif {
-  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
   font-size: 22px;
   font-weight: 700;
   font-style: italic;
@@ -139,7 +138,6 @@ const submit = async () => {
 }
 
 .auth-title {
-  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
   font-size: 22px;
   font-weight: 700;
   text-align: center;

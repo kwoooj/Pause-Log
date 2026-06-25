@@ -94,7 +94,6 @@ const emit = defineEmits(['retry', 'select']);
 
 .section-title {
   margin: 0;
-  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
   font-size: 22px;
   font-weight: 700;
   color: var(--color-text-main);
@@ -152,7 +151,6 @@ const emit = defineEmits(['retry', 'select']);
   font-size: 36px;
   line-height: 0.9;
   color: var(--color-primary-soft);
-  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
   font-style: italic;
   flex-shrink: 0;
   margin-top: -4px;
@@ -160,7 +158,6 @@ const emit = defineEmits(['retry', 'select']);
 
 .log-quote {
   margin: 0;
-  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
   font-size: 14px;
   font-style: italic;
   line-height: 1.7;

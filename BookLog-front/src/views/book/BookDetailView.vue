@@ -734,7 +734,6 @@ onBeforeUnmount(() => {
 }
 
 .book-title {
-  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
   font-size: 18px;
   font-weight: 700;
   line-height: 1.3;
@@ -1125,7 +1124,6 @@ onBeforeUnmount(() => {
 }
 
 .log-card-quote {
-  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
   font-size: 14px;
   font-style: italic;
   line-height: 1.75;
@@ -1149,7 +1147,6 @@ onBeforeUnmount(() => {
 
 /* ── TOP5 번호 ───────────────────────────────────────────────────  */
 .top-log-number {
-  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
   font-size: 18px;
   font-weight: 700;
   color: var(--color-accent, #B5763A);
@@ -1191,7 +1188,6 @@ onBeforeUnmount(() => {
 
 .modal-msg {
   margin: 0 0 var(--space-md);
-  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
   font-weight: 700;
   font-size: 16px;
   letter-spacing: -0.01em;

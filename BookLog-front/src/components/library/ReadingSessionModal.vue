@@ -643,7 +643,6 @@ const formatDuration = (secs) => {
 
 /* ── 타이틀 ───────────────────────────────────────────────────── */
 .rs-title {
-  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
   font-size: 17px;
   font-weight: 700;
   text-align: center;

@@ -78,7 +78,6 @@
 }
 
 .logo-serif {
-  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
   font-size: 22px;
   font-weight: 700;
   font-style: italic;
@@ -96,7 +95,6 @@
 
 .footer-tagline {
   margin: 0;
-  font-family: var(--font-serif, Georgia, serif);
   font-size: 13px;
   font-style: italic;
   color: var(--color-text-disabled);

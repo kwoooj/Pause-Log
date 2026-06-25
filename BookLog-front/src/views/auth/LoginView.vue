@@ -22,11 +22,9 @@
       <!-- 비밀번호 -->
       <div class="form-field">
         <label for="password">비밀번호</label>
-        <input
+        <PasswordInput
           id="password"
           v-model="form.password"
-          class="input"
-          type="password"
           placeholder="비밀번호"
         />
       </div>
@@ -68,6 +66,7 @@ import { reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '../../stores/auth';
 import api from '../../api/index';
+import PasswordInput from '../../components/common/PasswordInput.vue';
 
 const router = useRouter();
 const authStore = useAuthStore();
@@ -131,7 +130,6 @@ const socialLogin = async (provider) => {
 }
 
 .auth-logo-serif {
-  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
   font-size: 22px;
   font-weight: 700;
   font-style: italic;
@@ -148,7 +146,6 @@ const socialLogin = async (provider) => {
 }
 
 .auth-title {
-  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
   font-size: 22px;
   font-weight: 700;
   text-align: center;

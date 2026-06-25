@@ -648,7 +648,6 @@ onBeforeUnmount(() => {
 }
 
 .book-title-text {
-  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
   font-size: 15px;
   letter-spacing: -0.01em;
   font-weight: 700;
@@ -811,7 +810,6 @@ onBeforeUnmount(() => {
   border-left: 3px solid var(--color-primary);
   background: var(--color-primary-soft);
   border-radius: 0 var(--radius-md) var(--radius-md) 0;
-  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
   font-size: 16px;
   font-style: italic;
   font-weight: 600;
@@ -849,7 +847,6 @@ onBeforeUnmount(() => {
   border-left: 3px solid var(--color-primary);
   border-radius: 0 var(--radius-md) var(--radius-md) 0;
   background: var(--color-primary-soft);
-  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
   font-size: 16px;
   font-style: italic;
   font-weight: 600;

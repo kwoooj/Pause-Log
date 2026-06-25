@@ -1,6 +1,6 @@
 <!-- 주간 인기 도서 — 다크 카드 스타일 -->
 <template>
-  <section class="popular-section">
+  <section class="popular-section" @mouseleave="activeBook = null">
     <div class="section-head">
       <div class="section-head-text">
         <span class="section-eyebrow">Weekly Picks</span>
@@ -23,6 +23,8 @@
         :key="book.isbn"
         type="button"
         class="popular-book-card"
+        @mouseenter="activeBook = book"
+        @focus="activeBook = book"
         @click="emit('select', book.isbn)"
       >
         <!-- 표지 -->
@@ -42,27 +44,30 @@
           <div class="cover-overlay">
             <span class="book-title-overlay">{{ book.title || '제목 정보 없음' }}</span>
           </div>
-
-          <!-- 호버 상세 오버레이 (소개 + 태그) -->
-          <div class="hover-overlay">
-            <p class="hover-desc">{{ book.description || '소개 정보가 없습니다.' }}</p>
-            <div v-if="book.keyword" class="hover-tags">
-              <span
-                v-for="tag in book.keyword.split(',').map(t => t.trim()).filter(Boolean).slice(0, 4)"
-                :key="tag"
-                class="hover-tag"
-              ># {{ tag }}</span>
-            </div>
-          </div>
         </div>
-
-
       </button>
     </div>
+
+    <article v-if="activeBook" class="book-detail-panel">
+      <div class="book-detail-meta">
+        <span>{{ activeBook.author || '작가 정보 없음' }}</span>
+        <span>{{ activeBook.logCount ?? 0 }} logs</span>
+      </div>
+      <h3>{{ activeBook.title || '제목 정보 없음' }}</h3>
+      <p>{{ activeBook.description || '소개 정보가 없습니다.' }}</p>
+      <div v-if="activeBook.keyword" class="book-detail-tags">
+        <span
+          v-for="tag in activeBook.keyword.split(',').map(t => t.trim()).filter(Boolean).slice(0, 4)"
+          :key="tag"
+        ># {{ tag }}</span>
+      </div>
+    </article>
   </section>
 </template>
 
 <script setup>
+import { ref } from 'vue';
+
 defineProps({
   books: { type: Array, default: () => [] },
   loading: { type: Boolean, default: false },
@@ -70,6 +75,7 @@ defineProps({
 });
 
 const emit = defineEmits(['retry', 'select']);
+const activeBook = ref(null);
 </script>
 
 <style scoped>
@@ -101,7 +107,6 @@ const emit = defineEmits(['retry', 'select']);
 
 .section-title {
   margin: 0;
-  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
   font-size: 22px;
   font-weight: 700;
   color: var(--color-text-main);
@@ -202,51 +207,54 @@ const emit = defineEmits(['retry', 'select']);
   transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
 
-/* ── 호버 상세 오버레이 ─────────────────────────────────────────── */
-.hover-overlay {
-  position: absolute;
-  inset: 0;
-  background: rgba(10, 10, 15, 0.88);
-  backdrop-filter: blur(2px);
+.book-detail-panel {
+  margin-top: var(--space-lg);
+  padding: var(--space-lg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.book-detail-meta {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 10px;
-  padding: 14px 12px;
-  opacity: 0;
-  transition: opacity 0.2s ease;
-  border-radius: inherit;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-sm);
+  color: var(--color-text-sub);
+  font-size: 12px;
+  font-weight: 600;
 }
 
-.popular-book-card:hover .hover-overlay {
-  opacity: 1;
+.book-detail-panel h3 {
+  margin: 0 0 var(--space-sm);
+  color: var(--color-text-main);
+  font-size: 18px;
+  font-weight: 700;
 }
 
-.hover-desc {
-  font-size: 11px;
-  line-height: 1.6;
-  color: #e4e4e7;
+.book-detail-panel p {
   margin: 0;
-  display: -webkit-box;
-  -webkit-line-clamp: 6;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  color: var(--color-text-sub);
+  line-height: 1.7;
   word-break: keep-all;
 }
 
-.hover-tags {
+.book-detail-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 6px;
+  margin-top: var(--space-md);
 }
 
-.hover-tag {
-  font-size: 10px;
-  font-weight: 600;
+.book-detail-tags span {
+  font-size: 12px;
+  font-weight: 700;
   color: var(--color-primary);
   background: color-mix(in srgb, var(--color-primary) 15%, transparent);
   border-radius: 99px;
-  padding: 2px 7px;
+  padding: 3px 8px;
   white-space: nowrap;
 }
 
@@ -269,4 +277,3 @@ const emit = defineEmits(['retry', 'select']);
   }
 }
 </style>
-

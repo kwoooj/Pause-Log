@@ -295,7 +295,6 @@ const submitMatchComment = async (match) => {
 .match-section-title {
   margin: 0;
   color: var(--color-text-main);
-  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
   font-size: 17px;
   font-weight: 700;
   letter-spacing: -0.01em;

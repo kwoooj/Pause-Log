@@ -74,7 +74,6 @@ onMounted(async () => {
 }
 
 .cb-logo-serif {
-  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
   font-size: 22px;
   font-weight: 700;
   font-style: italic;

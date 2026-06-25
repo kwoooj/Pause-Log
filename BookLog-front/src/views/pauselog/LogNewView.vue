@@ -184,7 +184,6 @@ const submit = async () => {
 }
 
 .log-new-book-title {
-  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
   font-size: 28px;
   font-weight: 700;
   margin: 0 0 var(--space-xs);
@@ -281,7 +280,6 @@ const submit = async () => {
   border-left: 3px solid var(--color-primary);
   border-radius: 0 var(--radius-md) var(--radius-md) 0;
   background: var(--color-primary-soft);
-  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
   font-size: 16px;
   font-style: italic;
   line-height: 1.7;
@@ -324,7 +322,6 @@ const submit = async () => {
 }
 
 .hint-text {
-  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
   font-size: 17px;
   font-style: italic;
   font-weight: 600;

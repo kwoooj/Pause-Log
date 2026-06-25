@@ -26,12 +26,10 @@
       <!-- 비밀번호 -->
       <div class="form-field">
         <label for="password">비밀번호</label>
-        <input
+        <PasswordInput
           id="password"
           v-model="form.password"
-          class="input"
-          :class="{ 'is-error': errors.password }"
-          type="password"
+          :has-error="!!errors.password"
           placeholder="8자 이상 영문+숫자 조합"
           @blur="validatePassword"
         />
@@ -41,12 +39,10 @@
       <!-- 비밀번호 확인 -->
       <div class="form-field">
         <label for="confirmPassword">비밀번호 확인</label>
-        <input
+        <PasswordInput
           id="confirmPassword"
           v-model="form.confirmPassword"
-          class="input"
-          :class="{ 'is-error': errors.confirmPassword }"
-          type="password"
+          :has-error="!!errors.confirmPassword"
           placeholder="비밀번호를 다시 입력하세요"
           @blur="validateConfirmPassword"
         />
@@ -103,6 +99,7 @@ import { useRouter } from 'vue-router';
 import { useAuthStore } from '../../stores/auth';
 import api from '../../api/index';
 import EmailInput from '../../components/common/EmailInput.vue';
+import PasswordInput from '../../components/common/PasswordInput.vue';
 
 const router    = useRouter();
 const authStore = useAuthStore();
@@ -231,7 +228,6 @@ const submit = async () => {
 }
 
 .auth-logo-serif {
-  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
   font-size: 22px;
   font-weight: 700;
   font-style: italic;
@@ -248,7 +244,6 @@ const submit = async () => {
 }
 
 .auth-title {
-  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
   font-size: 22px;
   font-weight: 700;
   text-align: center;

@@ -476,7 +476,6 @@ const saveProfile = async () => {
 }
 
 .edit-view-title {
-  font-family: var(--font-serif, "Playfair Display", Georgia, serif) !important;
   letter-spacing: -0.01em;
 }
 </style>

@@ -1,10 +1,10 @@
 /* ── Design Tokens ──────────────────────────────────────────────── */
 :root {
-  /* Typography — 한글: Noto Serif KR / 영문: Playfair Display */
-  --font-ko:    "Noto Serif KR", Georgia, serif;
-  --font-en:    "Playfair Display", Georgia, serif;
-  --font-sans:  "Noto Serif KR", Georgia, serif;
-  --font-serif: "Playfair Display", "Noto Serif KR", Georgia, serif;
+  /* Typography */
+  --font-ko:    "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-en:    "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans:  "Inter", "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-quote: "Playfair Display", "Noto Serif KR", Georgia, serif;
 
   /* Primary — 틸민트 */
   --color-primary:       #4DB6AC;
@@ -70,7 +70,7 @@ body {
   margin: 0;
   background: var(--color-background);
   color: var(--color-text-main);
-  font-family: var(--font-ko);
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   word-break: keep-all;
 }
@@ -100,7 +100,6 @@ a {
 
 .page-title {
   margin: 0 0 20px;
-  font-family: var(--font-serif);
   font-size: 28px;
   font-weight: 700;
   line-height: 1.2;

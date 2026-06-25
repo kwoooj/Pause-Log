@@ -10,41 +10,35 @@
       <form @submit.prevent="changePassword">
         <div class="form-field">
           <label for="currentPw">현재 비밀번호</label>
-          <input
+          <PasswordInput
             id="currentPw"
             v-model="pw.current"
-            class="input"
-            type="password"
             placeholder="현재 비밀번호"
           />
         </div>
 
         <div class="form-field">
           <label for="newPw">새 비밀번호</label>
-          <input
+          <PasswordInput
             id="newPw"
             v-model="pw.next"
-            class="input"
-            :class="{ 'is-error': pwErrors.next }"
-            type="password"
+            :has-error="!!pwErrors.next"
             placeholder="8자 이상 영문+숫자 조합"
             @blur="validateNewPw"
-            @input="pwErrors.next = ''"
+            @update:model-value="pwErrors.next = ''"
           />
           <p v-if="pwErrors.next" class="error-msg">{{ pwErrors.next }}</p>
         </div>
 
         <div class="form-field">
           <label for="confirmPw">새 비밀번호 확인</label>
-          <input
+          <PasswordInput
             id="confirmPw"
             v-model="pw.confirm"
-            class="input"
-            :class="{ 'is-error': pwErrors.confirm }"
-            type="password"
+            :has-error="!!pwErrors.confirm"
             placeholder="새 비밀번호 재입력"
             @blur="validateConfirm"
-            @input="pwErrors.confirm = ''"
+            @update:model-value="pwErrors.confirm = ''"
           />
           <p v-if="pwErrors.confirm" class="error-msg">{{ pwErrors.confirm }}</p>
         </div>
@@ -74,13 +68,11 @@
         <!-- 일반 회원: 비밀번호 입력 -->
         <div v-if="!isSocial" class="form-field">
           <label for="withdrawPw">비밀번호 확인</label>
-          <input
+          <PasswordInput
             id="withdrawPw"
             v-model="withdrawPw"
-            class="input"
-            type="password"
             placeholder="현재 비밀번호를 입력하세요"
-            @keyup.enter="deleteAccount"
+            @enter="deleteAccount"
           />
         </div>
 
@@ -130,6 +122,7 @@ import { computed, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import api from '../../api/index';
 import { useAuthStore } from '../../stores/auth';
+import PasswordInput from '../../components/common/PasswordInput.vue';
 
 const router    = useRouter();
 const authStore = useAuthStore();
@@ -250,7 +243,6 @@ const startSocialReauthWithdraw = async () => {
 }
 
 .settings-view-title {
-  font-family: var(--font-serif, "Playfair Display", Georgia, serif) !important;
   letter-spacing: -0.01em;
 }
 
@@ -269,7 +261,6 @@ const startSocialReauthWithdraw = async () => {
 }
 
 .edit-section-title {
-  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
   font-size: 16px;
   font-weight: 700;
   margin: 0 0 var(--space-lg);
