@@ -29,7 +29,10 @@
                 class="info-edit-btn"
                 title="책 정보 수정"
                 @click="openInfoEditModal"
-              >✎</button>
+                aria-label="책 정보 수정"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              </button>
             </div>
 
             <p class="book-author muted">{{ book.author }}</p>
@@ -75,15 +78,17 @@
 
           <!-- 액션 버튼 -->
           <div class="book-actions">
-            <router-link :to="`/logs/new?isbn=${isbn}`" class="btn primary action-btn">
-              ✏️ 로그 작성
+            <router-link :to="`/logs/new?isbn=${isbn}`" class="btn primary action-btn log-write-btn">
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+              로그 작성
             </router-link>
             <router-link
               v-if="userBook?.status === 'COMPLETED'"
               :to="`/reports/${isbn}`"
               class="btn outline action-btn"
             >
-              📋 내 독서 리포트
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+              독서 리포트
             </router-link>
           </div>
         </aside>
@@ -108,6 +113,7 @@
 
           <!-- 로그 섹션 -->
           <div class="log-section">
+            <span class="log-section-eyebrow">Reading Notes</span>
 
             <!-- 탭 + 정렬 드롭다운 -->
             <div class="tab-filter-row">
@@ -668,7 +674,7 @@ onBeforeUnmount(() => {
 /* ── 2단 레이아웃 ──────────────────────────────────────────────── */
 .detail-layout {
   display: grid;
-  grid-template-columns: 240px 1fr;
+  grid-template-columns: 280px 1fr;
   gap: var(--space-xl);
   align-items: start;
   min-height: calc(100vh - 140px);
@@ -680,25 +686,26 @@ onBeforeUnmount(() => {
   top: 88px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
+  gap: var(--space-md);
   max-height: calc(100vh - 108px);
   overflow-y: auto;
+  padding-right: 2px;
 }
 
 /* ── 책 카드 ─────────────────────────────────────────────────────  */
 .book-card {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  padding: var(--space-md);
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
 .book-cover-wrap {
   width: 100%;
-  margin-bottom: 4px;
+  margin-bottom: 6px;
 }
 
 .book-cover-lg {
@@ -708,6 +715,7 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-md);
   background: var(--color-muted);
   display: block;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);
 }
 
 .book-cover-empty {
@@ -726,39 +734,48 @@ onBeforeUnmount(() => {
 }
 
 .book-title {
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
   font-size: 18px;
   font-weight: 700;
   line-height: 1.3;
   margin: 0;
   flex: 1;
+  letter-spacing: -0.01em;
 }
 
 .info-edit-btn {
   flex-shrink: 0;
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--color-text-sub);
-  font-size: 13px;
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-text-disabled);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: border-color 0.15s, color 0.15s;
+  transition: border-color 0.18s ease, color 0.18s ease, background 0.18s ease;
   margin-top: 2px;
 }
 
 .info-edit-btn:hover {
   border-color: var(--color-primary);
   color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 8%, transparent);
 }
 
-.book-author,
+.book-author {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
 .book-publisher {
   margin: 0;
-  font-size: 13px;
+  font-size: 12px;
+  color: var(--color-text-disabled);
 }
 
 /* ── 별점 ─────────────────────────────────────────────────────── */
@@ -803,47 +820,50 @@ onBeforeUnmount(() => {
 /* ── 상태 버튼 ───────────────────────────────────────────────────  */
 .status-toggle {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
+  flex-direction: row;
+  gap: 4px;
+  background: var(--color-muted);
+  border-radius: var(--radius-pill);
+  padding: 3px;
+  margin-top: 4px;
 }
 
 .status-btn {
-  width: 100%;
-  padding: 10px;
-  border: 1.5px solid var(--color-border);
+  flex: 1;
+  padding: 7px 4px;
+  border: none;
   border-radius: var(--radius-pill);
   background: transparent;
-  color: var(--color-text-main);
-  font-size: 14px;
+  color: var(--color-text-sub);
+  font-size: 12px;
   font-weight: 500;
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s, color 0.15s;
+  transition: background var(--transition-base, 0.18s ease), color var(--transition-base, 0.18s ease);
   text-align: center;
+  white-space: nowrap;
 }
 
-.status-btn:hover {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
+.status-btn:hover:not(.active):not(:disabled) {
+  background: var(--color-surface);
+  color: var(--color-text-main);
 }
 
 .status-btn.active {
   color: #fff;
   font-weight: 600;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.15);
 }
 
 .status-btn.status-wish.active {
-  border-color: #71717A;
   background: #71717A;
 }
 
 .status-btn.status-reading.active {
-  border-color: var(--color-primary);
   background: var(--color-primary);
 }
 
 .status-btn.status-completed.active {
-  border-color: var(--color-success);
-  background: var(--color-success);
+  background: var(--color-success, #22c55e);
 }
 
 .status-btn:disabled {
@@ -856,11 +876,18 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  margin-top: 2px;
 }
 
 .action-btn {
   width: 100%;
   justify-content: center;
+  font-size: 14px;
+  gap: 6px;
+}
+
+.log-write-btn {
+  letter-spacing: 0.02em;
 }
 
 /* ── 오른쪽 메인 ─────────────────────────────────────────────────  */
@@ -874,19 +901,17 @@ onBeforeUnmount(() => {
 
 /* ── AI 요약 ─────────────────────────────────────────────────────  */
 .ai-summary-panel {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  padding: var(--space-lg);
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
+  padding: var(--space-md) 0;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .book-short-summary {
-  font-size: 15px;
-  line-height: 1.8;
-  color: var(--color-text-main);
+  font-size: 14px;
+  line-height: 1.85;
+  color: var(--color-text-sub);
   margin: 0;
 }
 
@@ -900,10 +925,18 @@ onBeforeUnmount(() => {
   display: inline-block;
   padding: 4px 12px;
   border-radius: 999px;
-  background: var(--color-primary-soft, #eef2ff);
-  color: var(--color-primary);
-  font-size: 13px;
+  background: var(--color-muted);
+  color: var(--color-text-sub);
+  font-size: 12px;
   font-weight: 500;
+  border: 1px solid var(--color-border);
+  transition: background var(--transition-base, 0.18s ease), color var(--transition-base, 0.18s ease);
+}
+
+.tag-chip:hover {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  border-color: var(--color-primary);
 }
 
 /* ── 로그 섹션 ───────────────────────────────────────────────────  */
@@ -911,10 +944,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
-  max-height: calc(100vh - 260px);
-  min-height: 360px;
-  overflow-y: auto;
-  padding-right: 2px;
+  min-height: 200px;
 }
 
 .my-log-count-row {
@@ -922,8 +952,14 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: space-between;
   margin-bottom: var(--space-sm);
+  color: var(--color-text-sub);
+  font-size: 13px;
+}
+
+.my-log-count-row strong {
+  font-size: 13px;
+  font-weight: 600;
   color: var(--color-text-main);
-  font-size: 14px;
 }
 
 /* ── 탭 + 필터 행 ────────────────────────────────────────────────  */
@@ -1048,57 +1084,76 @@ onBeforeUnmount(() => {
 
 /* ── 로그 카드 ───────────────────────────────────────────────────  */
 .log-card {
-  padding: var(--space-lg);
+  padding: var(--space-md) var(--space-lg);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
   cursor: pointer;
   margin-bottom: var(--space-sm);
-  transition: box-shadow 0.15s;
+  transition: box-shadow var(--transition-base, 0.18s ease), transform var(--transition-base, 0.18s ease), border-color var(--transition-base, 0.18s ease);
 }
 
 .log-card:hover {
-  box-shadow: var(--shadow-card);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.09);
+  border-color: var(--color-primary);
+  transform: translateY(-1px);
 }
 
 .log-card-meta {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
-  font-size: 13px;
-  color: var(--color-text-sub);
+  gap: 6px;
+  font-size: 12px;
+  color: var(--color-text-disabled);
   padding-bottom: var(--space-sm);
   border-bottom: 1px solid var(--color-border);
   margin-bottom: var(--space-sm);
 }
 
+.log-card-meta span:first-child {
+  font-weight: 600;
+  color: var(--color-text-sub);
+  font-variant-numeric: tabular-nums;
+}
+
 .spacer { flex: 1; }
 
 .log-card-body {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
 }
 
 .log-card-quote {
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
   font-size: 14px;
-  line-height: 1.7;
+  font-style: italic;
+  line-height: 1.75;
   color: var(--color-text-main);
   margin: 0;
+  padding-left: var(--space-md);
+  border-left: 2px solid var(--color-primary);
+  word-break: keep-all;
 }
 
 .log-card-comment {
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.7;
   margin: 0;
+  color: var(--color-text-sub);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 /* ── TOP5 번호 ───────────────────────────────────────────────────  */
 .top-log-number {
-  font-size: 20px;
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
+  font-size: 18px;
   font-weight: 700;
-  color: var(--color-text-disabled);
-  min-width: 32px;
+  color: var(--color-accent, #B5763A);
+  min-width: 28px;
   flex-shrink: 0;
 }
 
@@ -1136,8 +1191,10 @@ onBeforeUnmount(() => {
 
 .modal-msg {
   margin: 0 0 var(--space-md);
-  font-weight: 600;
-  font-size: 15px;
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: -0.01em;
 }
 
 .modal-label {
@@ -1171,14 +1228,17 @@ onBeforeUnmount(() => {
     overflow: visible;
   }
 
-  .log-card-body {
-    grid-template-columns: 1fr;
-  }
-
   .log-section {
-    max-height: none;
     min-height: 0;
-    overflow: visible;
   }
+}
+.log-section-eyebrow {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-accent, #B5763A);
+  margin-bottom: 2px;
 }
 </style>

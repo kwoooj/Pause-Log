@@ -584,7 +584,7 @@ const formatDuration = (secs) => {
   position: fixed;
   inset: 0;
   z-index: 1000;
-  background: rgba(0, 0, 0, 0.55);
+  background: rgba(0, 0, 0, 0.60);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -596,8 +596,8 @@ const formatDuration = (secs) => {
   position: relative;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
+  border-radius: var(--radius-xl, 24px);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.18);
   padding: var(--space-xl);
   width: 100%;
   max-width: 360px;
@@ -643,11 +643,13 @@ const formatDuration = (secs) => {
 
 /* ── 타이틀 ───────────────────────────────────────────────────── */
 .rs-title {
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
   font-size: 17px;
   font-weight: 700;
   text-align: center;
   margin: 0;
   color: var(--color-text-main);
+  letter-spacing: -0.01em;
 }
 .rs-author { font-size: 13px; margin: -8px 0 0; text-align: center; }
 

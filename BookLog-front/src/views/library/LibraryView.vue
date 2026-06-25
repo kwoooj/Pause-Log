@@ -3,7 +3,10 @@
 
     <!-- 툴바 -->
     <div class="library-toolbar">
-      <h1 class="page-title" style="margin:0">Library</h1>
+      <div class="library-title-wrap">
+        <span class="library-eyebrow">My Collection</span>
+        <h1 class="page-title library-heading" style="margin:0">Library</h1>
+      </div>
       <select v-model="sort" class="select" style="width:auto" @change="load">
         <option value="recent">최근 등록순</option>
         <option value="title">가나다순</option>
@@ -352,14 +355,16 @@ onMounted(load);
   overflow: hidden;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  transition: box-shadow 0.15s;
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
   width: 160px;
   display: flex;
   flex-direction: column;
 }
 
 .library-card:hover {
-  box-shadow: var(--shadow-card);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+  transform: translateY(-3px);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
 }
 
 .library-card:hover .delete-overlay {
@@ -605,5 +610,23 @@ onMounted(load);
     align-items: flex-start;
     gap: var(--space-sm);
   }
+}
+.library-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.library-eyebrow {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-accent, #B5763A);
+}
+
+.library-heading {
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif) !important;
+  letter-spacing: -0.01em;
 }
 </style>

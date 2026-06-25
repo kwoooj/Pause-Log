@@ -2,9 +2,9 @@
 <template>
   <section class="popular-logs-section">
     <div class="section-head">
-      <div>
+      <div class="section-head-text">
+        <span class="section-eyebrow">Top Logs</span>
         <h2 class="section-title">이번 주 인기 로그</h2>
-        <p class="section-sub muted">가장 많은 공감을 받은 독서 기록들</p>
       </div>
     </div>
 
@@ -78,16 +78,27 @@ const emit = defineEmits(['retry', 'select']);
   margin-bottom: var(--space-md);
 }
 
-.section-title {
-  margin: 0 0 4px;
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--color-text-main);
+.section-head-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
 }
 
-.section-sub {
+.section-eyebrow {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-accent, #B5763A);
+}
+
+.section-title {
   margin: 0;
-  font-size: 13px;
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--color-text-main);
+  letter-spacing: -0.01em;
 }
 
 /* ── 상태 메시지 ────────────────────────────────────────────────── */
@@ -138,19 +149,21 @@ const emit = defineEmits(['retry', 'select']);
 }
 
 .quotemark {
-  font-size: 28px;
-  line-height: 1;
+  font-size: 36px;
+  line-height: 0.9;
   color: var(--color-primary-soft);
-  font-family: Georgia, serif;
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
+  font-style: italic;
   flex-shrink: 0;
   margin-top: -4px;
 }
 
 .log-quote {
   margin: 0;
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
   font-size: 14px;
-  font-weight: 500;
-  line-height: 1.65;
+  font-style: italic;
+  line-height: 1.7;
   color: var(--color-text-main);
   word-break: keep-all;
   display: -webkit-box;

@@ -1,5 +1,8 @@
 <template>
   <div class="auth-page">
+    <div class="auth-brand">
+      <span class="auth-logo-serif">Pause</span><span class="auth-logo-sans">Log</span>
+    </div>
     <h1 class="auth-title">비밀번호 찾기</h1>
 
     <p class="desc">가입 시 등록한 아이디와 이메일을 입력하면 재설정 링크를 보내드립니다.</p>
@@ -106,15 +109,42 @@ const submit = async () => {
   padding: var(--space-xl);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
+  border-radius: var(--radius-xl, 24px);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.10);
+}
+
+.auth-brand {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 1px;
+  margin-bottom: var(--space-lg);
+}
+
+.auth-logo-serif {
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
+  font-size: 22px;
+  font-weight: 700;
+  font-style: italic;
+  color: var(--color-primary);
+  letter-spacing: -0.01em;
+}
+
+.auth-logo-sans {
+  font-family: var(--font-sans, "Inter", sans-serif);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-text-main);
+  letter-spacing: 0.02em;
 }
 
 .auth-title {
-  font-size: 24px;
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
+  font-size: 22px;
   font-weight: 700;
   text-align: center;
   margin: 0 0 var(--space-sm);
+  color: var(--color-text-main);
 }
 
 .desc {

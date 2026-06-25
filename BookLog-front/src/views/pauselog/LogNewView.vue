@@ -3,7 +3,7 @@
 
     <!-- 상단 책 정보 -->
     <div class="book-label-wrap">
-      <p class="log-new-book-label">CURRENTLY READING</p>
+      <span class="log-new-book-label">Currently Reading</span>
       <h1 class="log-new-book-title">{{ book?.title ?? '...' }}</h1>
       <p class="log-new-book-author muted">{{ book?.author ?? '' }}</p>
     </div>
@@ -174,19 +174,22 @@ const submit = async () => {
 }
 
 .log-new-book-label {
-  font-size: 11px;
+  display: block;
+  font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.1em;
-  color: var(--color-text-sub);
+  letter-spacing: 0.16em;
+  color: var(--color-accent, #B5763A);
   text-transform: uppercase;
   margin: 0 0 var(--space-sm);
 }
 
 .log-new-book-title {
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
   font-size: 28px;
   font-weight: 700;
   margin: 0 0 var(--space-xs);
-  line-height: 1.3;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
 }
 
 .log-new-book-author {
@@ -278,7 +281,10 @@ const submit = async () => {
   border-left: 3px solid var(--color-primary);
   border-radius: 0 var(--radius-md) var(--radius-md) 0;
   background: var(--color-primary-soft);
-  font-weight: 600;
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
+  font-size: 16px;
+  font-style: italic;
+  line-height: 1.7;
 }
 
 .log-write-card textarea::placeholder {
@@ -318,7 +324,9 @@ const submit = async () => {
 }
 
 .hint-text {
-  font-size: 16px;
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
+  font-size: 17px;
+  font-style: italic;
   font-weight: 600;
   margin: 0 0 var(--space-md);
   color: var(--color-text-main);

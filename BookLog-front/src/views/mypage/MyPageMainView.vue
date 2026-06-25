@@ -133,7 +133,10 @@
 
     <!-- ③ 나의 독서 기록 -->
     <section class="activity-card">
-      <h2 class="section-title">나의 독서 기록</h2>
+      <div class="reading-section-head">
+        <span class="reading-eyebrow">My Library</span>
+        <h2 class="section-title">나의 독서 기록</h2>
+      </div>
 
       <!-- 책장 -->
       <div v-if="shelfLoading" class="shelf-loading muted">책장 불러오는 중...</div>
@@ -736,9 +739,11 @@ onUnmounted(() => {
 }
 
 .profile-name {
-  font-size: 20px;
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
+  font-size: 22px;
   font-weight: 700;
   margin: 0;
+  letter-spacing: -0.01em;
 }
 
 .provider-badge {
@@ -778,7 +783,8 @@ onUnmounted(() => {
 }
 
 .stat-item .number {
-  font-size: 20px;
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
+  font-size: 22px;
   font-weight: 700;
   color: var(--color-text-main);
   line-height: 1;
@@ -949,11 +955,27 @@ onUnmounted(() => {
   margin-bottom: var(--space-lg);
 }
 
+.reading-section-head {
+  margin-bottom: var(--space-md);
+}
+
+.reading-eyebrow {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-accent, #B5763A);
+  margin-bottom: 4px;
+}
+
 .section-title {
-  font-size: 16px;
-  font-weight: 600;
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
+  font-size: 17px;
+  font-weight: 700;
   margin: 0 0 var(--space-md);
   color: var(--color-text-main);
+  letter-spacing: -0.01em;
 }
 
 /* ── 히트맵 ──────────────────────────────────────────────────────── */

@@ -2,7 +2,10 @@
 <template>
   <section class="popular-section">
     <div class="section-head">
-      <h2 class="section-title">이번 주 가장 많이 머문 책</h2>
+      <div class="section-head-text">
+        <span class="section-eyebrow">Weekly Picks</span>
+        <h2 class="section-title">이번 주 가장 많이 머문 책</h2>
+      </div>
     </div>
 
     <p v-if="loading" class="state-message">인기 도서를 불러오는 중입니다.</p>
@@ -82,11 +85,27 @@ const emit = defineEmits(['retry', 'select']);
   margin-bottom: var(--space-md);
 }
 
+.section-head-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.section-eyebrow {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-accent, #B5763A);
+}
+
 .section-title {
   margin: 0;
-  font-size: 20px;
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
+  font-size: 22px;
   font-weight: 700;
   color: var(--color-text-main);
+  letter-spacing: -0.01em;
 }
 
 
@@ -122,7 +141,9 @@ const emit = defineEmits(['retry', 'select']);
   border-radius: var(--radius-md);
   overflow: hidden;
   aspect-ratio: 2 / 3;
-  background: #2A2A2E;
+  background: #27272A;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
 
 /* ── 표지 이미지 ────────────────────────────────────────────────── */
@@ -176,8 +197,9 @@ const emit = defineEmits(['retry', 'select']);
 
 /* ── 호버 ───────────────────────────────────────────────────────── */
 .popular-book-card:hover .cover-wrap {
-  transform: translateY(-2px);
-  transition: transform 0.2s ease;
+  transform: translateY(-4px);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
 
 /* ── 호버 상세 오버레이 ─────────────────────────────────────────── */

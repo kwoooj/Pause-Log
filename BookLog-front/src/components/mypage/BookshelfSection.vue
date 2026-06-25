@@ -1,6 +1,9 @@
 <template>
   <section class="bookshelf-card">
-    <h2 class="section-title">나의 책장</h2>
+    <div class="shelf-section-head">
+      <span class="shelf-eyebrow">Bookshelf</span>
+      <h2 class="section-title">나의 책장</h2>
+    </div>
 
     <!-- 로딩 -->
     <p v-if="loading" class="shelf-state muted">책장을 불러오는 중...</p>
@@ -117,11 +120,27 @@ const selectedBook = computed(() =>
   margin-bottom: var(--space-lg);
 }
 
+.shelf-section-head {
+  margin-bottom: var(--space-md);
+}
+
+.shelf-eyebrow {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-accent, #B5763A);
+  margin-bottom: 4px;
+}
+
 .section-title {
-  font-size: 16px;
-  font-weight: 600;
-  margin: 0 0 var(--space-md);
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
+  font-size: 17px;
+  font-weight: 700;
+  margin: 0;
   color: var(--color-text-main);
+  letter-spacing: -0.01em;
 }
 
 .shelf-state {

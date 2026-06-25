@@ -1,7 +1,10 @@
 <!-- 매칭 목록의 로딩, 오류, 빈 결과, 카드 상호작용 UI를 담당한다. -->
 <template>
   <section class="match-section">
-    <h2 class="match-section-title">같은 문장을 읽은 독자들의 생각 {{ matches.length }}개</h2>
+    <div class="match-section-head">
+      <span class="match-eyebrow">Connected Readers</span>
+      <h2 class="match-section-title">같은 문장을 읽은 독자들의 생각 <span class="match-count">{{ matches.length }}</span>개</h2>
+    </div>
 
     <p v-if="loading" class="state-message">연결된 기록을 불러오는 중입니다.</p>
     <div v-else-if="error" class="state-message error">
@@ -275,11 +278,31 @@ const submitMatchComment = async (match) => {
   background: var(--color-surface);
 }
 
+.match-section-head {
+  margin-bottom: var(--space-lg);
+}
+
+.match-eyebrow {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-accent, #B5763A);
+  margin-bottom: 4px;
+}
+
 .match-section-title {
-  margin: 0 0 var(--space-lg);
+  margin: 0;
   color: var(--color-text-main);
-  font-size: 16px;
-  font-weight: 600;
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.match-count {
+  color: var(--color-primary);
 }
 
 .state-message {

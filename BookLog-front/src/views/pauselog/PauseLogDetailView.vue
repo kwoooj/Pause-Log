@@ -582,7 +582,7 @@ onBeforeUnmount(() => {
 /* ── 2단 레이아웃 ──────────────────────────────────────────────── */
 .detail-layout {
   display: grid;
-  grid-template-columns: 220px 1fr;
+  grid-template-columns: 260px 1fr;
   gap: var(--space-xl);
   align-items: start;
 }
@@ -593,32 +593,35 @@ onBeforeUnmount(() => {
   top: 88px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
+  gap: var(--space-md);
 }
 
 .book-card {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   width: 100%;
-  padding: var(--space-md);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
   color: inherit;
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.15s;
 }
 
-.book-card:hover {
-  border-color: var(--color-primary);
+.book-card:hover .book-cover {
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.22);
+  transform: translateY(-2px);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
 }
 
 .book-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--color-text-sub);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-accent, #B5763A);
   margin-bottom: 4px;
 }
 
@@ -629,6 +632,8 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-md);
   background: var(--color-primary-soft);
   display: block;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
 }
 
 .empty-cover {
@@ -643,7 +648,9 @@ onBeforeUnmount(() => {
 }
 
 .book-title-text {
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
   font-size: 15px;
+  letter-spacing: -0.01em;
   font-weight: 700;
   line-height: 1.3;
   margin-top: 6px;
@@ -804,9 +811,11 @@ onBeforeUnmount(() => {
   border-left: 3px solid var(--color-primary);
   background: var(--color-primary-soft);
   border-radius: 0 var(--radius-md) var(--radius-md) 0;
-  font-size: 15px;
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
+  font-size: 16px;
+  font-style: italic;
   font-weight: 600;
-  line-height: 1.7;
+  line-height: 1.75;
   color: var(--color-text-main);
 }
 
@@ -840,10 +849,11 @@ onBeforeUnmount(() => {
   border-left: 3px solid var(--color-primary);
   border-radius: 0 var(--radius-md) var(--radius-md) 0;
   background: var(--color-primary-soft);
-  font: inherit;
-  font-size: 15px;
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
+  font-size: 16px;
+  font-style: italic;
   font-weight: 600;
-  line-height: 1.7;
+  line-height: 1.75;
   color: var(--color-text-main);
   outline: none;
   box-sizing: border-box;

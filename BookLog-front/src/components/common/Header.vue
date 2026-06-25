@@ -1,7 +1,9 @@
 <template>
   <header class="header">
     <div class="header-inner">
-      <router-link to="/" class="header-logo">PauseLog</router-link>
+      <router-link to="/" class="header-logo">
+        <span class="logo-serif">Pause</span><span class="logo-sans">Log</span>
+      </router-link>
 
       <div class="search-wrap">
         <input
@@ -293,9 +295,11 @@ onBeforeUnmount(() => {
   position: sticky;
   top: 0;
   z-index: 100;
-  background: var(--color-surface);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--color-border);
-  height: 60px;
+  height: 62px;
   display: flex;
   align-items: center;
 }
@@ -309,11 +313,30 @@ onBeforeUnmount(() => {
 }
 
 .header-logo {
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--color-text-main);
+  display: flex;
+  align-items: baseline;
+  gap: 1px;
   white-space: nowrap;
   flex-shrink: 0;
+  text-decoration: none;
+  line-height: 1;
+}
+
+.logo-serif {
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
+  font-size: 20px;
+  font-weight: 700;
+  font-style: italic;
+  color: var(--color-primary);
+  letter-spacing: -0.01em;
+}
+
+.logo-sans {
+  font-family: var(--font-sans, "Inter", sans-serif);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--color-text-main);
+  letter-spacing: 0.02em;
 }
 
 .search-wrap {
@@ -324,17 +347,22 @@ onBeforeUnmount(() => {
   width: 100%;
   border: 1.5px solid var(--color-border);
   border-radius: var(--radius-pill);
-  padding: 9px 18px;
+  padding: 9px 18px 9px 40px;
   font-size: 14px;
   outline: none;
   background: var(--color-background);
   color: var(--color-text-main);
-  transition: border-color 0.15s;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23A1A1AA' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.35-4.35'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: 14px center;
+  background-size: 15px;
 }
 
 .search-input:focus {
   border-color: var(--color-primary);
-  background: var(--color-surface);
+  background-color: var(--color-surface);
+  box-shadow: 0 0 0 3px var(--color-primary-soft);
 }
 
 .header-nav {
@@ -345,13 +373,39 @@ onBeforeUnmount(() => {
 }
 
 .nav-link {
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 12px;
+  font-weight: 700;
   color: var(--color-text-sub);
-  transition: color 0.15s;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  position: relative;
+  padding-bottom: 2px;
+  transition: color 0.18s ease;
 }
 
-.nav-link:hover,
+.nav-link::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  right: 0;
+  height: 1.5px;
+  background: var(--color-primary);
+  border-radius: 2px;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.18s ease;
+}
+
+.nav-link:hover {
+  color: var(--color-text-main);
+}
+
+.nav-link:hover::after,
+.nav-link.router-link-active::after {
+  transform: scaleX(1);
+}
+
 .nav-link.router-link-active {
   color: var(--color-text-main);
 }
