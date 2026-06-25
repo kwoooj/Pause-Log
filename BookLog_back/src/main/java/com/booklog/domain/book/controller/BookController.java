@@ -66,6 +66,13 @@ public class BookController {
         return ResponseEntity.ok(response);
     }
 
+    @Operation(summary = "AI 도서 소개/키워드 생성", description = "도서 기본 정보는 즉시 보여주고, AI 소개와 키워드는 별도 요청으로 생성합니다.")
+    @PostMapping("/{isbn}/summary")
+    public ResponseEntity<BookDto.Response> generateBookSummary(@PathVariable("isbn") String isbn) {
+        BookDto.Response response = bookService.generateBookSummary(isbn);
+        return ResponseEntity.ok(response);
+    }
+
     /**
      * [POST] 도서 DB 강제 등록
      * API: /api/v1/books

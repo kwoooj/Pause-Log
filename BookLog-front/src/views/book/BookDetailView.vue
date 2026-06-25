@@ -113,16 +113,20 @@
 
           <!-- 책소개 + 태그 -->
           <div
-            v-if="book.description || book.keyword"
+            v-if="aiSummaryLoading || hasAiSummary || aiSummaryError"
             class="ai-summary-panel"
           >
-            <p v-if="book.description" class="book-short-summary">{{ book.description }}</p>
-            <div v-if="book.keyword" class="book-tags">
+            <div v-if="aiSummaryLoading" class="ai-summary-loading" aria-label="AI 소개 생성 중">
+              <span class="loading-spinner" aria-hidden="true"></span>
+            </div>
+            <p v-else-if="book.description" class="book-short-summary">{{ book.description }}</p>
+            <p v-else-if="aiSummaryError" class="book-short-summary ai-summary-error">{{ aiSummaryError }}</p>
+            <div v-if="!aiSummaryLoading && summaryTags.length" class="book-tags">
               <span
-                v-for="tag in book.keyword.split(',')"
+                v-for="tag in summaryTags"
                 :key="tag"
                 class="tag-chip"
-              ># {{ tag.trim() }}</span>
+              ># {{ tag }}</span>
             </div>
           </div>
 
@@ -313,7 +317,7 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { getBookDetail, addBookToLibrary, updateLibraryBook } from '../../api/book';
+import { getBookDetail, generateBookSummary, addBookToLibrary, updateLibraryBook } from '../../api/book';
 import { fetchBookLogs, fetchMyBookLogs } from '../../api/pauselog';
 import api from '../../api/index';
 import { useAuthStore } from '../../stores/auth';
@@ -327,6 +331,8 @@ const book = ref(null);
 const userBook = ref(null);
 const loading = ref(false);
 const error = ref('');
+const aiSummaryLoading = ref(false);
+const aiSummaryError = ref('');
 
 const allowedTabs = ['myLogs', 'topLogs'];
 const normalizeTab = (tab) => (
@@ -466,6 +472,24 @@ const loadBook = async () => {
   }
 };
 
+const loadAiSummary = async () => {
+  if (!book.value || hasAiSummary.value || aiSummaryLoading.value) return;
+
+  aiSummaryLoading.value = true;
+  aiSummaryError.value = '';
+  try {
+    const { data } = await generateBookSummary(isbn.value);
+    book.value = data;
+    if (!hasAiSummary.value) {
+      aiSummaryError.value = 'AI 소개를 생성할 수 없습니다.';
+    }
+  } catch (err) {
+    aiSummaryError.value = err.response?.data?.message || 'AI 소개를 생성할 수 없습니다.';
+  } finally {
+    aiSummaryLoading.value = false;
+  }
+};
+
 const loadUserBook = async () => {
   if (!authStore.isLoggedIn) return;
   try {
@@ -518,6 +542,17 @@ const bookDescription = computed(() => {
   const description = book.value?.description?.trim();
   return description || '등록된 책 소개가 없습니다.';
 });
+
+const summaryTags = computed(() => (
+  book.value?.keyword
+    ?.split(',')
+    .map((tag) => tag.trim())
+    .filter(Boolean) ?? []
+));
+
+const hasAiSummary = computed(() => (
+  Boolean(book.value?.description?.trim()) && summaryTags.value.length > 0
+));
 
 const displayTitle = computed(() => userBook.value?.customTitle || book.value?.title || '');
 
@@ -699,6 +734,7 @@ const handleClickOutside = (e) => {
 
 onMounted(async () => {
   await loadBook();
+  loadAiSummary();
   await Promise.allSettled([loadUserBook(), refreshLogCounts()]);
   window.addEventListener('focus', handleWindowFocus);
   document.addEventListener('click', handleClickOutside);
@@ -999,6 +1035,33 @@ onBeforeUnmount(() => {
   line-height: 1.85;
   color: var(--color-text-sub);
   margin: 0;
+}
+
+.ai-summary-error {
+  color: var(--color-text-disabled);
+}
+
+.ai-summary-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  color: var(--color-primary);
+}
+
+.loading-spinner {
+  width: 22px;
+  height: 22px;
+  border: 2px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: ai-summary-spin 0.8s linear infinite;
+}
+
+@keyframes ai-summary-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .book-tags {

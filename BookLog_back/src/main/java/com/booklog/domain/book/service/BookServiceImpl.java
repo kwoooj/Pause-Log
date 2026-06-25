@@ -63,6 +63,45 @@ public class BookServiceImpl implements BookService {
                 .orElseGet(() -> fetchFromApiAndSave(isbn));
     }
 
+    @Override
+    @Transactional
+    public BookDto.Response generateBookSummary(String isbn) {
+        Book book = bookDao.selectBookByIsbn(isbn)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 도서입니다."));
+
+        if (hasText(book.getDescription()) && hasText(book.getKeyword())) {
+            return BookDto.Response.fromEntity(book);
+        }
+
+        String rawDescription = book.getDescription();
+        try {
+            BookDto.RegisterRequest apiData = aladinApiClient.searchByIsbn(isbn);
+            if (apiData != null && hasText(apiData.getDescription())) {
+                rawDescription = apiData.getDescription();
+            }
+        } catch (Exception e) {
+            log.warn("AI 소개 생성을 위한 원문 소개 조회 실패 (isbn={}): {}", isbn, e.getMessage());
+        }
+
+        SpringAiBookSummaryService.BookSummaryResult summary =
+                bookSummaryService.generateDescriptionAndKeyword(book.getTitle(), rawDescription);
+
+        boolean changed = false;
+        if (hasText(summary.description())) {
+            book.updateInfo(null, summary.description());
+            changed = true;
+        }
+        if (hasText(summary.keyword())) {
+            book.updateKeyword(summary.keyword());
+            changed = true;
+        }
+        if (changed) {
+            bookDao.updateBook(book);
+        }
+
+        return BookDto.Response.fromEntity(book);
+    }
+
     /**
      * 3. 도서 수동/자동 DB 등록
      * - 1순위: 알라딘 API에서 상세 정보(페이지 수 포함) + 네이버 이미지로 저장
@@ -108,11 +147,9 @@ public class BookServiceImpl implements BookService {
             log.info("도서(ISBN:{}) 네이버 이미지 없음 - 알라딘 이미지 유지", isbn);
         }
 
-        // 3. 원문 소개글을 AI로 요약 + 키워드 생성 후 description 덮어쓰기 (실패 시 원문 유지)
-        SpringAiBookSummaryService.BookSummaryResult summary =
-                bookSummaryService.generateDescriptionAndKeyword(apiData.getTitle(), apiData.getDescription());
-        if (summary.description() != null) apiData.setDescription(summary.description());
-        apiData.setKeyword(summary.keyword());
+        // 3. AI 소개/키워드는 상세 화면 렌더링 이후 별도 요청에서 생성한다.
+        apiData.setDescription(null);
+        apiData.setKeyword(null);
 
         // 4. 받아온 데이터를 기반으로 우리 DB에 Insert
         Book book = apiData.toEntity();
@@ -120,6 +157,10 @@ public class BookServiceImpl implements BookService {
 
         // 5. 응답용 DTO로 변환하여 반환
         return BookDto.Response.fromEntity(book);
+    }
+
+    private boolean hasText(String value) {
+        return value != null && !value.isBlank();
     }
 
     /**

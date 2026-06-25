@@ -10,6 +10,8 @@ public interface BookService {
 	List<BookDto.Response> searchLocalBooks(String keyword);
 	
 	BookDto.Response getBookDetail(String isbn);
+
+	BookDto.Response generateBookSummary(String isbn);
 	
 	BookDto.Response registerBook(BookDto.RegisterRequest request);
 

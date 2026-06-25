@@ -7,6 +7,8 @@ export const searchLocalBooks = (keyword) => api.get('/books/local-search', { pa
 
 export const getBookDetail = (isbn) => api.get(`/books/${isbn}`);
 
+export const generateBookSummary = (isbn) => api.post(`/books/${isbn}/summary`);
+
 export const registerBook = (bookData) => api.post('/books', bookData);
 
 export const addBookToLibrary = (isbn, status = 'WISH') => api.post('/library', { isbn, status });
