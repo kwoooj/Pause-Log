@@ -6,6 +6,7 @@ import com.booklog.domain.library.dao.UserBookDao;
 import com.booklog.domain.library.dto.LibraryDto;
 import com.booklog.domain.library.model.ReadingStatus;
 import com.booklog.domain.library.model.UserBook;
+import com.booklog.domain.readingsession.dao.ReadingSessionDao;
 import com.booklog.domain.report.event.BookCompletedEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -21,6 +22,7 @@ public class LibraryServiceImpl implements LibraryService {
 
     private final UserBookDao userBookDao;
     private final BookDao bookDao;
+    private final ReadingSessionDao readingSessionDao;
     private final ApplicationEventPublisher eventPublisher;
 
     @Override
@@ -140,6 +142,8 @@ public class LibraryServiceImpl implements LibraryService {
             throw new IllegalArgumentException("해당 서재 도서에 대한 삭제 권한이 없습니다.");
         }
 
+        // FK 제약(reading_sessions.user_book_id) 때문에 자식 레코드를 먼저 삭제
+        readingSessionDao.deleteByUserBookId(userBookId);
         userBookDao.deleteUserBook(userBookId);
     }
 

@@ -142,7 +142,7 @@ CREATE TABLE reading_sessions (
     created_at   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_reading_sessions_user FOREIGN KEY (user_id)      REFERENCES users(user_id),
     CONSTRAINT fk_reading_sessions_book FOREIGN KEY (isbn)          REFERENCES books(isbn),
-    CONSTRAINT fk_reading_sessions_ub   FOREIGN KEY (user_book_id) REFERENCES user_books(user_book_id)
+    CONSTRAINT fk_reading_sessions_ub   FOREIGN KEY (user_book_id) REFERENCES user_books(user_book_id) ON DELETE CASCADE
 );
 
 CREATE TABLE notifications (

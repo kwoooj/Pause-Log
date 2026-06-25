@@ -45,12 +45,12 @@
           >
             ✕
           </button>
-          <!-- 읽는 중 카드: 재생 버튼 오버레이 -->
+          <!-- 읽는 중 / 읽고 싶어요 카드: 재생 버튼 오버레이 -->
           <button
-            v-if="item.status === 'READING'"
+            v-if="item.status === 'READING' || item.status === 'WISH'"
             class="play-overlay"
             @click.stop="openReadingSession(item)"
-            title="책 읽기 시작"
+            :title="item.status === 'WISH' ? '읽기 시작' : '이어서 읽기'"
           >
             <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="white">
               <polygon points="5,3 19,12 5,21" />
@@ -122,14 +122,17 @@
     <!-- 삭제 확인 모달 -->
     <div
       v-if="showDeleteConfirm"
-      class="modal-overlay"
+      class="modal-overlay modal-overlay--delete"
       @click.self="showDeleteConfirm = null"
     >
-      <div class="modal card card-pad">
+      <div class="modal card card-pad" @click.stop>
         <p class="modal-msg">서재에서 삭제하시겠습니까?</p>
+        <p v-if="deleteError" class="error" style="margin:0 0 8px;font-size:13px">{{ deleteError }}</p>
         <div class="modal-actions">
-          <button class="btn outline" @click="showDeleteConfirm = null">취소</button>
-          <button class="btn danger" @click="removeBook(showDeleteConfirm)">삭제</button>
+          <button class="btn outline" :disabled="deleteLoading" @click="showDeleteConfirm = null">취소</button>
+          <button class="btn danger" :disabled="deleteLoading" @click="removeBook(showDeleteConfirm)">
+            {{ deleteLoading ? '삭제 중…' : '삭제' }}
+          </button>
         </div>
       </div>
     </div>
@@ -162,6 +165,8 @@ const books = ref([]);
 const filter = ref('');
 const sort = ref('recent');
 const showDeleteConfirm = ref(null);
+const deleteLoading = ref(false);
+const deleteError = ref('');
 
 /*
  * 읽기 세션 모달 상태
@@ -170,7 +175,10 @@ const showReadingSessionModal = ref(false);
 const readingSessionBook = ref(null);
 
 const openReadingSession = (item) => {
-  readingSessionBook.value = item;
+  // WISH 상태는 1p부터 시작, READING은 마지막 읽은 페이지부터
+  readingSessionBook.value = item.status === 'WISH'
+    ? { ...item, currentPage: 1 }
+    : item;
   showReadingSessionModal.value = true;
 };
 
@@ -180,7 +188,7 @@ const closeReadingSession = () => {
 };
 
 const onSessionComplete = async (sessionRecord) => {
-  // 세션 완료 후 목록 새로고침 (currentPage가 업데이트됨)
+  // 세션 완료 후 목록 새로고침 (currentPage, status 반영)
   await load();
 };
 
@@ -260,9 +268,17 @@ const setFilter = (value) => {
 };
 
 const removeBook = async (userBookId) => {
-  await removeLibraryBook(userBookId);
-  showDeleteConfirm.value = null;
-  load();
+  deleteLoading.value = true;
+  deleteError.value = '';
+  try {
+    await removeLibraryBook(userBookId);
+    showDeleteConfirm.value = null;
+    await load();
+  } catch (err) {
+    deleteError.value = err.response?.data?.message || '삭제에 실패했습니다. 다시 시도해 주세요.';
+  } finally {
+    deleteLoading.value = false;
+  }
 };
 
 /*
@@ -392,6 +408,7 @@ onMounted(load);
   right: var(--space-sm);
   opacity: 0;
   transition: opacity 0.15s;
+  z-index: 2;
   width: 28px;
   height: 28px;
   border-radius: 50%;
@@ -409,6 +426,7 @@ onMounted(load);
 .play-overlay {
   position: absolute;
   inset: 0;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -560,6 +578,9 @@ onMounted(load);
   display: grid;
   place-items: center;
   z-index: 200;
+}
+.modal-overlay--delete {
+  z-index: 500;
 }
 
 .modal {

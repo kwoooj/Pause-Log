@@ -78,6 +78,10 @@ const allowedQueryTypes = ['Keyword', 'Title', 'Author', 'Publisher'];
 let latestRequestId = 0;
 
 const submitSearch = () => {
+  if (!authStore.isLoggedIn) {
+    router.push('/register');
+    return;
+  }
   const q = keyword.value.trim();
   if (!q) {
     router.push({ path: '/book' });

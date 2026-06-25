@@ -135,5 +135,11 @@ public class BookDto {
 
         @Schema(description = "별점 참여 인원 수")
         private Integer ratingCount;
+
+        @Schema(description = "도서 소개")
+        private String description;
+
+        @Schema(description = "핵심 키워드 (쉼표 구분, 최대 3개)")
+        private String keyword;
     }
 }

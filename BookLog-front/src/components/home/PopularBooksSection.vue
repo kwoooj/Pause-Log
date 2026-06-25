@@ -39,6 +39,18 @@
           <div class="cover-overlay">
             <span class="book-title-overlay">{{ book.title || '제목 정보 없음' }}</span>
           </div>
+
+          <!-- 호버 상세 오버레이 (소개 + 태그) -->
+          <div class="hover-overlay">
+            <p class="hover-desc">{{ book.description || '소개 정보가 없습니다.' }}</p>
+            <div v-if="book.keyword" class="hover-tags">
+              <span
+                v-for="tag in book.keyword.split(',').map(t => t.trim()).filter(Boolean).slice(0, 4)"
+                :key="tag"
+                class="hover-tag"
+              ># {{ tag }}</span>
+            </div>
+          </div>
         </div>
 
 
@@ -166,6 +178,54 @@ const emit = defineEmits(['retry', 'select']);
 .popular-book-card:hover .cover-wrap {
   transform: translateY(-2px);
   transition: transform 0.2s ease;
+}
+
+/* ── 호버 상세 오버레이 ─────────────────────────────────────────── */
+.hover-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 10, 15, 0.88);
+  backdrop-filter: blur(2px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px 12px;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  border-radius: inherit;
+}
+
+.popular-book-card:hover .hover-overlay {
+  opacity: 1;
+}
+
+.hover-desc {
+  font-size: 11px;
+  line-height: 1.6;
+  color: #e4e4e7;
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 6;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: keep-all;
+}
+
+.hover-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.hover-tag {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 15%, transparent);
+  border-radius: 99px;
+  padding: 2px 7px;
+  white-space: nowrap;
 }
 
 /* ── 반응형 ─────────────────────────────────────────────────────── */

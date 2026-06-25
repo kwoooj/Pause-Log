@@ -71,14 +71,14 @@
                 v-model="editForm.quotedText"
                 class="edit-quote-textarea"
                 rows="4"
-                placeholder="인용구"
+                placeholder="멈춘 구절을 입력하세요"
               />
-              <!-- 코멘트: 보기 모드 log-comment 스타일 유지 -->
+              <!-- 감상: 보기 모드 log-comment 스타일 유지 -->
               <textarea
                 v-model="editForm.comment"
                 class="edit-comment-textarea"
                 rows="4"
-                placeholder="코멘트"
+                placeholder="나의 감상을 남겨보세요"
               />
               <p v-if="logEditError" class="error">{{ logEditError }}</p>
               <div class="edit-actions">
@@ -473,8 +473,8 @@ const saveLog = async () => {
   const nextPageNum = Number(editForm.pageNum);
   const nextLogDate = editForm.logDate;
 
-  if (!nextQuotedText) { logEditError.value = '인용구는 빈 값으로 수정할 수 없습니다.'; return; }
-  if (!nextComment) { logEditError.value = '코멘트는 빈 값으로 수정할 수 없습니다.'; return; }
+  if (!nextQuotedText) { logEditError.value = '구절은 비울 수 없습니다.'; return; }
+  if (!nextComment) { logEditError.value = '감상은 비울 수 없습니다.'; return; }
   if (!Number.isInteger(nextPageNum) || nextPageNum < 1) { logEditError.value = '페이지 번호는 1 이상이어야 합니다.'; return; }
   if (!nextLogDate) { logEditError.value = '날짜를 선택해주세요.'; return; }
 

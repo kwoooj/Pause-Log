@@ -89,6 +89,8 @@
                  b.title AS title,
                  b.author AS author,
                  b.cover_url AS coverUrl,
+                 b.description AS description,
+                 b.keyword AS keyword,
                  COUNT(p.log_id) AS logCount,
                  (
                      SELECT ROUND(AVG(ub.rating) / 2, 1)
@@ -112,7 +114,9 @@
           GROUP BY b.isbn,
                    b.title,
                    b.author,
-                   b.cover_url
+                   b.cover_url,
+                   b.description,
+                   b.keyword
           ORDER BY COUNT(p.log_id) DESC,
                    MAX(p.log_date) DESC,
                    b.isbn ASC

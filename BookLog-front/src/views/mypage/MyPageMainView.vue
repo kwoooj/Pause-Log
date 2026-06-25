@@ -164,7 +164,7 @@
         <input
           v-model="searchQuery"
           class="search-input"
-          placeholder="구절 또는 코멘트 검색..."
+          placeholder="구절 또는 소감 검색..."
         />
         <div class="activity-tabs">
           <button

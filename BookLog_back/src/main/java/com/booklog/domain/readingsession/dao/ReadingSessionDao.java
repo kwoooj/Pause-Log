@@ -18,4 +18,7 @@ public interface ReadingSessionDao {
     List<ReadingSessionDto.Response> selectByUserId(
             @Param("userId") String userId,
             @Param("size") int size);
+
+    /** 내 서재 도서 삭제 전 연관 세션 일괄 삭제 */
+    void deleteByUserBookId(@Param("userBookId") Integer userBookId);
 }

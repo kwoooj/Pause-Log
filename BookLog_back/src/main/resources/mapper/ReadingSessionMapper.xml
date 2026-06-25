@@ -31,4 +31,9 @@
         LIMIT #{size}
     </select>
 
+    <delete id="deleteByUserBookId">
+        DELETE FROM reading_sessions
+        WHERE user_book_id = #{userBookId}
+    </delete>
+
 </mapper>

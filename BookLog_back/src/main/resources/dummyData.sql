@@ -7,10 +7,16 @@ INSERT INTO users (user_id, password, email, nickname, profile_image, bio, is_de
 ('pausemaster', '$2b$10$hLoTD8xCjrLCDVzfVsVR1.puwbA7bVPA2nscsRFsQIiJ5pUh91g8G', 'master@example.com', '사유의달인', NULL, '문장 앞에서 자주 멈춥니다.', FALSE, '2025-03-01 08:00:00'),
 ('ghostuser', '$2b$10$hLoTD8xCjrLCDVzfVsVR1.puwbA7bVPA2nscsRFsQIiJ5pUh91g8G', 'ghost@example.com', '탈퇴한사용자', NULL, NULL, TRUE, '2025-01-01 10:00:00');
 
-INSERT INTO books (isbn, title, author, publisher, cover_url, description, total_pages, is_deleted) VALUES
-('9788936434120', '소년이 온다', '한강', '창비', 'https://image.aladin.co.kr/product/4086/97/cover/8936434128_1.jpg', '역사의 고통과 기억을 다룬 소설', 216, FALSE),
-('9791192300818', '마흔에 읽는 쇼펜하우어', '강용수', '유노북스', 'https://image.aladin.co.kr/product/32361/59/cover500/k592935565_3.jpg', '삶과 마음을 돌아보는 철학 에세이', 280, FALSE),
-('9791193638859', '트렌드 코리아 2026', '김난도 외', '미래의창', 'https://image.aladin.co.kr/product/37144/79/cover500/k442031479_3.jpg', '소비 트렌드를 전망하는 책', 432, FALSE);
+INSERT INTO books (isbn, title, author, publisher, cover_url, description, total_pages, is_deleted, keyword) VALUES
+('9788936434120', '소년이 온다', '한강', '창비', 'https://image.aladin.co.kr/product/4086/97/cover/8936434128_1.jpg',
+ '1980년 5월 광주의 기억을 다룬 소설이에요. 열다섯 소년의 눈을 통해 역사의 비극과 그 안에서 살아남은 사람들의 이야기를 섬세하게 그려냈어요. 읽는 내내 기억이란 무엇인지, 우리가 무엇을 기억해야 하는지를 조용히 물어오는 책이에요.',
+ 216, FALSE, '역사 소설,기억과 애도,인권'),
+('9791192300818', '마흔에 읽는 쇼펜하우어', '강용수', '유노북스', 'https://image.aladin.co.kr/product/32361/59/cover500/k592935565_3.jpg',
+ '마흔을 지나며 마주하게 되는 삶의 질문들을 쇼펜하우어의 철학으로 풀어보는 에세이예요. 복잡한 마음, 인간관계, 인생의 의미를 차분하게 돌아보게 해주며, 지금의 나를 이해하는 데 도움을 줘요. 어렵게 느껴질 수 있는 철학을 일상적인 언어로 풀어내 누구나 편하게 읽을 수 있는 책이에요.',
+ 280, FALSE, '철학 에세이,인생 성찰,마음 위로'),
+('9791193638859', '트렌드 코리아 2026', '김난도 외', '미래의창', 'https://image.aladin.co.kr/product/37144/79/cover500/k442031479_3.jpg',
+ '매년 한 해의 소비 트렌드를 분석하고 전망하는 국내 대표 트렌드 도서예요. 우리 사회가 어떻게 변화하고 있는지, 사람들의 욕망과 가치관이 어디로 향하는지를 읽다 보면 내 삶과 일상을 새로운 시선으로 바라볼 수 있어요.',
+ 432, FALSE, '트렌드 분석,소비 문화,사회 변화');
 
 -- 초기 등록 유저(readerkim·booklover·pageturner·pausemaster) 기준 user_books
 INSERT INTO user_books (user_id, isbn, status, current_page, read_start_date, read_complete_date, updated_at) VALUES
@@ -89,9 +95,6 @@ INSERT INTO pause_logs (user_id, isbn, page_num, quoted_text, comment, is_delete
 ('readerkim','9788936434120',212,'무너진 것들 위에서 다시 서다.','재건이 아닌 재기. 그 의지의 무게.',FALSE,'2025-05-15','2025-05-15 14:00:00'),
 ('readerkim','9788936434120',214,'기억이 우리를 살게 한다.','기억의 존재론적 역할에 대한 마지막 통찰.',FALSE,'2025-05-15','2025-05-15 16:00:00');
 
-SELECT COUNT(*) FROM pause_logs WHERE user_id = 'readerkim' AND isbn = '9788936434120';
--- 결과가 29 이상이어야 함 (기존 1개 + 신규 28개)
-
 INSERT INTO pause_logs (user_id, isbn, page_num, quoted_text, comment, is_deleted, log_date, created_at) VALUES
 ('readerkim', '9791192300818', 32, '인간은 고통을 피할 수 없다. 삶은 고통과 권태 사이를 오가는 시계추와 같다. 욕망이 채워지면 권태가 오고, 채워지지 않으면 고통스럽다.', '마흔이 되고 나니 이 말이 뼈저리게 와닿는다. 대단한 성공을 바란 것도 아닌데 늘 갈증이 났고, 막상 원하는 걸 얻고 나면 허무했다. 내 삶이 유독 불행해서가 아니라 인생의 본질이 원래 시계추 같아서였다니, 묘하게 위로가 된다.', FALSE, '2026-06-01', '2026-06-01 20:00:00'),
 ('readerkim', '9791192300818', 58, '인간의 모든 불행은 혼자 조용히 방에 머물러 있을 수 없기 때문에 생긴다.', '주말에 아무 약속 없이 집에 있으면 뒤처지는 것 같고 불안해서 억지로 모임에 나가곤 했다. 나가서 붕 뜬 대화를 나누고 돌아올 때의 헛헛함이란... 이제는 내 방에서 혼자 보내는 시간을 견디는 게 아니라 즐기는 연습을 해야겠다.', FALSE, '2026-06-02', '2026-06-02 21:00:00'),
@@ -109,13 +112,15 @@ INSERT INTO pause_logs (user_id, isbn, page_num, quoted_text, comment, is_delete
 --       오늘(2026-06-24) 기준 7일 이내 로그·좋아요를 생성한다.
 
 -- 신규 도서 2권
-INSERT INTO books (isbn, title, author, publisher, cover_url, description, total_pages, is_deleted) VALUES
+INSERT INTO books (isbn, title, author, publisher, cover_url, description, total_pages, is_deleted, keyword) VALUES
 ('9791198363503', '아몬드', '손원평', '창비',
  'https://image.aladin.co.kr/product/31893/33/cover500/k242833749_2.jpg',
- '감정을 느끼지 못하는 소년이 세상과 연결되는 이야기', 264, FALSE),
+ '감정을 잘 느끼지 못하는 소년이 자신과 다른 사람들을 이해해 가며 조금씩 세상과 연결되는 이야기를 담은 책이에요. 차갑고 무덤덤해 보이지만 그 안에서 관계와 성장의 의미를 섬세하게 보여줘요. 읽다 보면 감정이 무엇인지, 그리고 사람과 사람 사이의 거리가 얼마나 중요한지 다시 생각하게 돼요.',
+ 264, FALSE, '감정,성장,관계'),
 ('9791191056556', '미드나잇 라이브러리', '맷 헤이그', '인플루엔셜',
  'https://image.aladin.co.kr/product/26987/37/cover500/s622931315_1.jpg',
- '무한한 가능성의 도서관에서 다시 찾는 삶의 의미', 380, FALSE);
+ '삶을 포기하려던 순간 무한한 가능성의 도서관에 도착한 여주인공이 선택하지 않은 삶들을 하나씩 살아보는 이야기예요. 후회와 선택, 현재를 살아가는 것의 의미를 따뜻하게 전달하며, 지금 이 순간의 소중함을 다시 깨닫게 해줘요.',
+ 380, FALSE, '판타지,삶의 의미,현재의 소중함');
 
 -- 신규 유저 2명
 INSERT INTO users (user_id, password, email, nickname, profile_image, bio, is_deleted, created_at) VALUES
@@ -235,8 +240,3 @@ INSERT INTO pause_log_likes (log_id, user_id, created_at) VALUES
 (58, 'readerkim',   '2026-06-20 23:00:00'),
 (58, 'pausemaster', '2026-06-21 10:00:00');
 
-SELECT COUNT(*) FROM pause_logs
-WHERE log_date >= DATE_SUB('2026-06-24', INTERVAL 6 DAY)
-  AND log_date <= '2026-06-24'
-  AND is_deleted = FALSE;
--- 결과가 24 이상이어야 함 (신규 로그 24개)
