@@ -7,24 +7,26 @@
         <span class="library-eyebrow">My Collection</span>
         <h1 class="page-title library-heading" style="margin:0">Library</h1>
       </div>
-      <select v-model="sort" class="select" style="width:auto" @change="load">
-        <option value="recent">최근 등록순</option>
-        <option value="title">가나다순</option>
-      </select>
     </div>
 
     <!-- 상태 필터 탭 -->
-    <div class="tab-bar status-tab-bar">
-      <button
-        v-for="tab in tabs"
-        :key="tab.value"
-        :class="['tab-item', 'status-tab', tabClass(tab.value), { active: filter === tab.value }]"
-        @click="setFilter(tab.value)"
-      >
-        <span class="status-tab-icon" aria-hidden="true" v-html="tab.icon" />
-        {{ tab.label }}
-        <span v-if="tabCounts[tab.value]" class="tab-count">{{ tabCounts[tab.value] }}</span>
-      </button>
+    <div class="library-filter-row">
+      <div class="tab-bar status-tab-bar">
+        <button
+          v-for="tab in tabs"
+          :key="tab.value"
+          :class="['tab-item', 'status-tab', tabClass(tab.value), { active: filter === tab.value }]"
+          @click="setFilter(tab.value)"
+        >
+          <span class="status-tab-icon" aria-hidden="true" v-html="tab.icon" />
+          {{ tab.label }}
+          <span v-if="tabCounts[tab.value]" class="tab-count">{{ tabCounts[tab.value] }}</span>
+        </button>
+      </div>
+      <select v-model="sort" class="library-sort-select" @change="load">
+        <option value="recent">최근 등록순</option>
+        <option value="title">가나다순</option>
+      </select>
     </div>
 
     <!-- 도서 그리드 -->
@@ -42,8 +44,13 @@
             :alt="displayBookTitle(item)"
             class="book-cover"
           />
-          <span class="status-badge" :class="statusClass(item.status)">
-            {{ statusLabel(item.status) }}
+          <span
+            class="status-badge"
+            :class="statusClass(item.status)"
+            :title="statusLabel(item.status)"
+            :aria-label="statusLabel(item.status)"
+          >
+            <span class="status-log-count">{{ item.myLogCount ?? 0 }}</span>
           </span>
           <div class="card-hover-overlay">
             <button
@@ -71,9 +78,6 @@
                 <path d="M14 11v6" />
               </svg>
             </button>
-          </div>
-          <div class="log-count-overlay">
-            내가 작성한 로그 {{ item.myLogCount ?? 0 }}개
           </div>
         </div>
 
@@ -392,13 +396,49 @@ onMounted(load);
   justify-content: space-between;
   align-items: center;
   margin-bottom: var(--space-md);
+  gap: var(--space-md);
+}
+
+.library-filter-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin-bottom: var(--space-lg);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.library-sort-select {
+  flex: 0 0 auto;
+  min-width: 118px;
+  padding: 6px 30px 6px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background:
+    linear-gradient(45deg, transparent 50%, currentColor 50%) right 13px center / 5px 5px no-repeat,
+    linear-gradient(135deg, currentColor 50%, transparent 50%) right 8px center / 5px 5px no-repeat,
+    transparent;
+  color: var(--color-text-sub);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+  cursor: pointer;
+  appearance: none;
+  transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+}
+
+.library-sort-select:hover,
+.library-sort-select:focus {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  outline: none;
 }
 
 /* ── 도서 그리드 ─────────────────────────────────────────────────── */
 .library-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, 160px);
-  gap: var(--space-md);
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--space-lg);
   margin-top: var(--space-md);
 }
 
@@ -411,7 +451,8 @@ onMounted(load);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   transition: box-shadow 0.2s ease, transform 0.2s ease;
-  width: 160px;
+  width: 100%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
 }
@@ -422,31 +463,29 @@ onMounted(load);
   transition: box-shadow 0.2s ease, transform 0.2s ease;
 }
 
-.library-card:hover .log-count-overlay {
-  opacity: 1;
-  transform: translateY(0);
-}
-
 .library-card:hover .card-hover-overlay {
   opacity: 1;
 }
 
 .status-tab-bar {
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: var(--space-xl);
   flex-wrap: wrap;
-  margin-bottom: var(--space-lg);
+  margin-bottom: 0;
+  border-bottom: none;
 }
 
 .status-tab {
+  --tab-accent: var(--color-text-sub);
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 8px 2px;
+  gap: 4px;
+  min-height: auto;
+  padding: var(--space-sm) 0;
   border-radius: 0;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   border: none;
   background: transparent;
@@ -460,7 +499,7 @@ onMounted(load);
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 1px;
+  bottom: -1px;
   height: 2px;
   border-radius: 2px;
   background: transparent;
@@ -468,33 +507,48 @@ onMounted(load);
 }
 
 .status-tab:hover {
-  color: var(--color-primary);
+  color: var(--color-text-main);
 }
 
 .status-tab.active {
-  color: var(--color-primary);
+  color: var(--color-text-main);
+  font-weight: 600;
 }
 
 .status-tab.active::after {
   background: var(--color-primary);
 }
 
+.status-tab.status-all:hover,
+.status-tab.status-all.active {
+  --tab-accent: var(--color-text-main);
+  color: var(--color-text-main);
+}
+
+.status-tab.status-reading:hover,
+.status-tab.status-reading.active {
+  --tab-accent: var(--color-primary);
+  color: var(--color-primary);
+}
+
 .status-tab.status-wish.active,
 .status-tab.status-wish:hover {
-  color: #71717A;
+  --tab-accent: var(--color-text-sub);
+  color: var(--color-text-sub);
 }
 
 .status-tab.status-wish.active::after {
-  background: #71717A;
+  background: var(--color-text-sub);
 }
 
 .status-tab.status-completed.active,
 .status-tab.status-completed:hover {
-  color: var(--color-success);
+  --tab-accent: var(--color-text-main);
+  color: var(--color-text-main);
 }
 
 .status-tab.status-completed.active::after {
-  background: var(--color-success);
+  background: var(--color-text-main);
 }
 
 .status-tab-icon {
@@ -517,22 +571,22 @@ onMounted(load);
 }
 
 .tab-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 6px;
-  border-radius: 10px;
-  background: color-mix(in srgb, currentColor 12%, transparent);
-  color: inherit;
+  display: inline;
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: currentColor;
   font-size: 11px;
   font-weight: 700;
-  line-height: 1;
+  line-height: inherit;
+  margin-left: 3px;
+  font-variant-numeric: tabular-nums;
 }
 
 .tab-item.status-wish.active::after {
-  background: #A1A1AA;
+  background: var(--color-text-sub);
 }
 
 .tab-item.status-all.active::after {
@@ -544,7 +598,7 @@ onMounted(load);
 }
 
 .tab-item.status-completed.active::after {
-  background: var(--color-success);
+  background: var(--color-text-main);
 }
 
 /* ── 커버 ────────────────────────────────────────────────────────── */
@@ -563,33 +617,47 @@ onMounted(load);
 
 .status-badge {
   position: absolute;
-  top: var(--space-sm);
-  left: var(--space-sm);
+  top: 0;
+  left: 10px;
   z-index: 2;
   display: inline-flex;
   align-items: center;
-  max-width: calc(100% - var(--space-md));
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.92);
-  color: var(--color-text-main);
+  justify-content: center;
+  width: 30px;
+  min-height: 38px;
+  padding: 7px 4px 12px;
+  border-radius: 0 0 2px 2px;
+  background: rgba(24, 24, 27, 0.86);
+  color: #fff;
   font-size: 11px;
   font-weight: 700;
-  line-height: 1.2;
-  box-shadow: 0 3px 10px rgba(0,0,0,0.14);
+  line-height: 1;
+  box-shadow: 0 6px 14px rgba(0,0,0,0.18);
   white-space: nowrap;
 }
 
-.status-badge.status-wish {
-  color: #52525B;
+.status-badge::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  width: 0;
+  height: 0;
+  margin: auto;
+  border-left: 15px solid rgba(24, 24, 27, 0.86);
+  border-right: 15px solid rgba(24, 24, 27, 0.86);
+  border-bottom: 10px solid transparent;
 }
 
-.status-badge.status-reading {
-  color: var(--color-primary-dark, var(--color-primary));
-}
-
-.status-badge.status-completed {
-  color: var(--color-success);
+.status-log-count {
+  position: relative;
+  z-index: 1;
+  color: currentColor;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 .card-hover-overlay {
@@ -641,24 +709,6 @@ onMounted(load);
   stroke: none;
 }
 
-.log-count-overlay {
-  position: absolute;
-  left: var(--space-sm);
-  right: var(--space-sm);
-  bottom: var(--space-sm);
-  opacity: 0;
-  transform: translateY(4px);
-  transition: opacity 0.15s, transform 0.15s;
-  border-radius: var(--radius-sm);
-  background: rgba(24, 24, 27, 0.72);
-  color: #fff;
-  padding: 7px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  text-align: center;
-  pointer-events: none;
-}
-
 /* ── 진행률 행 ───────────────────────────────────────────────────── */
 .progress-row {
   display: flex;
@@ -682,7 +732,7 @@ onMounted(load);
 }
 
 .progress-bar-fill.status-wish {
-  background: #A1A1AA;
+  background: var(--color-text-disabled);
 }
 
 .progress-bar-fill.status-reading {
@@ -690,7 +740,7 @@ onMounted(load);
 }
 
 .progress-bar-fill.status-completed {
-  background: var(--color-success);
+  background: var(--color-text-main);
 }
 
 .progress-pct {
@@ -799,6 +849,20 @@ onMounted(load);
     flex-direction: column;
     align-items: flex-start;
     gap: var(--space-sm);
+  }
+
+  .library-filter-row {
+    flex-direction: column;
+    align-items: stretch;
+    border-bottom: none;
+  }
+
+  .status-tab-bar {
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .library-sort-select {
+    width: 100%;
   }
 }
 .library-title-wrap {

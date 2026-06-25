@@ -22,15 +22,19 @@
             <span v-if="book?.publisher" class="muted book-meta-text">{{ book.publisher }}</span>
           </button>
           <button type="button" class="btn primary write-btn" @click="writeAnotherLog">
-            ✏ 새 로그 작성
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 20h9"/>
+              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+            </svg>
+            새 로그 작성
           </button>
         </aside>
 
         <!-- ── 오른쪽: 로그 + 독자 섹션 ──────────────────────────── -->
-        <div class="right-col">
+        <div class="right-col" :style="{ '--match-head-sticky-top': `${matchHeadStickyTop}px` }">
 
           <!-- 로그 카드 (sticky) -->
-          <div class="log-main-card">
+          <div ref="logMainCardRef" class="log-main-card">
 
             <!-- 헤더: 메타 + ··· 메뉴 (보기 모드에서만) -->
             <div v-if="!editingLog" class="log-main-head">
@@ -97,16 +101,20 @@
                 </svg>
                 <span>{{ likeCount }}</span>
               </button>
-              <span class="icon-btn comment-btn">
+              <button
+                type="button"
+                :class="['icon-btn comment-btn', { active: commentsOpen }]"
+                @click="commentsOpen = !commentsOpen"
+              >
                 <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
                 </svg>
                 <span>{{ commentCount }}</span>
-              </span>
+              </button>
             </div>
 
             <!-- 댓글 섹션 -->
-            <template v-if="!editingLog">
+            <template v-if="!editingLog && commentsOpen">
               <hr class="comment-divider" />
               <div class="comments-section">
                 <h3 class="comments-title">댓글 {{ commentCount }}</h3>
@@ -178,7 +186,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, onBeforeUnmount, reactive, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { getBookDetail } from '../../api/book';
 import {
@@ -216,6 +224,10 @@ const editingCommentId = ref(null);
 const editedCommentContent = ref('');
 const savingCommentId = ref(null);
 const openCommentMenuId = ref(null);
+const commentsOpen = ref(false);
+const logMainCardRef = ref(null);
+const matchHeadStickyTop = ref(62);
+let logCardResizeObserver = null;
 
 const likeCount = ref(0);
 const isLiked = ref(false);
@@ -282,6 +294,7 @@ const resetRouteUiState = () => {
   liking.value = false;
   editingCommentId.value = null;
   openCommentMenuId.value = null;
+  commentsOpen.value = false;
   editedCommentContent.value = '';
   savingCommentId.value = null;
   editingLog.value = false;
@@ -298,6 +311,12 @@ const resetRouteUiState = () => {
 const commentCount = computed(() => comments.value.length);
 const isOwner = computed(() => log.value?.userId === authStore.user?.userId);
 const isMyComment = (comment) => comment.userId === authStore.user?.userId;
+
+const updateMatchHeadStickyTop = () => {
+  const stickyTop = 62;
+  const cardHeight = logMainCardRef.value?.offsetHeight ?? 0;
+  matchHeadStickyTop.value = stickyTop + cardHeight + 16;
+};
 
 const formatDate = (dateStr) => {
   if (!dateStr) return '';
@@ -408,6 +427,7 @@ const submitComment = async () => {
     const { data } = await addComment(targetLogId, content);
     if (!isCurrentLog(targetLogId)) return;
     comments.value.push(data);
+    commentsOpen.value = true;
     if (newComment.value.trim() === content) newComment.value = '';
   } catch (err) {
     if (!isCurrentLog(targetLogId)) return;
@@ -593,12 +613,30 @@ watch(
   { immediate: true },
 );
 
+watch(
+  logMainCardRef,
+  (nextEl, prevEl) => {
+    if (logCardResizeObserver && prevEl) logCardResizeObserver.unobserve(prevEl);
+    if (logCardResizeObserver && nextEl) logCardResizeObserver.observe(nextEl);
+    nextTick(updateMatchHeadStickyTop);
+  },
+  { flush: 'post' },
+);
+
+watch([commentsOpen, editingLog, log], () => {
+  nextTick(updateMatchHeadStickyTop);
+});
+
 onMounted(() => {
   document.addEventListener('click', handleClickOutsideSettings);
+  logCardResizeObserver = new ResizeObserver(updateMatchHeadStickyTop);
+  if (logMainCardRef.value) logCardResizeObserver.observe(logMainCardRef.value);
+  nextTick(updateMatchHeadStickyTop);
 });
 
 onBeforeUnmount(() => {
   document.removeEventListener('click', handleClickOutsideSettings);
+  logCardResizeObserver?.disconnect();
 });
 </script>
 
@@ -618,7 +656,8 @@ onBeforeUnmount(() => {
 /* ── 왼쪽 사이드바 (sticky) ────────────────────────────────────── */
 .book-sidebar {
   position: sticky;
-  top: 88px;
+  top: 62px;
+  z-index: 35;
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
@@ -696,18 +735,16 @@ onBeforeUnmount(() => {
 
 /* ── 오른쪽 컬럼 ───────────────────────────────────────────────── */
 .right-col {
-  position: sticky;
-  top: 88px;
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
-  max-height: calc(100vh - 108px);
-  overflow-y: auto;
-  padding-right: 2px;
 }
 
 /* ── 로그 메인 카드 ─────────────────────────────────────────────── */
 .log-main-card {
+  position: sticky;
+  top: 62px;
+  z-index: 40;
   flex-shrink: 0;
   overflow: visible;
   background: var(--color-surface);
@@ -718,6 +755,18 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
+  isolation: isolate;
+}
+
+.log-main-card::after {
+  content: '';
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  bottom: -16px;
+  height: 16px;
+  background: var(--color-background);
+  pointer-events: none;
 }
 
 /* ── 로그 헤더 ──────────────────────────────────────────────────── */
@@ -985,17 +1034,26 @@ onBeforeUnmount(() => {
 .like-btn.liked { color: #E53935; }
 .like-btn:disabled { cursor: wait; opacity: 0.55; }
 
-.comment-btn { cursor: default; }
+.comment-btn {
+  cursor: pointer;
+}
+
+.comment-btn:hover,
+.comment-btn.active {
+  color: var(--color-primary);
+}
+
+.comment-btn.active svg {
+  fill: currentColor;
+}
 
 /* ── 스크롤 영역 ─────────────────────────────────────────────────── */
 .right-scroll {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
-  padding-right: 2px;
 }
 
 .comment-divider {
@@ -1159,6 +1217,7 @@ onBeforeUnmount(() => {
   }
 
   .log-main-card {
+    position: static;
     max-height: none;
     overflow: visible;
   }

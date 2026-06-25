@@ -35,7 +35,7 @@
 
       <!-- 하단: 카피라이트 -->
       <div class="footer-bottom">
-        <p class="footer-copy">© 2025 PauseLog · Digital Slow-Living</p>
+        <p class="footer-copy">© 2026 PauseLog · Digital Slow-Living</p>
         <p class="footer-made">Made with love for readers</p>
       </div>
 

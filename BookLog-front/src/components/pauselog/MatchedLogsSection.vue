@@ -2,7 +2,12 @@
 <template>
   <section class="match-section">
     <div class="match-section-head">
-      <h2 class="match-section-title">같은 문장을 읽은 독자들의 생각 {{ matches.length }}개</h2>
+      <h2 class="match-section-title">
+        <span class="match-tab-item active">
+          같은 문장을 읽은 독자들의 생각
+          <span class="match-tab-badge">{{ matches.length }}</span>
+        </span>
+      </h2>
       <button
         type="button"
         class="match-refresh-button"
@@ -84,7 +89,6 @@
               <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
             </svg>
             {{ commentCountOf(match) }}
-            <span class="match-action-label">{{ isCommentsOpen(match) ? '접기' : '보기' }}</span>
           </button>
           <button
             type="button"
@@ -341,26 +345,87 @@ const submitMatchComment = async (match) => {
 
 <style scoped>
 .match-section {
-  padding: var(--space-lg) var(--space-xl);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
 }
 
 .match-section-head {
+  position: sticky;
+  top: var(--match-head-sticky-top, 62px);
+  z-index: 25;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-md);
   margin-bottom: var(--space-lg);
+  padding: 0;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-background);
+  isolation: isolate;
+}
+
+.match-section-head::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(-1 * var(--space-lg));
+  height: var(--space-lg);
+  background: var(--color-background);
+  pointer-events: none;
 }
 
 .match-section-title {
   margin: 0;
+  min-width: 0;
+}
+
+.match-tab-item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-sm) 0;
+  color: var(--color-text-sub);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.match-tab-item.active {
   color: var(--color-text-main);
-  font-size: 17px;
+  font-weight: 600;
+}
+
+.match-tab-item.active::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--color-primary);
+  border-radius: 2px;
+}
+
+.match-tab-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: -0.01em;
+  line-height: 1;
+  margin-left: 4px;
+  vertical-align: middle;
 }
 
 .match-refresh-button {
@@ -406,10 +471,6 @@ const submitMatchComment = async (match) => {
   }
 }
 
-.match-count {
-  color: var(--color-primary);
-}
-
 .state-message {
   margin: 0;
   padding: var(--space-md) 0;
@@ -423,6 +484,7 @@ const submitMatchComment = async (match) => {
 .match-list {
   display: grid;
   gap: var(--space-md);
+  overflow: visible;
 }
 
 .match-card {
@@ -545,10 +607,6 @@ const submitMatchComment = async (match) => {
   opacity: 0.65;
 }
 
-.match-action-label {
-  font-size: 12px;
-}
-
 .match-detail-button {
   margin-left: auto;
   border: none;
@@ -652,6 +710,12 @@ const submitMatchComment = async (match) => {
 
   .match-detail-button {
     margin-left: 0;
+  }
+}
+
+@media (max-width: 720px) {
+  .match-section-head {
+    position: static;
   }
 }
 </style>

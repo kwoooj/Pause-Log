@@ -38,7 +38,7 @@
           <div v-else class="popular-cover cover-empty" />
 
           <!-- 로그 수 뱃지 -->
-          <span class="rank-badge">{{ book.logCount ?? 0 }}</span>
+          <span class="rank-badge"><span>{{ book.logCount ?? 0 }}</span></span>
 
           <!-- 책 제목 오버레이 -->
           <div class="cover-overlay">
@@ -168,15 +168,39 @@ const activeBook = ref(null);
 /* ── 로그 수 뱃지 ───────────────────────────────────────────────── */
 .rank-badge {
   position: absolute;
-  top: var(--space-sm);
-  left: var(--space-sm);
-  background: rgba(0, 0, 0, 0.65);
+  top: 0;
+  left: 10px;
+  width: 30px;
+  min-height: 38px;
+  padding: 7px 4px 12px;
+  background: rgba(24, 24, 27, 0.86);
   color: #fff;
   font-size: 12px;
-  font-weight: 700;
-  padding: 3px 8px;
-  border-radius: var(--radius-sm);
-  backdrop-filter: blur(4px);
+  font-weight: 800;
+  line-height: 1;
+  text-align: center;
+  border-radius: 0 0 2px 2px;
+  box-shadow: 0 6px 14px rgba(0,0,0,0.18);
+  font-variant-numeric: tabular-nums;
+}
+
+.rank-badge > span {
+  position: relative;
+  z-index: 1;
+}
+
+.rank-badge::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  width: 0;
+  height: 0;
+  margin: auto;
+  border-left: 15px solid rgba(24, 24, 27, 0.86);
+  border-right: 15px solid rgba(24, 24, 27, 0.86);
+  border-bottom: 10px solid transparent;
 }
 
 /* ── 제목 오버레이 ──────────────────────────────────────────────── */
@@ -191,7 +215,7 @@ const activeBook = ref(null);
 
 .book-title-overlay {
   display: block;
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 600;
   color: #F4F4F5;
   white-space: nowrap;

@@ -10,7 +10,8 @@
         <p class="hero-sub">인상 깊은 구절을 기록하고, 같은 자리에 머문 사람들의 생각과 교환하세요.</p>
         <div class="hero-actions">
           <button class="btn primary" @click="handleStart">
-            {{ authStore.isLoggedIn ? '기록 시작하기' : '회원가입하기' }}
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            {{ authStore.isLoggedIn ? '로그 작성하기' : '시작하기' }}
           </button>
           <button v-if="!authStore.isLoggedIn" class="btn outline" @click="scrollToHowItWorks">서비스 소개</button>
         </div>
@@ -37,52 +38,6 @@
       @select="openBook"
     />
     
-    <!-- 
-    <section v-if="popularBooks.length" class="popular-section">
-      <div class="section-head">
-        <div>
-          <h2 class="section-title">주간 인기 도서</h2>
-          <p class="section-sub muted">일주일간 가장 많은 로그가 달린 책들을 만나보세요.</p>
-        </div>
-        <router-link to="/book" class="btn outline">전체 보기</router-link>
-      </div>
-      <div class="popular-books">
-        <article
-          v-for="book in popularBooks"
-          :key="book.isbn"
-          class="popular-book-card"
-          @click="router.push(`/book/${book.isbn}`)"
-        >
-          <img
-            v-if="book.coverUrl"
-            :src="book.coverUrl"
-            :alt="book.title"
-            class="popular-cover"
-          />
-          <div v-else class="popular-cover popular-cover-empty" />
-          <span class="badge badge-primary cover-badge">{{ book.logCount }}</span>
-        </article>
-      </div>
-    </section>
-    -->
-
-    <!-- ③ 이주의 문장은 히어로 우측으로 이동됨 -->
-    
-    <!-- 
-    <section v-if="quotes.length" class="quotes-section">
-      <h2 class="section-title">오늘의 문장들</h2>
-      <div class="quotes-grid">
-        <article v-for="quote in quotes" :key="quote.logId" class="quote-card">
-          <blockquote>"{{ quote.quotedText }}"</blockquote>
-          <small class="muted">{{ quote.bookTitle }} · {{ quote.bookAuthor }}</small>
-          <div class="quote-meta">
-            <span class="quote-nick">@{{ quote.nickname }}</span>
-            <span class="muted like-count">♥ {{ quote.likeCount ?? 0 }}</span>
-          </div>
-        </article>
-      </div>
-    </section>  
-    -->
 
     <!-- ④ How It Works -->
     <section v-if="!authStore.isLoggedIn" id="how-it-works" class="how-it-works">

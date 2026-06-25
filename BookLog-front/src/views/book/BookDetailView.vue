@@ -32,8 +32,8 @@
                 aria-label="책 정보 수정"
               >
                 <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M12 20h9" />
-                  <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                  <circle cx="12" cy="12" r="3" />
+                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
                 </svg>
               </button>
             </div>
@@ -110,6 +110,7 @@
 
         <!-- ── 오른쪽 메인 콘텐츠 ────────────────────────────────── -->
         <div class="book-main">
+          <div class="book-main-sticky">
 
           <!-- 책소개 + 태그 -->
           <div
@@ -130,8 +131,7 @@
             </div>
           </div>
 
-          <!-- 로그 섹션 -->
-          <div class="log-section">
+          <div class="log-section-head">
             <span class="log-section-eyebrow">Reading Notes</span>
 
             <!-- 탭 + 정렬 드롭다운 -->
@@ -170,10 +170,14 @@
                 </div>
               </div>
             </div>
+          </div>
+          </div>
 
+          <!-- 로그 섹션 -->
+          <div class="log-section">
             <!-- 나의 기록 -->
             <div v-if="activeTab === 'myLogs'">
-              <p v-if="logsLoading" class="muted">기록을 불러오는 중입니다...</p>
+              <p v-if="logsLoading && logs.length === 0" class="muted">기록을 불러오는 중입니다...</p>
               <div v-else-if="logs.length === 0" class="empty-state">
                 <p>아직 작성한 기록이 없습니다.</p>
                 <router-link :to="`/logs/new?isbn=${isbn}`" class="btn primary">첫 로그 작성하기</router-link>
@@ -207,16 +211,32 @@
               </article>
               <div v-if="logsTotalPages > 1" class="pagination">
                 <button
-                  class="btn outline"
+                  class="page-nav"
                   :disabled="logsLoading || logsPage <= 1"
                   @click="loadLogs(logsPage - 1)"
-                >이전</button>
-                <span class="page-indicator">{{ logsPage }} / {{ logsTotalPages }}</span>
+                  aria-label="이전"
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+                    <polyline points="15 18 9 12 15 6" />
+                  </svg>
+                </button>
                 <button
-                  class="btn outline"
+                  v-for="page in visibleLogPages"
+                  :key="page"
+                  :class="['page-btn', { active: page === logsPage }]"
+                  :disabled="logsLoading"
+                  @click="loadLogs(page)"
+                >{{ page }}</button>
+                <button
+                  class="page-nav"
                   :disabled="logsLoading || logsPage >= logsTotalPages"
                   @click="loadLogs(logsPage + 1)"
-                >다음</button>
+                  aria-label="다음"
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+                    <polyline points="9 18 15 12 9 6" />
+                  </svg>
+                </button>
               </div>
             </div>
 
@@ -341,8 +361,7 @@ const normalizeTab = (tab) => (
 const activeTab = ref(normalizeTab(route.query.tab));
 const logs = ref([]);
 const topLogs = ref([]);
-const initialLogsPage = Number(route.query.page);
-const logsPage = ref(Number.isInteger(initialLogsPage) && initialLogsPage > 0 ? initialLogsPage : 1);
+const logsPage = ref(1);
 const logsTotalCount = ref(0);
 const logsTotalPages = ref(0);
 const logsLoading = ref(false);
@@ -501,14 +520,28 @@ const loadUserBook = async () => {
   }
 };
 
+const visibleLogPages = computed(() => {
+  const total = logsTotalPages.value;
+  if (total <= 0) return [];
+  if (total <= 5) return Array.from({ length: total }, (_, i) => i + 1);
+
+  const maxVisible = 5;
+  const half = Math.floor(maxVisible / 2);
+  const start = Math.max(1, Math.min(logsPage.value - half, total - maxVisible + 1));
+  const end = Math.min(total, start + maxVisible - 1);
+  return Array.from({ length: end - start + 1 }, (_, i) => start + i);
+});
+
 const loadLogs = async (page = 1) => {
+  if (logsLoading.value) return;
   const requestSeq = logsRequestSeq.value + 1;
   logsRequestSeq.value = requestSeq;
   logsLoading.value = true;
   try {
     const { data } = await fetchMyBookLogs(isbn.value, page, logsPageSize, myLogsSort.value);
     if (requestSeq !== logsRequestSeq.value) return;
-    logs.value = data?.items ?? [];
+    const nextLogs = data?.items ?? [];
+    logs.value = nextLogs;
     logsPage.value = data?.page ?? page;
     logsTotalCount.value = data?.totalCount ?? logs.value.length;
     logsTotalPages.value = data?.totalPages ?? 0;
@@ -708,7 +741,7 @@ const submitCustomTotalPages = async () => {
 };
 
 const refreshLogCounts = () =>
-  Promise.allSettled([loadLogs(logsPage.value), loadTopLogs()]);
+  Promise.allSettled([loadLogs(1), loadTopLogs()]);
 
 watch(activeTab, () => { refreshLogCounts(); });
 
@@ -750,24 +783,21 @@ onBeforeUnmount(() => {
 /* ── 2단 레이아웃 ──────────────────────────────────────────────── */
 .detail-layout {
   display: grid;
-  grid-template-columns: 280px 1fr;
+  grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
   gap: var(--space-xl);
   align-items: start;
-  height: calc(100vh - 120px);
-  min-height: 0;
 }
 
 /* ── 왼쪽 사이드바 (sticky) ────────────────────────────────────── */
 .book-sidebar {
   position: sticky;
-  top: 80px;
+  top: 62px;
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
-  max-width: 280px;
-  max-height: calc(100vh - 140px);
-  overflow-y: auto;
-  padding-right: 2px;
+  width: 100%;
+  max-width: 260px;
+  overflow: visible;
 }
 
 /* ── 책 카드 ─────────────────────────────────────────────────────  */
@@ -958,6 +988,18 @@ onBeforeUnmount(() => {
   color: var(--color-text-main);
 }
 
+.status-btn.status-wish:hover:not(.active):not(:disabled) {
+  color: var(--color-text-sub);
+}
+
+.status-btn.status-reading:hover:not(.active):not(:disabled) {
+  color: var(--color-primary);
+}
+
+.status-btn.status-completed:hover:not(.active):not(:disabled) {
+  color: var(--color-text-main);
+}
+
 .status-btn.active {
   color: #fff;
   font-weight: 600;
@@ -965,7 +1007,7 @@ onBeforeUnmount(() => {
 }
 
 .status-btn.status-wish.active {
-  background: #71717A;
+  background: var(--color-text-sub);
 }
 
 .status-btn.status-reading.active {
@@ -973,7 +1015,7 @@ onBeforeUnmount(() => {
 }
 
 .status-btn.status-completed.active {
-  background: var(--color-success, #22c55e);
+  background: var(--color-text-main);
 }
 
 .status-btn:disabled {
@@ -1014,10 +1056,38 @@ onBeforeUnmount(() => {
 .book-main {
   display: flex;
   flex-direction: column;
-  gap: var(--space-lg);
-  height: calc(100vh - 140px);
+  gap: 14px;
   min-width: 0;
-  overflow: hidden;
+}
+
+.book-main-sticky {
+  position: sticky;
+  top: 62px;
+  flex: 0 0 auto;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding-bottom: var(--space-md);
+  background: var(--color-background);
+  isolation: isolate;
+}
+
+.book-main-sticky::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -14px;
+  height: 14px;
+  background: var(--color-background);
+  pointer-events: none;
+}
+
+.log-section-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
 }
 
 /* ── AI 요약 ─────────────────────────────────────────────────────  */
@@ -1074,54 +1144,40 @@ onBeforeUnmount(() => {
   display: inline-block;
   padding: 4px 12px;
   border-radius: 999px;
-  background: var(--color-muted);
-  color: var(--color-text-sub);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
   font-size: 12px;
-  font-weight: 500;
-  border: 1px solid var(--color-border);
-  transition: background var(--transition-base, 0.18s ease), color var(--transition-base, 0.18s ease);
+  font-weight: 600;
+  border: 1px solid color-mix(in srgb, var(--color-primary) 30%, var(--color-border));
+  transition: background var(--transition-base, 0.18s ease), border-color var(--transition-base, 0.18s ease), color var(--transition-base, 0.18s ease);
 }
 
 .tag-chip:hover {
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
-  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 18%, #fff);
+  color: var(--color-primary-dark);
+  border-color: color-mix(in srgb, var(--color-primary) 55%, var(--color-border));
 }
 
 /* ── 로그 섹션 ───────────────────────────────────────────────────  */
 .log-section {
+  position: relative;
+  z-index: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
-  padding-right: 4px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-border) transparent;
-}
-
-.log-section::-webkit-scrollbar {
-  width: 6px;
-}
-
-.log-section::-webkit-scrollbar-thumb {
-  background: var(--color-border);
-  border-radius: 3px;
+  padding: 6px 2px 0 0;
 }
 
 /* ── 탭 + 필터 행 ────────────────────────────────────────────────  */
 .tab-filter-row {
-  position: sticky;
-  top: 0;
-  z-index: 5;
   display: flex;
   align-items: center;
   justify-content: space-between;
   border-bottom: 1px solid var(--color-border);
   padding-bottom: 0;
   gap: var(--space-md);
-  background: var(--color-background);
 }
 
 .tab-bar-inline {
@@ -1249,6 +1305,8 @@ onBeforeUnmount(() => {
 
 /* ── 로그 카드 ───────────────────────────────────────────────────  */
 .log-card {
+  position: relative;
+  z-index: 0;
   padding: var(--space-md) var(--space-lg);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
@@ -1339,22 +1397,75 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
 }
 
-/* ── 페이지네이션 ────────────────────────────────────────────────  */
 .pagination {
   display: flex;
-  gap: var(--space-sm);
+  gap: var(--space-xs);
   justify-content: center;
   align-items: center;
   margin-top: var(--space-lg);
   flex-wrap: wrap;
 }
 
-.page-indicator {
-  min-width: 56px;
+.page-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
   color: var(--color-text-sub);
   font-size: 13px;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+
+.page-nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-sub);
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s;
+}
+
+.page-nav svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.page-btn:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.page-nav:hover:not(:disabled) {
+  color: var(--color-primary);
+  background: transparent;
+}
+
+.page-btn.active {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #fff;
   font-weight: 600;
-  text-align: center;
+}
+
+.page-btn:disabled,
+.page-nav:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 
 /* ── 모달 ────────────────────────────────────────────────────────  */
@@ -1412,9 +1523,18 @@ onBeforeUnmount(() => {
     overflow: visible;
   }
 
+  .book-cover-wrap {
+    max-width: none;
+  }
+
   .book-main {
+    position: static;
     height: auto;
     overflow: visible;
+  }
+
+  .book-main-sticky {
+    position: static;
   }
 
   .log-section {

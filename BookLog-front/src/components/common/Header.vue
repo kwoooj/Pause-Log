@@ -10,7 +10,7 @@
           v-model="query"
           class="search-input"
           type="text"
-          placeholder="Search books, authors, or put..."
+          placeholder="책, 저자, 출판사 등 입력..."
           @keyup.enter="navigate"
         />
       </div>

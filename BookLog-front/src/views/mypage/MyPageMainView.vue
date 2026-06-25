@@ -273,14 +273,13 @@ const providerBadge = computed(() => {
   return { key: 'social', label: p };
 });
 
-// 높이 동기화
 const profileSectionRef = ref(null);
 const recentCardRef = ref(null);
 let profileResizeObserver = null;
 
 const syncRecentCardHeight = () => {
   if (!profileSectionRef.value || !recentCardRef.value) return;
-  recentCardRef.value.style.height = profileSectionRef.value.offsetHeight + 'px';
+  recentCardRef.value.style.height = `${profileSectionRef.value.offsetHeight}px`;
 };
 
 // 설정 드롭다운
@@ -452,15 +451,25 @@ const totalPages = computed(() => Math.ceil(filteredActivity.value.length / PAGE
 
 const visiblePages = computed(() => {
   const total = totalPages.value;
+  if (total <= 0) return [];
+  if (total <= 5) return Array.from({ length: total }, (_, i) => i + 1);
+
   const cur = currentPage.value;
-  const delta = 2;
-  const start = Math.max(1, Math.min(cur - delta, total - delta * 2));
-  const end   = Math.min(total, Math.max(cur + delta, delta * 2 + 1));
+  const maxVisible = 5;
+  const half = Math.floor(maxVisible / 2);
+  const start = Math.max(1, Math.min(cur - half, total - maxVisible + 1));
+  const end = Math.min(total, start + maxVisible - 1);
   return Array.from({ length: end - start + 1 }, (_, i) => start + i);
 });
 const pagedActivity = computed(() => {
   const start = (currentPage.value - 1) * PAGE_SIZE;
   return filteredActivity.value.slice(start, start + PAGE_SIZE);
+});
+
+watch(totalPages, (nextTotal) => {
+  if (nextTotal > 0 && currentPage.value > nextTotal) {
+    currentPage.value = nextTotal;
+  }
 });
 
 const selectedShelfBook = computed(() =>
@@ -657,7 +666,7 @@ onMounted(async () => {
 
 onUnmounted(() => {
   document.removeEventListener('click', handleOutsideClick);
-  if (profileResizeObserver) profileResizeObserver.disconnect();
+  profileResizeObserver?.disconnect();
 });
 </script>
 
@@ -912,14 +921,21 @@ onUnmounted(() => {
 /* ── 타임라인 ────────────────────────────────────────────────────── */
 .timeline-scroll {
   flex: 1;
-  overflow-y: auto;
   min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
   scrollbar-width: thin;
   scrollbar-color: var(--color-border) transparent;
 }
 
-.timeline-scroll::-webkit-scrollbar { width: 4px; }
-.timeline-scroll::-webkit-scrollbar-thumb { background: var(--color-border); border-radius: 2px; }
+.timeline-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.timeline-scroll::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 999px;
+}
 
 .timeline-list {
   list-style: none;
