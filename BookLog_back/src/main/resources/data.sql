@@ -257,7 +257,7 @@ INSERT INTO notifications (
     notification_id, recipient_id, actor_id, type, log_id, comment_id, is_read, created_at
 ) VALUES
 (1, 'finisher1', 'genre1', 'LIKE', 3, NULL, TRUE, '2026-06-17 21:05:00'),
-(2, 'finisher1', 'genre1', 'COMMENT', 3, 1, TRUE, '2026-06-17 21:10:00'),
+(2, 'finisher1', 'genre1', 'COMMENT', 3, 1, False, '2026-06-17 21:10:00'),
 (3, 'genre1', 'shortlog1', 'COMMENT', 7, 2, FALSE, '2026-06-17 21:20:00'),
 (4, 'shortlog1', 'reader6', 'COMMENT', 8, 3, FALSE, '2026-06-21 22:20:00'),
 (5, 'shortlog1', 'finisher1', 'COMMENT', 14, 4, TRUE, '2026-06-18 22:30:00'),
