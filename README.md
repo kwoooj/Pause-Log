@@ -37,9 +37,9 @@
       <sub>완독한 책의 기록으로 생각의 흐름을 정리</sub>
     </td>
     <td width="50%" valign="top">
-      <img src="assets/features/pl-05-mypage.gif" width="100%" alt="독서 잔디와 실제 책등 사진으로 꽂힌 책장" /><br />
+      <img src="assets/features/pl-05-mypage.gif" width="100%" alt="독서 잔디와 책을 꺼내 볼 수 있는 나의 책장" /><br />
       <b>독서 잔디와 나의 책장</b><br />
-      <sub>실제 책등 책장에서 책을 꺼내 그 책의 기록만 보기</sub>
+      <sub>책장에서 책을 꺼내면 표지가 보이고, 그 책의 기록만 모아 보기</sub>
     </td>
   </tr>
 </table>
@@ -54,7 +54,7 @@
 | **독서 세션** | 세션을 끝내지 않고 기록 후 복귀 · 종료 시 읽은 시간 · 페이지를 서재에 반영 |
 | **AI 리포트** | Spring AI Tool Calling · `PENDING → COMPLETED / FAILED` 상태 관리 · 재생성 제한 |
 | **인증** | JWT + HttpOnly Refresh Token 회전 · 카카오 / 네이버 OAuth · 비밀번호 재설정 메일 |
-| **그 외** | 알라딘 도서 검색 · 마이페이지(스트릭, 히트맵, 실제 책등 책장) · 전체 UI 디자인 |
+| **그 외** | 알라딘 도서 검색 · 마이페이지(스트릭, 히트맵, 나의 책장) · 전체 UI 디자인 |
 
 ## 🔧 트러블슈팅
 
