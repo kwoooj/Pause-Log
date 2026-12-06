@@ -7,7 +7,7 @@
 같은 책이라도 사람마다 멈추는 문장이 다릅니다.<br />
 멈춘 페이지 · 구절 · 생각을 남기고, 같은 구절에서 멈춘 다른 독자와 이어 주는 독서 기록 서비스입니다.
 
-<sub>SSAFY 15기 관통 프로젝트 · 2인 · 2026.05 ~ 06 · 팀장 (기획 · BE · FE)</sub>
+<sub>SSAFY 15기 관통 프로젝트 · 2인 · 2026.05 ~ 06 · 팀장 (기획 · BE · FE · AI)</sub>
 
 <br />
 
@@ -159,7 +159,7 @@ DB 스키마와 초기 데이터는 `BookLog_back/src/main/resources/schema.sql`
 
 ## 👥 팀
 
-| 팀장 · 기획 · BE · FE | BE · FE · 문서 |
+| 팀장 · 기획 · BE · FE · AI | BE · FE · 문서 |
 | :---: | :---: |
 | [**고우정**](https://github.com/kwoooj) | [김민재](https://github.com/minjaekim1122) |
 | <sub>인증, 책 검색, 독서 세션, AI 리포트, 마이페이지, 디자인</sub> | <sub>내 서재, PauseLog 기록, 유사 구절 매칭, 커뮤니티</sub> |
