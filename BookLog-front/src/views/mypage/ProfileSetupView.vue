@@ -1,7 +1,6 @@
 <template>
   <section class="page setup-page">
     <div class="setup-header">
-      <span class="page-eyebrow">New Account</span>
       <h1 class="page-title setup-title">프로필 설정</h1>
       <p class="setup-desc">
         {{ providerLabel }} 계정으로 가입되었습니다.<br />
@@ -209,17 +208,6 @@ const skip = () => router.replace('/');
   text-align: center;
   margin-bottom: var(--space-xl);
 }
-
-.page-eyebrow {
-  display: block;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--color-accent, #B5763A);
-  margin-bottom: 6px;
-}
-
 .setup-title {
   font-size: 26px !important;
   letter-spacing: -0.01em;

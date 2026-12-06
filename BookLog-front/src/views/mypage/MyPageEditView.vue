@@ -1,6 +1,5 @@
 <template>
   <section class="page edit-page">
-    <span class="page-eyebrow">My Profile</span>
     <h1 class="page-title edit-view-title">프로필 수정</h1>
 
     <div class="edit-section">
@@ -492,16 +491,6 @@ const saveProfile = async () => {
     align-items: flex-start;
   }
 }
-.page-eyebrow {
-  display: block;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--color-accent, #B5763A);
-  margin-bottom: 6px;
-}
-
 .edit-view-title {
   letter-spacing: -0.01em;
 }

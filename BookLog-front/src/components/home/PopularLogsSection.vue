@@ -3,7 +3,6 @@
   <section class="popular-logs-section">
     <div class="section-head">
       <div class="section-head-text">
-        <span class="section-eyebrow">Top Logs</span>
         <h2 class="section-title">이번 주 인기 로그</h2>
       </div>
     </div>
@@ -82,14 +81,6 @@ const emit = defineEmits(['retry', 'select']);
   display: flex;
   flex-direction: column;
   gap: 3px;
-}
-
-.section-eyebrow {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--color-accent, #B5763A);
 }
 
 .section-title {

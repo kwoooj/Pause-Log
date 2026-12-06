@@ -27,7 +27,6 @@
 
     <!-- 리포트 없음 -->
     <div v-else-if="notFound" class="state-box report-empty-box">
-      <span class="report-empty-eyebrow">Reading Report</span>
       <h1 class="report-empty-title">이 책의 독서 리포트를 만들어 보세요.</h1>
       <div class="report-empty-preview" aria-label="리포트 구성">
         <div class="preview-item">
@@ -79,7 +78,6 @@
 
         <div class="header-body">
           <!-- 책 제목 · 저자 -->
-          <span class="report-eyebrow">Reading Report</span>
           <h1 class="book-title">{{ book ? book.title : report.isbn }}</h1>
           <p v-if="book" class="book-author">{{ book.author }}</p>
 
@@ -559,17 +557,6 @@ onUnmounted(() => {
   padding: 44px var(--space-xl);
   text-align: center;
 }
-
-.report-empty-eyebrow {
-  display: block;
-  margin-bottom: var(--space-md);
-  color: var(--color-accent);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-
 .report-empty-title {
   margin: 0;
   color: var(--color-text-main);
@@ -767,22 +754,6 @@ onUnmounted(() => {
   flex-direction: column;
   justify-content: center;
 }
-.report-eyebrow {
-  display: inline-flex;
-  align-self: flex-start;
-  align-items: center;
-  min-height: 22px;
-  padding: 0 9px;
-  border-radius: var(--radius-pill);
-  background: var(--color-primary-soft);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--color-primary-dark);
-  margin-bottom: 18px;
-}
-
 .header-card .book-title {
   margin: 0;
   font-size: 34px;

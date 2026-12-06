@@ -1,6 +1,5 @@
 <template>
   <section class="page edit-page">
-    <span class="page-eyebrow">Account</span>
     <h1 class="page-title settings-view-title">회원정보 수정</h1>
 
     <!-- ① 비밀번호 변경 (일반 회원만 표시) -->
@@ -232,16 +231,6 @@ const startSocialReauthWithdraw = async () => {
 </script>
 
 <style scoped>
-.page-eyebrow {
-  display: block;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--color-accent, #B5763A);
-  margin-bottom: 6px;
-}
-
 .settings-view-title {
   letter-spacing: -0.01em;
 }

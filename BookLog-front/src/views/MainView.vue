@@ -5,7 +5,6 @@
     <!-- ① 히어로 — 2컬럼 (텍스트 | 이주의 문장 슬라이드) -->
     <section class="hero">
       <div class="hero-left">
-        <span class="hero-tag"><span class="hero-tag-dot"></span>DIGITAL SLOW-LIVING</span>
         <h1 class="hero-heading">멈춰선 문장에<br><em>생각을 포개다</em></h1>
         <p class="hero-sub">인상 깊은 구절을 기록하고, 같은 자리에 머문 사람들의 생각과 교환하세요.</p>
         <div class="hero-actions">
@@ -41,7 +40,6 @@
 
     <!-- ④ How It Works -->
     <section v-if="!authStore.isLoggedIn" id="how-it-works" class="how-it-works">
-      <span class="section-eyebrow-center">Process</span>
       <h2 class="section-title-serif">How It Works</h2>
       <p class="section-sub muted">생각이 이어지는 과정</p>
       <div class="steps">
@@ -189,25 +187,6 @@ const scrollToHowItWorks = () => {
   gap: var(--space-md);
 }
 
-.hero-tag {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  color: var(--color-primary);
-  text-transform: uppercase;
-}
-
-.hero-tag-dot {
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--color-accent, #B5763A);
-  flex-shrink: 0;
-}
 
 .hero-heading {
   font-size: 46px;
@@ -248,17 +227,6 @@ const scrollToHowItWorks = () => {
   padding: var(--space-2xl) 0 var(--space-xl);
   border-top: 1px solid var(--color-border);
 }
-
-.section-eyebrow-center {
-  display: block;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--color-text-disabled);
-  margin-bottom: 6px;
-}
-
 .section-title-serif {
   font-size: 28px;
   font-weight: 700;

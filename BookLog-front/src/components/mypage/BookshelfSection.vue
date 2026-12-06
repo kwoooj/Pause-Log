@@ -1,7 +1,6 @@
 <template>
   <section class="bookshelf-card">
     <div class="shelf-section-head">
-      <span class="shelf-eyebrow">Bookshelf</span>
       <h2 class="section-title">나의 책장</h2>
     </div>
 
@@ -122,16 +121,6 @@ const selectedBook = computed(() =>
 
 .shelf-section-head {
   margin-bottom: var(--space-md);
-}
-
-.shelf-eyebrow {
-  display: block;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--color-accent, #B5763A);
-  margin-bottom: 4px;
 }
 
 .section-title {

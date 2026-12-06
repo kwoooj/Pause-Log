@@ -132,7 +132,6 @@
           </div>
 
           <div class="log-section-head">
-            <span class="log-section-eyebrow">Reading Notes</span>
 
             <!-- 탭 + 정렬 드롭다운 -->
             <div class="tab-filter-row">
@@ -1542,14 +1541,5 @@ onBeforeUnmount(() => {
     overflow: visible;
     padding-right: 0;
   }
-}
-.log-section-eyebrow {
-  display: block;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--color-accent, #B5763A);
-  margin-bottom: 2px;
 }
 </style>

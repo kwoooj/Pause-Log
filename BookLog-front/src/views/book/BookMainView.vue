@@ -1,7 +1,6 @@
 <template>
   <section class="page book-search-page">
     <div class="search-hero">
-      <span class="search-eyebrow">Book Search</span>
       <h1 class="search-title">어떤 책을 찾고 있나요?</h1>
 
       <div class="search-bar-wrap">
@@ -294,17 +293,6 @@ const openBook = async (book) => {
   text-align: center;
   padding: var(--space-2xl) 0 var(--space-xl);
 }
-
-.search-eyebrow {
-  display: block;
-  margin-bottom: 8px;
-  color: var(--color-primary);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-
 .search-title {
   margin: 0 0 var(--space-xl);
   color: var(--color-text-main);

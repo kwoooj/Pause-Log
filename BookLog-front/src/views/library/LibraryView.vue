@@ -4,7 +4,6 @@
     <!-- 툴바 -->
     <div class="library-toolbar">
       <div class="library-title-wrap">
-        <span class="library-eyebrow">My Collection</span>
         <h1 class="page-title library-heading" style="margin:0">Library</h1>
       </div>
     </div>
@@ -870,15 +869,6 @@ onMounted(load);
   flex-direction: column;
   gap: 2px;
 }
-
-.library-eyebrow {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--color-accent, #B5763A);
-}
-
 .library-heading {
   letter-spacing: -0.01em;
 }
