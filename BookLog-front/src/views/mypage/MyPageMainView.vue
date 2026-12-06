@@ -166,26 +166,48 @@
     <!-- ③ 나의 독서 기록 -->
     <section class="activity-card">
       <div class="reading-section-head">
-        <span class="reading-eyebrow">My Library</span>
         <h2 class="section-title">나의 독서 기록</h2>
       </div>
 
-      <!-- 책장 -->
+      <!--
+        책장: 알라딘 표지 주소에서 같은 상품의 실제 책등 사진을 찾아 꽂는다.
+        책을 가리키거나 고르면 앞으로 꺼내지며 표지가 돌아 나온다. 책등 사진이 없으면 단색 책등으로 대신한다.
+      -->
       <div v-if="shelfLoading" class="shelf-loading muted">책장 불러오는 중...</div>
-      <div v-else-if="shelfBooks.length > 0" class="shelf-wrap">
+      <div v-else-if="shelfBooks.length > 0" class="shelf">
         <div class="shelf-books">
           <button
             v-for="book in shelfBooks"
             :key="book.userBookId"
-            class="spine"
-            :class="{ selected: book.isbn === selectedIsbn }"
-            :style="spineStyle(book)"
-            :data-title="book.title"
-            :title="book.title"
+            class="book"
+            :class="{ open: isBookOpen(book), selected: book.isbn === selectedIsbn }"
+            :style="bookStyle(book)"
+            :aria-pressed="book.isbn === selectedIsbn"
+            :aria-label="`${book.title}, ${book.author}`"
+            @mouseenter="hoverIsbn = book.isbn"
+            @mouseleave="hoverIsbn = ''"
+            @focus="hoverIsbn = book.isbn"
+            @blur="hoverIsbn = ''"
             @click="handleBookSelect(book.isbn)"
-          />
+          >
+            <span class="book-spine" aria-hidden="true">
+              <img
+                v-if="spineSrc(book) && !spineFailed[book.isbn]"
+                :src="spineSrc(book)"
+                alt=""
+                draggable="false"
+                @load="onSpineLoad(book, $event)"
+                @error="spineFailed[book.isbn] = true"
+              />
+              <span v-else class="book-spine-plain" :style="{ background: spineColor(book.isbn) }">
+                <span>{{ book.title }}</span>
+              </span>
+            </span>
+            <span class="book-cover" aria-hidden="true">
+              <img :src="book.coverUrl || '/default-cover.png'" alt="" loading="lazy" draggable="false" />
+            </span>
+          </button>
         </div>
-        <div class="shelf-line" />
       </div>
 
       <!-- 선택된 책 배지 -->
@@ -252,7 +274,7 @@
 </template>
 
 <script setup>
-import { onMounted, onUnmounted, nextTick, ref, computed, watch } from 'vue';
+import { onMounted, onUnmounted, nextTick, ref, reactive, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '../../stores/auth';
 import { fetchMyInfo, fetchMyStreak, fetchMyHeatmap } from '../../api/mypage';
@@ -507,10 +529,36 @@ const spineWidth = (book) => {
     : (book.totalPages ?? 0);
   return Math.min(56, Math.max(18, Math.round(pages / 8)));
 };
-const spineStyle = (book) => ({
-  width: `${spineWidth(book)}px`,
-  background: spineColor(book.isbn),
-});
+
+// 알라딘 표지 주소(.../product/…/cover500/ISBN_1.jpg)와 같은 위치에 실제 책등 사진(spineflip/ISBN_d.jpg)이 있다.
+const spineSrc = (book) => {
+  const url = book.coverUrl ?? '';
+  if (!/image\.aladin\.co\.kr\/product\//.test(url)) return '';
+  return url.replace(/\/cover\d*\//, '/spineflip/').replace(/_\d+\.(jpe?g|png|gif)$/i, '_d.jpg');
+};
+const spineRatio  = reactive({});
+const spineFailed = reactive({});
+const hoverIsbn   = ref('');
+
+const onSpineLoad = (book, event) => {
+  const { naturalWidth: w, naturalHeight: h } = event.target;
+  if (w && h) spineRatio[book.isbn] = w / h;
+};
+
+const isBookOpen = (book) => book.isbn === selectedIsbn.value || book.isbn === hoverIsbn.value;
+
+// 같은 책은 늘 같은 높이로 서도록 ISBN에서 작은 편차를 만든다. 두께는 실제 책등 사진의 비율을 따른다.
+const bookStyle = (book) => {
+  const seed = [...(book.isbn ?? '')].reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) % 997, 7);
+  const height = 196 + (seed % 4) * 6;
+  const ratio = spineRatio[book.isbn];
+  const spine = ratio ? Math.max(14, Math.round(height * ratio)) : spineWidth(book);
+  return {
+    '--book-h': `${height}px`,
+    '--spine-w': `${spine}px`,
+    '--cover-w': `${Math.round(height * 0.68)}px`,
+  };
+};
 
 // ── 히트맵 ────────────────────────────────────────────────────────
 const today = new Date();
@@ -1053,15 +1101,6 @@ onUnmounted(() => {
   margin-bottom: var(--space-md);
 }
 
-.reading-eyebrow {
-  display: block;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--color-accent, #B5763A);
-  margin-bottom: 4px;
-}
 
 .section-title {
   font-size: 17px;
@@ -1185,72 +1224,159 @@ onUnmounted(() => {
 
 /* ── 책장 ────────────────────────────────────────────────────────── */
 .shelf-loading { font-size: 13px; margin-bottom: var(--space-md); }
-.shelf-wrap {
-  margin-bottom: var(--space-md);
-  padding: 16px 16px 0;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--color-primary) 7%, transparent) 0%, transparent 42%),
-    linear-gradient(180deg, var(--color-surface) 0%, var(--color-bg) 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.85),
-    0 8px 24px rgba(15, 23, 42, 0.05);
+/*
+  선반은 한 줄의 가는 선과 그 아래 옅은 그림자만 둔다. 책 자체(실제 책등 사진)가 주인공이다.
+  꺼내기: 책등이 왼쪽 모서리를 축으로 돌아 사라지고, 같은 축에서 표지가 돌아 나온다.
+*/
+.shelf {
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  margin-bottom: var(--space-lg);
+}
+
+.shelf::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -10px;
+  height: 10px;
+  background: linear-gradient(180deg, rgba(24, 20, 16, 0.07), transparent);
+  pointer-events: none;
 }
 
 .shelf-books {
   display: flex;
   align-items: flex-end;
-  gap: 3px;
-  padding: 14px 4px 0;
+  gap: 1px;
+  padding: 20px 2px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-text-main) 22%, transparent);
   overflow-x: auto;
   overflow-y: hidden;
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-border) transparent;
+  scrollbar-width: none;
 }
 
-.shelf-books::-webkit-scrollbar { height: 4px; }
-.shelf-books::-webkit-scrollbar-thumb { background: var(--color-border); border-radius: 2px; }
+.shelf-books::-webkit-scrollbar { display: none; }
 
-.spine {
-  height: 140px;
-  flex-shrink: 0;
-  border: none;
-  border-radius: 2px 0 0 2px;
-  cursor: pointer;
+.book {
   position: relative;
+  flex: 0 0 auto;
+  width: var(--spine-w);
+  height: var(--book-h);
   padding: 0;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
-}
-.spine:hover { transform: translateY(-7px); box-shadow: 2px -2px 10px rgba(0,0,0,0.2); z-index: 1; }
-.spine.selected { transform: translateY(-12px); box-shadow: 2px -4px 14px rgba(0,0,0,0.28); outline: 2px solid var(--color-primary); outline-offset: 1px; z-index: 2; }
-.spine::after {
-  content: attr(data-title);
-  writing-mode: vertical-rl;
-  font-size: 10px;
-  font-weight: 500;
-  color: var(--color-text-main);
-  pointer-events: none;
-  max-height: 126px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  letter-spacing: 0.3px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  perspective: 800px;
+  transition:
+    width 0.6s var(--ease-out-expo),
+    transform 0.6s var(--ease-out-expo);
 }
 
-.shelf-line {
-  height: 10px;
-  margin: 0 -16px;
-  background:
-    linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--color-primary) 42%, transparent) 50%, transparent 100%),
-    linear-gradient(to bottom, #eef2f4 0%, #d9e1e4 100%);
-  border-top: 1px solid rgba(255,255,255,0.9);
-  border-radius: 0 0 var(--radius-md) var(--radius-md);
-  box-shadow: 0 5px 12px rgba(15, 23, 42, 0.08);
+.book.open {
+  z-index: 1;
+  width: var(--cover-w);
+  transform: translateY(-12px);
+}
+
+.book:focus-visible { outline: none; }
+.book:focus-visible .book-cover {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+.book-spine,
+.book-cover {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+  transform-origin: left center;
+  backface-visibility: hidden;
+  transition:
+    transform 0.6s var(--ease-out-expo),
+    opacity 0.35s ease;
+}
+
+.book-spine {
+  width: var(--spine-w);
+  border-radius: 1px 2px 2px 1px;
+  box-shadow: 1px 0 2px rgba(24, 20, 16, 0.14);
+}
+
+/* 둥근 책등에 빛이 닿는 정도만 살짝 */
+.book-spine::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg,
+    rgba(0, 0, 0, 0.16),
+    rgba(255, 255, 255, 0.10) 22%,
+    transparent 55%,
+    rgba(0, 0, 0, 0.12));
+  pointer-events: none;
+}
+
+.book-spine img,
+.book-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+}
+
+.book-spine-plain {
+  display: flex;
+  justify-content: center;
+  height: 100%;
+  padding-top: 14px;
+}
+
+.book-spine-plain span {
+  max-height: calc(100% - 28px);
+  overflow: hidden;
+  color: var(--color-text-main);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+}
+
+.book-cover {
+  width: var(--cover-w);
+  border-radius: 1px 3px 3px 1px;
+  opacity: 0;
+  transform: rotateY(90deg);
+  background: var(--color-muted);
+}
+
+/* 책등이 접히는 자리의 음영 */
+.book-cover::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 10px;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.18), transparent);
+}
+
+.book.open .book-spine {
+  opacity: 0;
+  transform: rotateY(-90deg);
+}
+
+.book.open .book-cover {
+  opacity: 1;
+  transform: rotateY(0deg);
+  box-shadow:
+    0 16px 28px -14px rgba(24, 20, 16, 0.45),
+    0 2px 6px rgba(24, 20, 16, 0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .book,
+  .book-spine,
+  .book-cover { transition-duration: 0.01ms; }
 }
 
 /* ── 선택된 책 배지 ───────────────────────────────────────────────── */
