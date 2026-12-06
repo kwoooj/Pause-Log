@@ -5,29 +5,31 @@
 **읽다가 멈춘 문장, 그때의 생각**
 
 같은 책이라도 사람마다 멈추는 문장이 다릅니다.<br />
-멈춘 페이지 · 구절 · 생각을 남기고, 같은 구절에서 멈춘 다른 독자와 이어 주는 독서 기록 서비스입니다.
+멈춘 페이지, 구절, 생각을 남기고, 같은 구절에서 멈춘 다른 독자와 이어 주는 독서 기록 서비스입니다.
 
 <sub>SSAFY 15기 관통 프로젝트 · 2인 · 2026.05 ~ 06 · 팀장 (기획 · BE · FE · AI)</sub>
 
 <br />
 
-[주요 기능](#-주요-기능) · [담당 역할](#-담당-역할) · [트러블슈팅](#-트러블슈팅) · [기술](#-기술) · [팀](#-팀)
+[Features](#-features) · [My Role](#-my-role) · [Troubleshooting](#-troubleshooting) · [Tech Stack](#-tech-stack) · [Team](#-team)
 
 </div>
 
-## ✨ 주요 기능
+<br />
+
+## <img src="assets/icons/features.svg" width="22" height="22" align="absmiddle" alt="" /> Features
 
 <table>
   <tr>
     <td width="50%" valign="top">
       <img src="assets/features/pl-02-reading-session.gif" width="100%" alt="타이머로 독서 세션을 시작하고 멈춘 페이지와 구절, 생각을 기록하는 화면" /><br />
       <b>읽는 중에 바로 기록</b><br />
-      <sub>타이머를 멈추고 구절 · 생각을 남긴 뒤 다시 읽기로</sub>
+      <sub>타이머를 멈추고 구절과 생각을 남긴 뒤 다시 읽기로</sub>
     </td>
     <td width="50%" valign="top">
       <img src="assets/features/pl-03-pauselog-matches.gif" width="100%" alt="내 기록과 비슷한 위치에서 멈춘 다른 독자의 기록" /><br />
       <b>같은 구절에서 멈춘 사람들</b><br />
-      <sub>비슷한 페이지 · 구절을 남긴 독자의 생각을 연결</sub>
+      <sub>비슷한 페이지나 구절을 남긴 독자의 생각을 연결</sub>
     </td>
   </tr>
   <tr>
@@ -44,9 +46,11 @@
   </tr>
 </table>
 
-## 🙋 담당 역할
+<br />
 
-**서비스 기획**과 **독서 세션 · AI 리포트 · 인증**을 백엔드부터 화면까지 맡았습니다.
+## <img src="assets/icons/role.svg" width="22" height="22" align="absmiddle" alt="" /> My Role
+
+**서비스 기획**과 **독서 세션, AI 리포트, 인증**을 백엔드부터 화면까지 맡았습니다.
 
 | 영역 | 핵심 |
 |---|---|
@@ -56,28 +60,36 @@
 | **인증** | JWT + HttpOnly Refresh Token 회전 · 카카오 / 네이버 OAuth · 비밀번호 재설정 메일 |
 | **그 외** | 알라딘 도서 검색 · 마이페이지(스트릭, 히트맵, 나의 책장) · 전체 UI 디자인 |
 
-## 🔧 트러블슈팅
+<br />
+
+## <img src="assets/icons/troubleshooting.svg" width="22" height="22" align="absmiddle" alt="" /> Troubleshooting
 
 | | 문제 | 해결 | 결과 |
 |---|---|---|---|
-| [01](#01-ai-호출-실패-원인이-보이지-않음) | AI 호출이 실패해도 원인이 보이지 않음 | HTTP 전송 구현을 HttpClient 5로 교체 | 401 **오류 본문 확인** |
-| [02](#02-ai-리포트를-기다리는-동안-화면이-멈추지-않게) | 리포트 생성을 기다리는 동안 화면이 멈춤 | 먼저 저장하고 커밋 후 비동기 생성 | **즉시 응답**, 재생성 제한 |
+| [01](#01-ai-호출-실패-원인이-보이지-않음) | AI 호출 실패 원인이 안 보임 | 오류 본문을 버리던 HTTP 클라이언트 교체 | 401 **오류 메시지 확인** |
+
+---
 
 ### 01. AI 호출 실패 원인이 보이지 않음
 
-**문제** &nbsp; GMS(OpenAI 호환 API) 호출이 실패하면 `HttpRetryException`만 남고, 서버가 보낸 오류 메시지는 볼 수 없었습니다.
+#### 문제 상황
+GMS(OpenAI 호환 API) 호출이 실패하면 로그에 `HttpRetryException`만 남았습니다. 서버가 왜 거절했는지 알려 주는 오류 메시지는 어디에도 없었습니다.
 
-**원인** &nbsp; JDK 기본 `HttpURLConnection`은 요청 본문을 스트리밍할 때 401을 받으면 재시도 예외를 던지고 오류 본문을 읽지 않습니다.
+#### 원인
+JDK 기본 `HttpURLConnection`은 요청 본문을 스트리밍하다가 401을 받으면 재시도 예외를 던지고 서버가 보낸 오류 본문은 읽지 않습니다. 그래서 실패 원인을 알 수 없었습니다.
 
-**해결** &nbsp; Apache HttpClient 5를 추가해 Spring이 이를 전송 구현으로 자동 선택하게 했습니다. 호출 코드와 도서 검색 · OAuth용 클라이언트는 그대로 둡니다.
+#### 해결
+Apache HttpClient 5를 의존성에 추가했습니다. Spring은 이 라이브러리가 있으면 HTTP 전송 구현으로 자동 선택하기 때문에, 호출 코드나 도서 검색, OAuth용 클라이언트는 손대지 않았습니다.
 
-**결과** &nbsp; 401이 나도 **오류 본문이 그대로 전달**되어 인증 실패 원인을 바로 확인할 수 있습니다. (같은 버전 재현 기준)
+#### 결과
+- 401이 나도 **오류 본문이 그대로 전달**
+- 인증 실패 원인을 로그에서 바로 확인
 
 <details>
-<summary>같은 버전으로 다시 재현한 결과</summary>
+<summary>전송 구현별 401 응답 비교</summary>
 <br />
 
-Spring Boot 3.3.0 · Java 21에서 401과 오류 JSON을 돌려주는 로컬 서버에 같은 POST를 보냈습니다.
+401과 오류 JSON을 돌려주는 테스트 서버에 같은 요청을 보냈습니다 (Spring Boot 3.3.0, Java 21).
 
 | 전송 구현 | 401 응답 |
 |---|---|
@@ -86,45 +98,13 @@ Spring Boot 3.3.0 · Java 21에서 401과 오류 JSON을 돌려주는 로컬 서
 | `HttpComponentsClientHttpRequestFactory` | `Unauthorized`, **오류 JSON 보존** |
 | `JdkClientHttpRequestFactory` | `Unauthorized`, **오류 JSON 보존** |
 
-전송 구현을 바꿔도 401 자체가 사라지지는 않습니다. 달라지는 것은 원인을 읽을 수 있는지입니다.
+전송 구현을 바꿔도 401 자체는 그대로이고, 원인을 읽을 수 있는지만 달라집니다.
 
 </details>
 
-### 02. AI 리포트를 기다리는 동안 화면이 멈추지 않게
-
-**문제** &nbsp; 리포트는 한 권의 기록 전체로 생성해 오래 걸리고 실패할 수도 있습니다. 요청 안에서 기다리면 화면이 멈추고 같은 요청이 반복됩니다.
-
-**해결**
-1. 완독 · 기록 5개 이상을 확인하고 `PENDING` 리포트를 저장한 뒤 바로 `202` 응답
-2. 커밋이 끝난 뒤 별도 스레드에서 생성하고 `COMPLETED` / `FAILED`로 갱신
-3. 새 기록이 없거나 같은 책을 하루 2회 넘게 요청하면 거절
-4. 해석은 모델에 맡기고, 단어 빈도 · 출처 페이지는 서버가 계산
-
-**결과** &nbsp; 생성 요청에 **즉시 응답**하고 결과는 리포트 ID로 조회합니다. 기록이 그대로면 다시 생성하지 않습니다.
-
-<details>
-<summary>남은 한계</summary>
 <br />
 
-- 작업이 서버 프로세스 안에서 돌아, 재시작되면 `PENDING` 작업을 자동 복구하지 않습니다.
-- 기록 수로 변화를 판단해, 같은 수의 기록을 고친 경우는 감지하지 못합니다.
-- 다시 만든다면 DB 작업 테이블과 워커로 재시도 · 복구를 갖추겠습니다.
-
-</details>
-
-<details>
-<summary><b>그 밖의 개선 (인증)</b></summary>
-<br />
-
-| 문제 | 해결 |
-|---|---|
-| 새로고침하면 로그인이 풀림 | Refresh Token을 HttpOnly 쿠키로 두고, 앱 진입 시 `/auth/refresh` → `/users/me`로 복구 |
-| 동시에 401이 나면 refresh가 중복 호출됨 | Axios 인터셉터에서 `refreshPromise`를 공유해 한 번만 갱신 |
-| OAuth 로그인과 탈퇴 재인증이 서로 덮어씀 | `oauth_state` / `oauth_reauth_state` 쿠키와 콜백 경로 분리 |
-
-</details>
-
-## 🧰 기술
+## <img src="assets/icons/stack.svg" width="22" height="22" align="absmiddle" alt="" /> Tech Stack
 
 | 영역 | 기술 |
 |---|---|
@@ -153,11 +133,14 @@ cd BookLog-front
 npm install && npm run dev  # http://localhost:5173
 ```
 
-DB 스키마와 초기 데이터는 `BookLog_back/src/main/resources/schema.sql`, `data.sql`에 있습니다. API · AI 연동 문서, ERD는 [docs/project-docs.md](docs/project-docs.md)에 정리되어 있습니다.
+- DB 스키마와 초기 데이터: `BookLog_back/src/main/resources/schema.sql`, `data.sql`
+- API와 AI 연동 문서, ERD: [docs/project-docs.md](docs/project-docs.md)
 
 </details>
 
-## 👥 팀
+<br />
+
+## <img src="assets/icons/team.svg" width="22" height="22" align="absmiddle" alt="" /> Team
 
 | 팀장 · 기획 · BE · FE · AI | BE · FE · 문서 |
 | :---: | :---: |
