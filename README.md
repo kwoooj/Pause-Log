@@ -1,440 +1,185 @@
+<div align="center">
+
 # PauseLog
 
-> 교환 독서 플랫폼  
-> 독서 중 인상 깊었던 구절과 생각을 기록하고, 같은 구절을 읽은 다른 사람들의 생각을 발견하세요.
+**읽다가 멈춘 문장, 그때의 생각**
 
-## 목차
+같은 책이라도 사람마다 멈추는 문장이 다릅니다.<br />
+PauseLog는 독서 중에 멈춘 페이지·구절·생각을 남기고, 같은 구절에서 멈춘 다른 독자의 생각을 이어 줍니다.
 
-1. 프로젝트 개요
-2. 팀원
-3. 기술 스택
-4. 프로젝트 구조
-5. 프로젝트 실행
-6. 주요 기능
-7. 외부 API 활용 문서
-8. AI 활용 문서
-9. 트러블 슈팅
-10. 회고
+<sub>2026.06 · 2인 팀 · 팀장, 기획 · BE · FE</sub>
 
-## 1. 프로젝트 개요
+<br />
 
-PauseLog는 독서 중 잠시 멈추게 만든 문장과 그때의 생각을 기록하는 독서 기록 서비스입니다.
-PauseLog의 핵심은 단순한 개인 기록을 넘어, 같은 책의 비슷한 페이지에서 비슷한 구절을 기록한 다른 사용자의 생각을 발견하도록 연결하는 데 있습니다. 완독 후에는 누적된 PauseLog를 바탕으로 AI 독서 리포트를 생성해, 한 권의 책을 읽어 온 자신의 생각 흐름을 돌아볼 수 있습니다.
+[주요 기능](#-주요-기능) · [담당 역할](#-담당-역할) · [트러블슈팅](#-트러블슈팅) · [기술](#-기술) · [팀](#-팀)
 
-### 서비스 목표
+</div>
 
-- 독서 중 인상 깊은 구절과 감상을 페이지 단위로 기록합니다.
-- 내 서재, 독서 상태, 독서 시간, 읽은 페이지를 함께 관리합니다.
-- 같은 책을 읽는 사용자들의 유사 구절 기록을 연결합니다.
-- 완독 후 개인 기록 기반의 AI 독서 리포트를 제공합니다.
+> [!NOTE]
+> 데모는 실제 프론트엔드를 목업 API로 띄워 녹화했습니다. 책 표지는 알라딘의 실제 판본이고, 기록 속 문장은 저작권이 끝난 고전입니다. AI 리포트는 저장된 예시입니다.
 
-## 2. 팀원
+## ✨ 주요 기능
 
-| 이름 | 역할 | 담당 영역 |
-| --- | --- | --- |
-| 고우정 | 팀장 | 사용자 인증, 책 검색, 독서 세션, AI 독서 리포트, 마이페이지와 활동, 디자인 |
-| 김민재 | 팀원 | 내 서재, PauseLog, 유사도 계산, 커뮤니티, 문서화 |
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="assets/features/pl-02-reading-session.gif" width="100%" alt="타이머로 독서 세션을 시작하고 멈춘 페이지와 구절, 생각을 기록하는 화면" /><br />
+      <b>읽는 중에 남기는 독서 세션</b><br />
+      <sub>타이머를 멈추고 페이지·구절·생각을 남긴 뒤 다시 읽기로 돌아갑니다</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img src="assets/features/pl-03-pauselog-matches.gif" width="100%" alt="내 기록과 비슷한 위치에서 멈춘 다른 독자의 기록" /><br />
+      <b>같은 구절에서 멈춘 사람들</b><br />
+      <sub>인접한 페이지의 비슷한 구절을 기록한 독자의 생각을 이어 보여 줍니다</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="assets/features/pl-04-ai-report.gif" width="100%" alt="다 읽은 책의 기록을 정리한 AI 독서 리포트" /><br />
+      <b>AI 독서 리포트</b><br />
+      <sub>완독한 책의 기록으로 생각의 흐름과 자주 쓴 단어를 정리합니다</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img src="assets/features/pl-05-mypage.gif" width="100%" alt="독서 잔디와 실제 책등 사진으로 꽂힌 책장" /><br />
+      <b>독서 잔디와 나의 책장</b><br />
+      <sub>실제 책등 사진으로 꽂힌 책을 꺼내면 표지가 돌아 나오고, 그 책의 기록만 모입니다</sub>
+    </td>
+  </tr>
+</table>
 
-## 3. 기술 스택
+## 🙋 담당 역할
+
+서비스를 기획하고, 독서 세션 · AI 리포트 · 인증을 백엔드부터 화면까지 구현했습니다.
+
+| 영역 | 한 일 |
+|---|---|
+| **기획**<br /><sub>Product</sub> | "같은 문장에서 다른 사람은 무슨 생각을 했을까"에서 출발해 기록 → 매칭 → 리포트로 이어지는 사용자 흐름 설계 |
+| **독서 세션**<br /><sub>FE · BE</sub> | 타이머 · 스톱워치 · 페이지만 기록 모드. 세션을 끝내지 않고 로그를 남긴 뒤 복귀하고, 종료 시 읽은 시간 · 페이지를 서재 진행 상태에 반영 |
+| **AI 독서 리포트**<br /><sub>BE · Spring AI</sub> | Tool Calling으로 사용자 기록 조회, `PENDING → COMPLETED / FAILED` 상태 관리, 재발행 제한, 단어 빈도 서버 집계 |
+| **인증**<br /><sub>BE · FE</sub> | JWT + HttpOnly Refresh Token 회전, 카카오 · 네이버 OAuth, 탈퇴 재인증, SMTP 비밀번호 재설정 |
+| **검색 · 마이페이지 · 디자인**<br /><sub>FE · BE</sub> | 알라딘 도서 검색, 독서 스트릭 · 히트맵, 실제 책등 책장, 전체 화면 디자인 |
+
+## 🔧 트러블슈팅
+
+| | 문제 | 원인 | 해결 | 결과 |
+|---|---|---|---|---|
+| [01](#01-ai-호출의-401이-원인-없는-재시도-예외로만-보임) | AI 호출 실패가 `HttpRetryException`으로만 남음 | 요청 본문을 스트리밍하는 `HttpURLConnection` 경로가 401 본문을 읽지 못함 | HttpClient 5로 전송 구현 교체 | 재현 시 401 **오류 본문 보존** |
+| [02](#02-느린-ai-생성을-요청에서-떼어-내고-재생성-조건을-둠) | 생성을 요청 안에서 기다리면 화면이 멈추고 재요청이 반복됨 | 모델 응답이 길고 실패할 수 있음 | `PENDING` 선저장 + 커밋 후 비동기 생성 | **202 즉시 응답**, 일 2회 제한 |
+
+---
+
+### 01. AI 호출의 401이 원인 없는 재시도 예외로만 보임
+
+#### 문제 상황
+AI 기능은 GMS(OpenAI 호환 API)를 호출합니다. 연동 중 호출이 실패하면 로그에 `HttpRetryException: cannot retry due to server authentication, in streaming mode`만 남고, 서버가 돌려준 오류 내용은 볼 수 없었습니다.
+
+#### 원인
+- JDK 기본 `HttpURLConnection`은 요청 본문을 스트리밍으로 보낼 때 401을 받으면 인증 재시도를 할 수 없어 예외를 던지고, 오류 본문을 읽지 않습니다.
+- Spring의 HTTP 클라이언트는 다른 구현이 클래스패스에 없으면 이 기본 구현을 사용합니다.
+
+#### 해결
+- Apache HttpClient 5 의존성을 추가해 Spring Boot가 `HttpComponentsClientHttpRequestFactory`를 자동 선택하도록 변경
+- 호출 코드는 그대로 두고 하위 전송 계층만 교체 (도서 검색 · OAuth용 `RestTemplate`은 기존 설정 유지)
+
+<details>
+<summary>후속 검증 (같은 버전으로 격리 재현)</summary>
+<br />
+
+Spring Boot 3.3.0 · Framework 6.1.8 · Java 21에서 401과 오류 JSON을 돌려주는 로컬 서버로 같은 POST를 보냈습니다.
+
+| 호출 경로 | 401 응답 |
+|---|---|
+| `HttpURLConnection` + 요청 본문 스트리밍 | `HttpRetryException` |
+| `RestTemplate` + `SimpleClientHttpRequestFactory` | `Unauthorized`, 본문 없음 |
+| `RestTemplate` + `HttpComponentsClientHttpRequestFactory` | `Unauthorized`, **오류 JSON 보존** |
+| `RestTemplate` + `JdkClientHttpRequestFactory` | `Unauthorized`, **오류 JSON 보존** |
+
+전송 구현을 바꿔도 401 자체는 그대로입니다. 바뀐 것은 실패 원인을 읽을 수 있게 된 점이고, 인증 실패의 실제 원인은 응답 본문과 요청 설정으로 따로 확인해야 합니다.
+
+</details>
+
+#### 결과
+- 같은 버전 재현에서 401이 나도 서버의 **오류 본문이 보존**되어 인증 실패 원인을 읽을 수 있음
+- 상위 AI API와 하위 HTTP 전송 구현의 역할을 나눠, 변경이 닿는 범위를 AI 호출 경로로 확인
+
+---
+
+### 02. 느린 AI 생성을 요청에서 떼어 내고 재생성 조건을 둠
+
+#### 문제 상황
+리포트는 한 권의 기록 전체를 모델에 보내 생성합니다. 응답이 오래 걸리고 실패할 수도 있어, 요청 안에서 끝까지 기다리게 하면 화면이 멈추고 같은 요청이 반복될 수 있습니다. 기록이 그대로인데 다시 생성하는 것도 막아야 했습니다.
+
+#### 해결
+- 완독 여부와 기록 5개 이상을 검사한 뒤 `PENDING` 리포트를 먼저 저장하고 `202 Accepted` 응답
+- `@TransactionalEventListener(AFTER_COMMIT)` + 전용 executor `@Async`로 커밋이 확정된 뒤 생성하고, 결과에 따라 `COMPLETED` / `FAILED`로 갱신
+- 마지막 리포트의 기록 수 스냅샷과 비교해 새 기록이 없으면 거절하고, 같은 책은 하루 2회로 제한
+- 해석은 모델에 맡기고, 단어 빈도와 출처 페이지는 서버에서 계산해 병합
+
+<details>
+<summary>남은 한계</summary>
+<br />
+
+- 비동기 작업이 프로세스 안에서 실행되어, 서버가 재시작되면 `PENDING` 작업을 자동으로 복구하지 않습니다.
+- 기록 수 비교는 같은 수의 기록을 고친 경우를 감지하지 못합니다.
+- 다시 설계한다면 DB 작업 테이블과 워커로 재시도 · 복구를 갖추겠습니다.
+
+</details>
+
+#### 결과
+- 생성 요청은 **즉시 202로 응답**하고, 결과는 확정된 리포트 ID로 조회
+- 새 기록이 있을 때만, 하루 2회까지 재생성
+- 수치(단어 빈도 · 출처 페이지)는 모델 출력과 무관하게 같은 기록에서 같은 값
+
+---
+
+<details>
+<summary><b>그 밖의 개선 (인증)</b></summary>
+<br />
+
+| 문제 | 원인 | 해결 |
+|---|---|---|
+| 새로고침하면 로그인이 풀림 | Access Token을 메모리에만 보관 | Refresh Token은 HttpOnly 쿠키로 두고, 앱 진입 시 `/auth/refresh` → `/users/me`로 복구 |
+| 여러 요청이 동시에 401을 받으면 refresh가 중복 | 요청마다 refresh를 호출해 토큰 회전이 충돌 | Axios 인터셉터에서 `refreshPromise`를 공유해 refresh를 한 번만 수행 |
+| OAuth 로그인과 탈퇴 재인증이 서로 덮어씀 | 두 흐름이 같은 state 쿠키를 사용 | `oauth_state` / `oauth_reauth_state`와 콜백 경로를 분리 |
+
+</details>
+
+## 🧰 기술
 
 | 영역 | 기술 |
-| --- | --- |
-| Frontend | Vue 3, Vite, Vue Router, Pinia, Axios |
-| Backend | Java 21, Spring Boot 3.3, Spring Security, MyBatis |
-| Database | MySQL |
-| Auth | JWT, HttpOnly Cookie, Kakao OAuth, Naver OAuth |
-| AI | Spring AI, OpenAI-compatible API, Gemini API 설정 |
-| External API | Aladin Book API, Naver Book Search API, Kakao OAuth, Naver OAuth |
-| Mail | Naver SMTP |
-| API Docs | springdoc-openapi, Swagger UI |
-| Build | npm, Maven Wrapper |
+|---|---|
+| Frontend | ![Vue.js](https://img.shields.io/badge/Vue%203-4FC08D?style=flat-square&logo=vuedotjs&logoColor=white) ![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white) ![Pinia](https://img.shields.io/badge/Pinia-E2B007?style=flat-square&logo=pinia&logoColor=white) ![Axios](https://img.shields.io/badge/Axios-5A29E4?style=flat-square&logo=axios&logoColor=white) |
+| Backend | ![Java](https://img.shields.io/badge/Java%2021-ED8B00?style=flat-square&logo=openjdk&logoColor=white) ![Spring Boot](https://img.shields.io/badge/Spring%20Boot%203.3-6DB33F?style=flat-square&logo=springboot&logoColor=white) ![Spring Security](https://img.shields.io/badge/Spring%20Security-6DB33F?style=flat-square&logo=springsecurity&logoColor=white) ![MyBatis](https://img.shields.io/badge/MyBatis-B4232A?style=flat-square) ![MySQL](https://img.shields.io/badge/MySQL-4479A1?style=flat-square&logo=mysql&logoColor=white) |
+| AI | ![Spring AI](https://img.shields.io/badge/Spring%20AI%201.0-6DB33F?style=flat-square&logo=spring&logoColor=white) ![OpenAI](https://img.shields.io/badge/OpenAI%20호환%20API-412991?style=flat-square&logo=openai&logoColor=white) |
+| Auth · 외부 API | ![JWT](https://img.shields.io/badge/JWT-000000?style=flat-square&logo=jsonwebtokens&logoColor=white) ![Kakao](https://img.shields.io/badge/Kakao%20OAuth-FFCD00?style=flat-square&logo=kakaotalk&logoColor=black) ![Naver](https://img.shields.io/badge/Naver%20OAuth%20·%20SMTP-03C75A?style=flat-square&logo=naver&logoColor=white) ![Aladin](https://img.shields.io/badge/알라딘%20도서%20API-1F6FB2?style=flat-square) |
 
-### 시스템 아키텍처
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/architecture-dark.png" />
+  <img src="assets/architecture-light.png" width="100%" alt="PauseLog 서비스 아키텍처: Vue 3 클라이언트가 Spring Boot 서버에 REST로 요청하고, 서버는 Spring Security, Spring AI, MyBatis를 거쳐 카카오·네이버 OAuth, GMS, MySQL과 연결된다" />
+</picture>
 
-```mermaid
-flowchart LR
-    User["사용자"] --> FE["Vue 3 / Vite Frontend"]
-    FE --> API["Spring Boot Backend"]
-    API --> DB[("MySQL")]
-    API --> Aladin["Aladin Book API"]
-    API --> NaverBook["Naver Book Search API"]
-    API --> OAuth["Kakao / Naver OAuth"]
-    API --> Mail["Naver SMTP"]
-    API --> AI["Spring AI / OpenAI-compatible API"]
-```
-
-## 4. 프로젝트 구조
-
-```text
-PauseLog/
-├── BookLog-front/                 # Vue/Vite 프론트엔드
-│   ├── src/
-│   │   ├── api/                   # Axios API 모듈
-│   │   ├── assets/                # 전역 스타일 변수
-│   │   ├── components/            # 공통/도메인 컴포넌트
-│   │   ├── router/                # 화면 라우팅과 인증 가드
-│   │   ├── stores/                # Pinia 인증 상태
-│   │   └── views/                 # 화면 단위 Vue 컴포넌트
-│   ├── package.json
-│   └── vite.config.js
-│
-├── BookLog_back/                  # Spring Boot 백엔드
-│   ├── src/main/java/com/booklog/
-│   │   ├── domain/                # 도메인별 controller/service/dao/dto/model
-│   │   ├── external/              # 외부 API, AI 연동
-│   │   └── global/                # 보안, 설정, 예외 처리
-│   ├── src/main/resources/
-│   │   ├── mapper/                # MyBatis XML mapper
-│   │   ├── schema.sql             # DB 스키마
-│   │   ├── data.sql               # 초기 데이터
-│   │   └── application.properties
-│   ├── .env.example
-│   └── pom.xml
-│
-└── README.md
-```
-
-### 백엔드 도메인 구조
-
-| 도메인 | 역할 |
-| --- | --- |
-| `auth`, `user` | 회원가입, 로그인, 토큰 재발급, OAuth, 프로필 관리 |
-| `book` | 외부 도서 검색, 로컬 도서 조회, 책 상세 |
-| `library` | 내 서재 등록, 상태 변경, 별점, 개인별 책 정보 관리 |
-| `readingSession` | 독서 시간, 읽은 페이지, 세션 기록 |
-| `pauselog` | 인용 구절과 감상 기록 |
-| `community` | 댓글, 좋아요, 유사 구절 매칭 |
-| `notification` | 좋아요/댓글 알림 |
-| `activity` | 스트릭, 히트맵 |
-| `report` | AI 독서 리포트 생성과 조회 |
-
-### ER Diagram
-
-```mermaid
-erDiagram
-    USERS ||--o{ REFRESH_TOKENS : has
-    USERS ||--o{ USER_BOOKS : owns
-    USERS ||--o{ PAUSE_LOGS : writes
-    USERS ||--o{ READING_SESSIONS : records
-    USERS ||--o{ BOOK_REPORTS : requests
-    BOOKS ||--o{ USER_BOOKS : included
-    BOOKS ||--o{ PAUSE_LOGS : contains
-    BOOKS ||--o{ READING_SESSIONS : read
-    BOOKS ||--o{ BOOK_REPORTS : summarized
-    PAUSE_LOGS ||--o{ PAUSE_LOG_COMMENTS : has
-    PAUSE_LOGS ||--o{ PAUSE_LOG_LIKES : liked
-    PAUSE_LOGS ||--o{ PAUSE_LOG_MATCHES : matched
-    PAUSE_LOGS ||--o{ NOTIFICATIONS : triggers
-```
-
-### 데이터베이스 주요 테이블
-
-| 테이블 | 역할 |
-| --- | --- |
-| `users` | 사용자, 프로필, OAuth 제공자, 비밀번호 재설정 정보 |
-| `refresh_tokens` | Refresh Token 해시와 만료/폐기 상태 |
-| `books` | 도서 기본 정보 |
-| `user_books` | 사용자별 서재, 읽기 상태, 진행률, 별점 |
-| `pause_logs` | 인용문과 감상 기록 |
-| `pause_log_comments` | PauseLog 댓글 |
-| `pause_log_likes` | PauseLog 좋아요 |
-| `pause_log_matches` | 유사 인용문 매칭 결과 |
-| `reading_sessions` | 독서 세션 기록 |
-| `notifications` | 좋아요/댓글 알림 |
-| `user_streaks` | 연속 독서 활동 기록 |
-| `book_reports` | AI 독서 리포트 |
-
-## 5. 프로젝트 실행
-
-### 실행 환경
-
-- Node.js `20.19.0` 이상 또는 `22.12.0` 이상
-- Java 21
-- MySQL 8.x 권장
-- npm
-- Maven Wrapper
-
-### 백엔드 실행
-
-1. MySQL에서 스키마를 생성합니다.
-
-```sql
-SOURCE BookLog_back/src/main/resources/schema.sql;
-```
-
-필요하면 초기 데이터도 추가합니다.
-
-```sql
-SOURCE BookLog_back/src/main/resources/data.sql;
-```
-
-2. 백엔드 환경 변수를 준비합니다.
+<details>
+<summary>로컬 실행</summary>
+<br />
 
 ```bash
+# Backend (Java 21, MySQL 8)
 cd BookLog_back
-Copy-Item .env.example .env
-```
+cp .env.example .env        # DB, JWT, OAuth, 메일, AI 키 입력
+./mvnw spring-boot:run      # http://localhost:8080 · Swagger /swagger-ui.html
 
-3. `.env` 값을 로컬 환경에 맞게 수정합니다.
-
-```.env
-DB_USERNAME=your_db_name
-DB_PASSWORD=your_db_password
-
-ALADIN_TTB_KEY=your_aladin_key
-
-NAVER_CLIENT_ID=your_naver_client_id
-NAVER_CLIENT_SECRET=your_naver_client_secret
-
-KAKAO_CLIENT_ID=your_kakao_client_id
-KAKAO_CLIENT_SECRET=your_kakao_client_secret
-KAKAO_ADMIN_KEY=your_kakao_admin_key
-
-MAIL_USERNAME=your_naver_mail_id
-MAIL_PASSWORD=your_naver_mail_password
-
-GEMINI_API_KEY=your_gemini_key
-OPENAI_API_KEY=your_openai_key
-
-JWT_SECRET=change_this_to_a_long_random_secret_at_least_32_chars
-JWT_EXPIRATION_MILLIS=86400000
-```
-- JWT_EXPIRATION_MILLIS : 원하는 기간으로 조절(ms단위)
-
-4. Spring Boot 서버를 실행합니다.
-
-```bash
-.\mvnw.cmd spring-boot:run
-```
-
-백엔드는 기본적으로 `http://localhost:8080`에서 실행됩니다. Swagger UI는 `http://localhost:8080/swagger-ui.html`에서 확인할 수 있습니다.
-
-### 프론트엔드 실행
-
-1. 의존성을 설치합니다.
-
-```bash
+# Frontend (Node 20.19+)
 cd BookLog-front
-npm install
+npm install && npm run dev  # http://localhost:5173
 ```
 
-2. 필요하면 API 서버 주소를 지정합니다.
+DB 스키마와 초기 데이터는 `BookLog_back/src/main/resources/schema.sql`, `data.sql`에 있습니다. API · AI 연동 문서, ERD는 [docs/project-docs.md](docs/project-docs.md)에 정리되어 있습니다.
 
-```properties
-VITE_API_BASE_URL=http://localhost:8080/api/v1
-```
+</details>
 
-3. 개발 서버를 실행합니다.
+## 👥 팀
 
-```bash
-npm run dev
-```
-
-프론트엔드는 기본적으로 `http://localhost:5173`에서 실행됩니다.
-
-
-## 6. 주요 기능
-
-### 1) 사용자 인증
-
-- 로컬 회원가입, 로그인, 로그아웃
-- JWT Access Token과 HttpOnly Refresh Token 기반 인증
-- Access Token 만료 시 자동 재발급
-- 카카오/네이버 OAuth 로그인
-- 비밀번호 찾기 및 재설정 메일 발송
-- 회원 탈퇴 및 소셜 계정 재인증 탈퇴
-
-### 2) 책 검색과 서재
-
-- 알라딘/Naver 도서 API 기반 책 검색
-- 인기 도서 조회
-- 책 상세 정보, 평균 별점, 사용자별 별점 조회
-- 내 서재 등록, 상태 변경, 삭제
-- 읽고 싶은 책, 읽는 중인 책, 완독한 책 상태 관리
-- 현재 페이지, 개인별 총 페이지, 개인 표시 제목, 별점 관리
-
-### 3) 독서 세션
-
-- 독서 시작/종료 페이지 기록
-- 읽은 페이지 수와 독서 시간 저장
-- 타이머, 스톱워치, 페이지 기록 모드 지원
-- 사용자별 독서 세션 히스토리 조회
-
-### 4) PauseLog
-
-- 책의 특정 페이지와 인용 구절, 감상을 함께 기록
-- 책별 공개 PauseLog 조회
-- 내 전체 로그 및 책별 내 로그 조회
-- PauseLog 상세, 수정, 삭제
-- 로그 작성일 기반 독서 활동 기록
-
-### 5) 커뮤니티
-
-- PauseLog 댓글 작성, 수정, 삭제
-- PauseLog 좋아요 토글
-- 좋아요/댓글 알림 생성
-- 동일 도서와 인접 페이지 범위에서 비슷한 인용 구절 매칭
-- 인용문 정규화, 토큰화, 포함 유사도 기반 매칭
-
-### 6) AI 독서 리포트
-
-- 완독 상태이고 PauseLog가 5개 이상인 책에 대해 리포트 생성
-- 비동기 이벤트 기반 AI 리포트 생성 요청
-- 리포트 목록, 상세, ISBN별 최신 리포트 조회
-- 새 로그가 추가된 경우 리포트 재생성 가능
-
-### 7) 마이페이지와 활동
-
-- 내 프로필 조회/수정
-- 프로필 이미지 업로드
-- 내가 쓴 댓글, 좋아요한 로그, 서재 히스토리 조회
-- 독서 스트릭과 히트맵 조회
-- 알림 목록, 읽음 처리, 삭제
-
-## 7. 외부 API 활용 문서
-
-### Aladin Book API
-
-| 항목 | 내용 |
-| --- | --- |
-| 사용 목적 | 도서 검색, ISBN 기반 도서 상세 조회, 총 페이지 수 조회 |
-| 주요 엔드포인트 | `ItemSearch.aspx`, `ItemLookUp.aspx` |
-| 인증 정보 | `ALADIN_TTB_KEY` |
-| 사용 위치 | `BookLog_back/src/main/java/com/booklog/external/aladin/AladinApiClient.java` |
-
-알라딘 API는 도서 검색의 기본 데이터 소스로 사용됩니다. `ItemSearch`로 키워드 검색을 수행하고, `ItemLookUp`으로 ISBN 기반 상세 정보를 조회합니다. 응답의 `itemPage` 값을 활용해 책의 총 페이지 수를 저장합니다.
-
-### Naver Book Search API
-
-| 항목 | 내용 |
-| --- | --- |
-| 사용 목적 | 도서 검색 보완, ISBN 기반 표지 이미지 조회 |
-| 주요 엔드포인트 | `/v1/search/book.json`, `/v1/search/book_adv.json` |
-| 인증 정보 | `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET` |
-| 사용 위치 | `BookLog_back/src/main/java/com/booklog/external/naver/NaverApiClient.java` |
-
-네이버 도서 API는 검색 결과 보완과 표지 이미지 조회에 사용됩니다. 요청 시 `X-Naver-Client-Id`, `X-Naver-Client-Secret` 헤더를 포함합니다.
-
-### Kakao / Naver OAuth
-
-| 항목 | 내용 |
-| --- | --- |
-| 사용 목적 | 소셜 로그인, 소셜 계정 탈퇴 전 재인증 |
-| 제공자 | Kakao, Naver |
-| Redirect URI | `http://localhost:5173/oauth/{provider}/callback` |
-| Reauth Redirect URI | `http://localhost:5173/oauth/{provider}/reauth-withdraw/callback` |
-| 사용 위치 | `BookLog_back/src/main/java/com/booklog/domain/user/service/OAuthServiceImpl.java` |
-
-OAuth 로그인은 백엔드에서 인가 URL을 생성하고, 프론트엔드 콜백 화면이 `code`, `state`를 받아 백엔드 콜백 API로 전달하는 방식입니다. 로그인용 state 쿠키와 탈퇴 재인증용 state 쿠키를 분리해 흐름 충돌을 방지합니다.
-
-### Naver SMTP
-
-| 항목 | 내용 |
-| --- | --- |
-| 사용 목적 | 비밀번호 재설정 메일 발송 |
-| SMTP Host | `smtp.naver.com` |
-| Port | `465` |
-| 인증 정보 | `MAIL_USERNAME`, `MAIL_PASSWORD` |
-| 사용 위치 | `BookLog_back/src/main/java/com/booklog/domain/user/service/PasswordResetMailService.java` |
-
-비밀번호 찾기 요청 시 재설정 토큰을 생성하고, `RESET_PASSWORD_BASE_URL`을 기준으로 재설정 링크를 만들어 메일로 발송합니다.
-
-## 8. AI 활용 문서
-
-### AI 리포트 생성 조건
-
-- 사용자가 해당 책을 내 서재에 등록해야 합니다.
-- 책 상태가 `COMPLETED`여야 합니다.
-- 해당 책에 대한 사용자의 PauseLog가 5개 이상이어야 합니다.
-- 이미 생성된 리포트가 있고 새 로그가 추가되지 않았다면 재생성을 제한합니다.
-- 같은 날 동일 책 리포트 생성 요청은 최대 2회로 제한합니다.
-
-### AI 리포트 생성 흐름
-
-```mermaid
-sequenceDiagram
-    participant U as User
-    participant FE as Frontend
-    participant BE as Backend
-    participant EVT as Event Listener
-    participant AI as Spring AI
-    participant DB as MySQL
-
-    U->>FE: 리포트 생성 요청
-    FE->>BE: POST /api/v1/reports/isbn/{isbn}/generate
-    BE->>DB: 완독 상태와 PauseLog 개수 검증
-    BE->>DB: PENDING 리포트 생성
-    BE->>EVT: BookCompletedEvent 발행
-    EVT->>AI: 사용자 로그 기반 리포트 생성
-    AI-->>EVT: 구조화된 리포트 응답
-    EVT->>DB: 리포트 결과 저장
-    FE->>BE: 리포트 조회
-```
-
-### AI 출력 구성
-
-AI 리포트는 사용자의 PauseLog를 바탕으로 다음 정보를 생성합니다.
-
-| 항목 | 설명 |
-| --- | --- |
-| `bookIntroduction` | 사용자 기록에 맞춘 나만의 책 소개 |
-| `flowSegments` | 독서 흐름을 4개 구간으로 나눈 감상 분석 |
-| `topQuoteWords` | 인용문에서 자주 등장한 핵심 단어 |
-| `topInsightWords` | 감상문에서 자주 등장한 핵심 단어 |
-| `recommendedBooks` | 사용자의 기록 성향에 맞춘 추천 도서 2권 |
-
-### 구현 위치
-
-| 파일 | 역할 |
-| --- | --- |
-| `SpringAiBookReportService.java` | Spring AI ChatClient 기반 리포트 생성 |
-| `BookReportTools.java` | AI가 참조할 사용자 로그, 닉네임, 도서 정보 도구 |
-| `BookReportEventListener.java` | 비동기 이벤트를 받아 리포트 생성 실행 |
-| `ReportServiceImpl.java` | 리포트 생성 조건 검증과 요청 처리 |
-
-## 9. 트러블 슈팅
-
-### 1) 새로고침 후 인증 상태가 사라지는 문제
-
-문제: Access Token을 메모리에만 저장하기 때문에 페이지 새로고침 시 로그인 상태가 사라졌습니다.
-
-해결: Refresh Token은 HttpOnly Cookie로 유지하고, 앱 진입 시 `/auth/refresh`와 `/users/me`를 순서대로 호출해 Access Token과 사용자 정보를 복구하도록 구성했습니다.
-
-### 2) 동시에 여러 API가 401을 받아 Refresh 요청이 중복되는 문제
-
-문제: 여러 요청이 동시에 만료된 Access Token으로 실패하면 Refresh Token Rotation 충돌이 발생할 수 있었습니다.
-
-해결: 프론트엔드 Axios 응답 인터셉터에서 `refreshPromise`를 공유해 동시에 발생한 401 요청이 하나의 refresh 요청만 기다리도록 처리했습니다.
-
-### 3) OAuth 로그인과 탈퇴 재인증 state 충돌
-
-문제: 일반 OAuth 로그인과 탈퇴 재인증이 같은 state 쿠키를 사용하면 서로의 흐름을 덮어쓸 수 있었습니다.
-
-해결: 로그인용 `oauth_state`와 탈퇴 재인증용 `oauth_reauth_state`를 분리하고, redirect URI도 별도 경로로 구성했습니다.
-
-### 4) 인용문에서 자카드 유사도 계산이 길이에 따라서 결과 값이 변동이 심한 문제
-
-문제: 비교되는 인용문의 길이가 차이가 심할 경우 합집합의 크기가 커져 결과 값에 차이가 발생할 수 있었습니다.
-
-해결: 포함 유사도로 계산 방법을 변경하였으며, 기준 외에 최소 토큰 수, 최소 공통 토큰 수, 인접 페이지 범위를 함께 검증해 매칭 품질을 보정했습니다.
-
-## 10. 회고
-
-### 잘한 점
-
-- 독서 기록, 서재, 커뮤니티, AI 리포트를 하나의 사용자 흐름으로 연결했습니다.
-- Access Token과 Refresh Token 역할을 분리해 보안성과 사용성을 함께 고려했습니다.
-- 외부 도서 API와 로컬 DB를 함께 사용해 검색과 상세 조회의 안정성을 높였습니다.
-- AI 리포트 생성을 이벤트 기반으로 분리해 사용자 요청 흐름과 비동기 작업을 나누었습니다.
-
-### 아쉬운 점
-
-- 운영 환경 기준의 로그 레벨, 비밀값 관리, 에러 모니터링 전략은 더 보강할 수 있습니다.
-- AI 리포트 품질 평가지표와 재생성 정책은 실제 사용자 피드백에 맞춰 개선할 여지가 있습니다.
-- AI 응답 속도 부분도 일정한 속도로 응답될 수 있도록 개선할 여지가 있습니다.
-
-### 향후 개선 방향
-
-- 로컬 상태에서의 실행이 아닌, 서버를 사용하여 배포
-- 배포 환경별 `.env` 예시와 CI/CD 문서 추가
-- 리포트 생성 진행 상태 UI 개선
+| 팀장 · 기획 · BE · FE | BE · FE · 문서 |
+| :---: | :---: |
+| [**고우정**](https://github.com/kwoooj) | [김민재](https://github.com/minjaekim1122) |
+| <sub>인증, 책 검색, 독서 세션, AI 리포트, 마이페이지, 디자인</sub> | <sub>내 서재, PauseLog 기록, 유사 구절 매칭, 커뮤니티</sub> |
